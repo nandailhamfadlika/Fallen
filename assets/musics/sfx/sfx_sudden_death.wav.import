@@ -2,12 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-path="res://.godot/imported/sfx_sudden_death.wav-f6787230205f510adf74a8031d76bc3a.sample"
+uid="uid://modvc8wfgx3g"
+path="res://.godot/imported/sfx_sudden_death.wav-54cf108f63fe0a28efdae9d980478241.sample"
 
 [deps]
 
 source_file="res://assets/musics/sfx/sfx_sudden_death.wav"
-dest_files=["res://.godot/imported/sfx_sudden_death.wav-f6787230205f510adf74a8031d76bc3a.sample"]
+dest_files=["res://.godot/imported/sfx_sudden_death.wav-54cf108f63fe0a28efdae9d980478241.sample"]
 
 [params]
 

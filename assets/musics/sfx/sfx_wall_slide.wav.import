@@ -2,12 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-path="res://.godot/imported/sfx_wall_slide.wav-b904071c265bd3f7f98cb825f90c0b87.sample"
+uid="uid://etrdn6dwiris"
+path="res://.godot/imported/sfx_wall_slide.wav-4a2b6f7b4a53efc07adf8ff277359f60.sample"
 
 [deps]
 
 source_file="res://assets/musics/sfx/sfx_wall_slide.wav"
-dest_files=["res://.godot/imported/sfx_wall_slide.wav-b904071c265bd3f7f98cb825f90c0b87.sample"]
+dest_files=["res://.godot/imported/sfx_wall_slide.wav-4a2b6f7b4a53efc07adf8ff277359f60.sample"]
 
 [params]
 

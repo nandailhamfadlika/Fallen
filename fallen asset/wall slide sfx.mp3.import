@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b4tyn5xksnb5n"
+path="res://.godot/imported/wall slide sfx.mp3-6efad5947f6243664559ec1165bfd8ff.mp3str"
+
+[deps]
+
+source_file="res://fallen asset/wall slide sfx.mp3"
+dest_files=["res://.godot/imported/wall slide sfx.mp3-6efad5947f6243664559ec1165bfd8ff.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

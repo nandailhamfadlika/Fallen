@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://d0dbx7wthhpkq"
+path="res://.godot/imported/Victory Sfx.mp3-e53b7a7bc38b23bc827033f200a16857.mp3str"
+
+[deps]
+
+source_file="res://fallen asset/Victory Sfx.mp3"
+dest_files=["res://.godot/imported/Victory Sfx.mp3-e53b7a7bc38b23bc827033f200a16857.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

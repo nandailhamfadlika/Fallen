@@ -5,6 +5,7 @@ extends FighterBase
 # Fast sprint -> Quick Claw Thrust -> Dual X-Cross Slash -> Rising Crescent Finisher!
 
 var combo_step: int = 0
+var is_air_combo: bool = false
 var has_buffered_attack: bool = false
 var can_chain_combo: bool = false
 
@@ -18,6 +19,7 @@ func _ready() -> void:
 	jump_velocity = -530.0
 	wall_slide_max_speed = 120.0
 	wall_jump_impulse = Vector2(400.0, -500.0)
+	supports_block = true
 	super._ready()
 
 	if attack_hitbox:
@@ -28,7 +30,7 @@ func _ready() -> void:
 		anim_player.animation_finished.connect(_on_animation_finished)
 
 func _on_animation_finished(anim_name: StringName) -> void:
-	if anim_name.begins_with("combo_") and current_state == State.ATTACK:
+	if (anim_name.begins_with("combo_") or anim_name.begins_with("air_combo_")) and current_state == State.ATTACK:
 		finish_combo_animation()
 
 func set_facing(dir: int) -> void:
@@ -43,10 +45,21 @@ func _handle_state_physics(delta: float) -> void:
 	var move_input = get_move_input()
 	var jump_just_pressed = is_jump_just_pressed()
 	var attack_just_pressed = is_attack_just_pressed()
+	var dodge_just_pressed = is_dodge_just_pressed()
+	var dodge_held = is_dodge_held()
+
+	if process_dash_state(delta, move_input):
+		return
+
+	if process_block_state(delta, move_input, dodge_held):
+		return
 
 	# Attacking state physics
 	if current_state == State.ATTACK:
-		velocity.x = move_toward(velocity.x, 0, 950.0 * delta)
+		if is_air_combo:
+			process_air_combo_physics(delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0, 950.0 * delta)
 		if attack_just_pressed:
 			if can_chain_combo:
 				_advance_combo()
@@ -59,9 +72,15 @@ func _handle_state_physics(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, 520.0 * delta)
 		return
 
-	# Attack trigger from neutral
+	if try_trigger_dash_or_block(move_input, dodge_just_pressed, dodge_held, 610.0):
+		return
+
+	# Attack trigger from neutral (ground or mid-air)
 	if attack_just_pressed:
-		start_combo()
+		if is_on_floor():
+			start_combo()
+		else:
+			start_air_combo()
 		return
 
 	# Wall slide & wall jump
@@ -131,15 +150,30 @@ func _on_enter_state(new_state: State) -> void:
 			anim_player.play("wall_slide")
 		State.HURT:
 			anim_player.play("hurt")
+		State.BLOCK:
+			_is_block_hit = false
+			_block_impact_timer = 0.0
+			anim_player.play("block")
+		State.DASH:
+			anim_player.play("dash")
 		State.DEAD:
 			anim_player.play("hurt")
 
 func start_combo() -> void:
+	is_air_combo = false
 	combo_step = 1
 	has_buffered_attack = false
 	can_chain_combo = false
 	change_state(State.ATTACK)
 	_play_combo_step(1)
+
+func start_air_combo() -> void:
+	is_air_combo = true
+	combo_step = 1
+	has_buffered_attack = false
+	can_chain_combo = false
+	change_state(State.ATTACK)
+	_play_air_combo_step(1)
 
 func _advance_combo() -> void:
 	can_chain_combo = false
@@ -147,7 +181,10 @@ func _advance_combo() -> void:
 	combo_step += 1
 	if combo_step > 3:
 		combo_step = 1
-	_play_combo_step(combo_step)
+	if is_air_combo:
+		_play_air_combo_step(combo_step)
+	else:
+		_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
 	if not attack_hitbox:
@@ -202,5 +239,45 @@ func finish_combo_animation() -> void:
 	can_chain_combo = false
 	has_buffered_attack = false
 	combo_step = 0
+	is_air_combo = false
 	if current_state == State.ATTACK:
 		change_state(State.IDLE if is_on_floor() else State.FALL)
+
+func _play_air_combo_step(step: int) -> void:
+	if not attack_hitbox:
+		return
+	velocity.y = min(velocity.y * 0.25, 40.0)
+	velocity.x = facing_direction * 125.0
+	var forward_x = float(facing_direction)
+	match step:
+		1:
+			attack_hitbox.damage = 7.0
+			attack_hitbox.base_knockback = 180.0
+			attack_hitbox.knockback_direction = Vector2(forward_x, -0.1)
+			attack_hitbox.hitstun_duration = 0.22
+			attack_hitbox.hitstop_duration = 0.05
+			anim_player.play("air_combo_1")
+		2:
+			attack_hitbox.damage = 10.5
+			attack_hitbox.base_knockback = 270.0
+			attack_hitbox.knockback_direction = Vector2(forward_x, -0.15)
+			attack_hitbox.hitstun_duration = 0.26
+			attack_hitbox.hitstop_duration = 0.07
+			anim_player.play("air_combo_2")
+		3:
+			velocity.y = -60.0
+			attack_hitbox.damage = 16.5
+			attack_hitbox.base_knockback = 490.0
+			attack_hitbox.knockback_direction = Vector2(forward_x * 0.35, 0.95)
+			attack_hitbox.hitstun_duration = 0.36
+			attack_hitbox.hitstop_duration = 0.10
+			anim_player.play("air_combo_3")
+
+func open_air_combo_window() -> void:
+	can_chain_combo = true
+	is_air_combo = true
+	if has_buffered_attack and combo_step < 3:
+		_advance_combo()
+
+func finish_air_combo_animation() -> void:
+	finish_combo_animation()

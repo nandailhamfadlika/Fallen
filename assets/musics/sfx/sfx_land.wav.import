@@ -2,12 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-path="res://.godot/imported/sfx_land.wav-fc0b477b2bf3ad975f9c3780155e7802.sample"
+uid="uid://31n3t1qgxfny"
+path="res://.godot/imported/sfx_land.wav-8bef965689d03b12fa03ce6c01cda461.sample"
 
 [deps]
 
 source_file="res://assets/musics/sfx/sfx_land.wav"
-dest_files=["res://.godot/imported/sfx_land.wav-fc0b477b2bf3ad975f9c3780155e7802.sample"]
+dest_files=["res://.godot/imported/sfx_land.wav-8bef965689d03b12fa03ce6c01cda461.sample"]
 
 [params]
 

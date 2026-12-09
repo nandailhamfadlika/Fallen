@@ -2,12 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-path="res://.godot/imported/sfx_respawn.wav-7064082528f072ad0e3740ed08697d6a.sample"
+uid="uid://bop872m43kmq4"
+path="res://.godot/imported/sfx_respawn.wav-c36364d1cbbab2fa423cdf63f09103e3.sample"
 
 [deps]
 
 source_file="res://assets/musics/sfx/sfx_respawn.wav"
-dest_files=["res://.godot/imported/sfx_respawn.wav-7064082528f072ad0e3740ed08697d6a.sample"]
+dest_files=["res://.godot/imported/sfx_respawn.wav-c36364d1cbbab2fa423cdf63f09103e3.sample"]
 
 [params]
 

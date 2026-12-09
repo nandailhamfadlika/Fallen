@@ -35,6 +35,15 @@ var hitstun_timer: float = 0.0
 var hitstop_timer: float = 0.0
 var is_invulnerable: bool = false
 
+# Shared Dash & Block Defense Support (for fighters using base helpers)
+var supports_block: bool = false
+var _dash_timer: float = 0.0
+var _dash_cooldown_timer: float = 0.0
+var _dash_direction: float = 1.0
+var _dash_active_speed: float = 580.0
+var _block_impact_timer: float = 0.0
+var _is_block_hit: bool = false
+
 # Gravity values
 var gravity: float = 1200.0
 var fast_fall_gravity: float = 1800.0
@@ -163,6 +172,11 @@ func _physics_process(delta: float) -> void:
 			trigger_ring_out()
 			return
 
+	if _dash_cooldown_timer > 0.0:
+		_dash_cooldown_timer = max(0.0, _dash_cooldown_timer - delta)
+	if _block_impact_timer > 0.0:
+		_block_impact_timer = max(0.0, _block_impact_timer - delta)
+
 	if hitstop_timer > 0.0:
 		hitstop_timer -= delta
 		return
@@ -268,6 +282,28 @@ func take_damage(data: CombatData) -> void:
 	if current_state == State.DEAD or is_invulnerable:
 		return
 
+	if supports_block and current_state == State.BLOCK:
+		var blocked_damage: float = data.damage * 0.25
+		current_hp = max(0.0, current_hp - blocked_damage)
+		hp_changed.emit(current_hp, max_hp)
+
+		velocity = _compute_block_knockback(data)
+		hitstop_timer = data.hitstop_duration * 0.5
+		_block_impact_timer = 0.24
+		_is_block_hit = true
+		if anim_player:
+			anim_player.play("block_impact")
+
+		if sprite:
+			sprite.modulate = Color(1.5, 2.0, 3.0, 1.0)
+			var tween = create_tween()
+			tween.tween_property(sprite, "modulate", base_modulate, 0.12)
+
+		if current_hp <= 0.0:
+			change_state(State.DEAD)
+			died.emit("KO")
+		return
+
 	current_hp = max(0.0, current_hp - data.damage)
 	hp_changed.emit(current_hp, max_hp)
 
@@ -300,3 +336,72 @@ func trigger_ring_out() -> void:
 		change_state(State.DEAD)
 		fallen_out_of_bounds.emit()
 		died.emit("RING_OUT")
+
+# =============================================================================
+# SHARED DASH, BLOCK & AIR COMBO HELPERS
+# =============================================================================
+func start_dash_move(direction: float, dash_spd: float = 580.0, dash_dur: float = 0.22, dash_cd: float = 2.0) -> void:
+	_dash_direction = direction
+	_dash_active_speed = dash_spd
+	set_facing(int(direction))
+	_dash_timer = dash_dur
+	_dash_cooldown_timer = dash_cd
+	change_state(State.DASH)
+
+func start_block_stance() -> void:
+	if current_state != State.BLOCK:
+		_is_block_hit = false
+		_block_impact_timer = 0.0
+		change_state(State.BLOCK)
+
+func process_dash_state(delta: float, move_input: float) -> bool:
+	if current_state != State.DASH:
+		return false
+	_dash_timer -= delta
+	velocity.x = _dash_direction * _dash_active_speed
+	velocity.y = 0.0
+	if _dash_timer <= 0.0:
+		if is_on_floor():
+			change_state(State.RUN if move_input != 0.0 else State.IDLE)
+		else:
+			change_state(State.FALL)
+	return true
+
+func _compute_block_knockback(data: CombatData) -> Vector2:
+	var hp_loss_ratio: float = 1.0 - (current_hp / max_hp)
+	var block_kb_scale: float = 0.55 * (1.0 + hp_loss_ratio * 0.6)
+	var kb_vec: Vector2 = data.knockback_direction * (data.base_knockback * block_kb_scale)
+	if abs(kb_vec.x) < 150.0 and data.knockback_direction.x != 0.0:
+		kb_vec.x = sign(data.knockback_direction.x) * 150.0
+	return kb_vec
+
+func process_block_state(delta: float, move_input: float, dodge_held: bool) -> bool:
+	if current_state != State.BLOCK:
+		return false
+	var friction: float = 420.0 if _is_block_hit else 1600.0
+	velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+	if not dodge_held:
+		_is_block_hit = false
+		_block_impact_timer = 0.0
+		change_state(State.IDLE if is_on_floor() else State.FALL)
+		return true
+	if _is_block_hit and _block_impact_timer <= 0.0:
+		_is_block_hit = false
+		if anim_player and anim_player.current_animation != "block":
+			anim_player.play("block")
+	if not _is_block_hit and move_input != 0.0:
+		set_facing(sign(move_input))
+	return true
+
+func try_trigger_dash_or_block(move_input: float, dodge_just_pressed: bool, dodge_held: bool, dash_spd: float = 580.0) -> bool:
+	if dodge_just_pressed and move_input != 0.0 and _dash_cooldown_timer <= 0.0:
+		start_dash_move(sign(move_input), dash_spd)
+		return true
+	elif dodge_held:
+		start_block_stance()
+		return true
+	return false
+
+func process_air_combo_physics(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 450.0 * delta)
+	velocity.y = move_toward(velocity.y, 60.0, 300.0 * delta)

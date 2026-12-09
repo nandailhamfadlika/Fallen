@@ -16,6 +16,7 @@ var move_axis: float = 0.0
 var jump_just_pressed: bool = false
 var attack_just_pressed: bool = false
 var dodge_just_pressed: bool = false
+var dodge_held: bool = false
 var down_just_pressed: bool = false
 var up_just_pressed: bool = false
 var left_just_pressed: bool = false
@@ -53,6 +54,7 @@ func update() -> void:
 	jump_just_pressed = false
 	attack_just_pressed = false
 	dodge_just_pressed = false
+	dodge_held = false
 	down_just_pressed = false
 	up_just_pressed = false
 	left_just_pressed = false
@@ -66,7 +68,7 @@ func update() -> void:
 	if "input_enabled" in fighter and not fighter.input_enabled:
 		move_axis = 0.0
 		return
-	if "current_state" in fighter and fighter.current_state == 8: # DEAD
+	if "current_state" in fighter and fighter.current_state == FighterBase.State.DEAD:
 		move_axis = 0.0
 		return
 	
@@ -83,7 +85,7 @@ func update() -> void:
 		return
 
 	# Acquire target if missing or dead
-	if not target or not is_instance_valid(target) or ("current_state" in target and target.current_state == 8):
+	if not target or not is_instance_valid(target) or ("current_state" in target and target.current_state == FighterBase.State.DEAD):
 		_find_target()
 
 	# 1. CRITICAL: Platform & Abyss Recovery
@@ -105,7 +107,7 @@ func _find_target() -> void:
 	var best_dist = 999999.0
 	for f in fighters:
 		if f != fighter and is_instance_valid(f):
-			if "current_state" in f and f.current_state != 8: # not dead
+			if "current_state" in f and f.current_state != FighterBase.State.DEAD:
 				var d = fighter.global_position.distance_to(f.global_position)
 				if d < best_dist:
 					best_dist = d
@@ -178,13 +180,15 @@ func _make_combat_decision() -> void:
 			else:
 				attack_cooldown = randf_range(0.18, 0.30)
 		
-		# Dodge reaction if target is actively attacking
+		# Dodge/Block reaction if target is actively attacking
 		if difficulty == Difficulty.HARD and randf() < 0.40:
-			if "current_state" in target and target.current_state in [3, 4, 5]: # ATTACK states
+			if "current_state" in target and target.current_state == FighterBase.State.ATTACK:
 				dodge_just_pressed = true
+				dodge_held = true
 		elif difficulty == Difficulty.MEDIUM and randf() < 0.18:
-			if "current_state" in target and target.current_state in [3, 4, 5]:
+			if "current_state" in target and target.current_state == FighterBase.State.ATTACK:
 				dodge_just_pressed = true
+				dodge_held = true
 		return
 
 	# Approaching Target

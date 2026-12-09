@@ -6,6 +6,7 @@ extends FighterBase
 @onready var cloth_particles: GPUParticles2D = $ClothParticles
 
 var combo_step: int = 0
+var is_air_combo: bool = false
 var has_buffered_attack: bool = false
 var can_chain_combo: bool = false
 
@@ -14,6 +15,7 @@ func _ready() -> void:
 	max_hp = 260.0
 	speed = 295.0
 	jump_velocity = -530.0
+	supports_block = true
 	super._ready()
 	if attack_hitbox:
 		attack_hitbox.attacker_node = self
@@ -28,10 +30,21 @@ func _handle_state_physics(delta: float) -> void:
 	var move_input = get_move_input()
 	var jump_just_pressed = is_jump_just_pressed()
 	var attack_just_pressed = is_attack_just_pressed()
+	var dodge_just_pressed = is_dodge_just_pressed()
+	var dodge_held = is_dodge_held()
+
+	if process_dash_state(delta, move_input):
+		return
+
+	if process_block_state(delta, move_input, dodge_held):
+		return
 
 	# Handle attacking state
 	if current_state == State.ATTACK:
-		velocity.x = move_toward(velocity.x, 0, 950.0 * delta)
+		if is_air_combo:
+			process_air_combo_physics(delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0, 950.0 * delta)
 		if attack_just_pressed:
 			if can_chain_combo:
 				_advance_combo()
@@ -44,9 +57,15 @@ func _handle_state_physics(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, 500.0 * delta)
 		return
 
-	# Attack trigger from neutral
+	if try_trigger_dash_or_block(move_input, dodge_just_pressed, dodge_held):
+		return
+
+	# Attack trigger from neutral (ground or mid-air)
 	if attack_just_pressed:
-		start_combo()
+		if is_on_floor():
+			start_combo()
+		else:
+			start_air_combo()
 		return
 
 	# Wall slide jump
@@ -110,6 +129,12 @@ func _on_enter_state(new_state: State) -> void:
 			anim_player.play("wall_slide")
 		State.HURT:
 			anim_player.play("hurt")
+		State.BLOCK:
+			_is_block_hit = false
+			_block_impact_timer = 0.0
+			anim_player.play("block")
+		State.DASH:
+			anim_player.play("dash")
 		State.DEAD:
 			anim_player.play("hurt")
 
@@ -128,11 +153,20 @@ func _update_facing_nodes(dir: int) -> void:
 		cloth_particles.position.x = abs(cloth_particles.position.x) * dir
 
 func start_combo() -> void:
+	is_air_combo = false
 	combo_step = 1
 	has_buffered_attack = false
 	can_chain_combo = false
 	change_state(State.ATTACK)
 	_play_combo_step(1)
+
+func start_air_combo() -> void:
+	is_air_combo = true
+	combo_step = 1
+	has_buffered_attack = false
+	can_chain_combo = false
+	change_state(State.ATTACK)
+	_play_air_combo_step(1)
 
 func _advance_combo() -> void:
 	can_chain_combo = false
@@ -140,7 +174,10 @@ func _advance_combo() -> void:
 	combo_step += 1
 	if combo_step > 3:
 		combo_step = 1
-	_play_combo_step(combo_step)
+	if is_air_combo:
+		_play_air_combo_step(combo_step)
+	else:
+		_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
 	velocity.x = facing_direction * (130.0 if step < 3 else 190.0)
@@ -197,4 +234,41 @@ func finish_combo_animation() -> void:
 	can_chain_combo = false
 	has_buffered_attack = false
 	combo_step = 0
+	is_air_combo = false
 	change_state(State.IDLE if is_on_floor() else State.FALL)
+
+func _play_air_combo_step(step: int) -> void:
+	velocity.y = min(velocity.y * 0.25, 40.0)
+	velocity.x = facing_direction * 120.0
+	match step:
+		1:
+			attack_hitbox.damage = 6.5
+			attack_hitbox.base_knockback = 180.0
+			attack_hitbox.knockback_direction = Vector2(facing_direction, -0.1)
+			attack_hitbox.hitstun_duration = 0.22
+			_configure_hitbox(Vector2(60 * facing_direction, -44), Vector2(70, 40))
+			anim_player.play("air_combo_1")
+		2:
+			attack_hitbox.damage = 9.5
+			attack_hitbox.base_knockback = 260.0
+			attack_hitbox.knockback_direction = Vector2(facing_direction, -0.15)
+			attack_hitbox.hitstun_duration = 0.26
+			_configure_hitbox(Vector2(50 * facing_direction, -42), Vector2(64, 52))
+			anim_player.play("air_combo_2")
+		3:
+			velocity.y = -60.0
+			attack_hitbox.damage = 16.0
+			attack_hitbox.base_knockback = 470.0
+			attack_hitbox.knockback_direction = Vector2(facing_direction * 0.35, 0.95)
+			attack_hitbox.hitstun_duration = 0.35
+			_configure_hitbox(Vector2(48 * facing_direction, -28), Vector2(76, 70))
+			anim_player.play("air_combo_3")
+
+func open_air_combo_window() -> void:
+	can_chain_combo = true
+	is_air_combo = true
+	if has_buffered_attack and combo_step < 3:
+		_advance_combo()
+
+func finish_air_combo_animation() -> void:
+	finish_combo_animation()

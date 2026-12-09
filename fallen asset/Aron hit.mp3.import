@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bxop7x0mlblyy"
+path="res://.godot/imported/Aron hit.mp3-b590a3c5ea6b32c135e91e30fcdf4f50.mp3str"
+
+[deps]
+
+source_file="res://fallen asset/Aron hit.mp3"
+dest_files=["res://.godot/imported/Aron hit.mp3-b590a3c5ea6b32c135e91e30fcdf4f50.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bnbnpse5aose7"
+path="res://.godot/imported/rooftop background song.mp3-f8f6d11a222cae9bee7dd6352771ac90.mp3str"
+
+[deps]
+
+source_file="res://sfx fallen/rooftop background song.mp3"
+dest_files=["res://.godot/imported/rooftop background song.mp3-f8f6d11a222cae9bee7dd6352771ac90.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

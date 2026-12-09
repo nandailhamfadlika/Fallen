@@ -2,12 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-path="res://.godot/imported/sfx_victory.wav-ec97be74a39be0f1af6d2ba997bb254f.sample"
+uid="uid://cxiplwa7eeqi"
+path="res://.godot/imported/sfx_victory.wav-8ae40ae721323a044c403e775e07db5b.sample"
 
 [deps]
 
 source_file="res://assets/musics/sfx/sfx_victory.wav"
-dest_files=["res://.godot/imported/sfx_victory.wav-ec97be74a39be0f1af6d2ba997bb254f.sample"]
+dest_files=["res://.godot/imported/sfx_victory.wav-8ae40ae721323a044c403e775e07db5b.sample"]
 
 [params]
 

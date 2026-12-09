@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://tmix5wku0amv"
+path="res://.godot/imported/Landing on floor sfx.mp3-51fcaa9d865ceeda6323f23455aedc79.mp3str"
+
+[deps]
+
+source_file="res://fallen asset/Landing on floor sfx.mp3"
+dest_files=["res://.godot/imported/Landing on floor sfx.mp3-51fcaa9d865ceeda6323f23455aedc79.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

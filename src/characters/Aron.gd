@@ -68,7 +68,8 @@ func _handle_state_physics(delta: float) -> void:
 	# 2. BLOCK STATE PHYSICS
 	# -------------------------------------------------------------------------
 	if current_state == State.BLOCK:
-		velocity.x = move_toward(velocity.x, 0.0, 1600.0 * delta)
+		var friction: float = 420.0 if is_block_hit else 1600.0
+		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		# If button is released, return to neutral
 		if not dodge_held:
 			is_block_hit = false
@@ -82,8 +83,8 @@ func _handle_state_physics(delta: float) -> void:
 			if anim_player and anim_player.current_animation != "block":
 				anim_player.play("block")
 
-		# Can turn block direction if input pressed
-		if move_input != 0:
+		# Can turn block direction if input pressed when not absorbing impact
+		if not is_block_hit and move_input != 0:
 			set_facing(sign(move_input))
 		return
 
@@ -349,9 +350,10 @@ func take_damage(data: CombatData) -> void:
 		current_hp = max(0.0, current_hp - blocked_damage)
 		hp_changed.emit(current_hp, max_hp)
 
-		# Light pushback on block
-		velocity = data.knockback_direction * (data.base_knockback * 0.35)
-		block_impact_timer = 0.22
+		# Knockback pushback slide on block (scales with HP loss)
+		velocity = _compute_block_knockback(data)
+		hitstop_timer = data.hitstop_duration * 0.5
+		block_impact_timer = 0.24
 		is_block_hit = true
 		if anim_player:
 			anim_player.play("block_impact")

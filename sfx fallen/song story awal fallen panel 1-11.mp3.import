@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://5t1lxghf33jv"
+path="res://.godot/imported/song story awal fallen panel 1-11.mp3-46b18c83c7b5b1ea4942e357c629701a.mp3str"
+
+[deps]
+
+source_file="res://sfx fallen/song story awal fallen panel 1-11.mp3"
+dest_files=["res://.godot/imported/song story awal fallen panel 1-11.mp3-46b18c83c7b5b1ea4942e357c629701a.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://btgx36j1ysgui"
+path="res://.godot/imported/aron punch.mp3-1ff8f48573933d5c4ce37bd85e87477f.mp3str"
+
+[deps]
+
+source_file="res://sfx fallen/aron punch.mp3"
+dest_files=["res://.godot/imported/aron punch.mp3-1ff8f48573933d5c4ce37bd85e87477f.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

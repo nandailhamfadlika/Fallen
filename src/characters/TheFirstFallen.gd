@@ -29,7 +29,9 @@ var can_chain_combo: bool = false
 var has_buffered_attack: bool = false
 
 # Poise and Weight resistance
-var knockback_resistance: float = 0.08 # Only receives 8% knockback velocity
+var knockback_resistance: float = 0.45 # Moderate poise: receives 45%-55% knockback
+var _recovery_teleport_cooldown: float = 0.0
+var _ai_jump_cooldown: float = 0.0
 
 func _ready() -> void:
 	fighter_name = "The First Fallen"
@@ -58,11 +60,11 @@ func apply_phase(phase: BossPhase) -> void:
 		attack_hitbox = get_node_or_null("AttackHitbox")
 
 	if phase == BossPhase.PHASE_1_ARMORED:
-		max_hp = 500.0
+		max_hp = 320.0
 		current_hp = max_hp
-		speed = 240.0
+		speed = 230.0
 		jump_velocity = -540.0
-		knockback_resistance = 0.08
+		knockback_resistance = 0.45
 		if sprite:
 			sprite.scale = Vector2(0.35, 0.35)
 			sprite.position = Vector2(0, -96)
@@ -76,11 +78,11 @@ func apply_phase(phase: BossPhase) -> void:
 			hs.shape.radius = 30.0
 			hs.position = Vector2(0, -55)
 	elif phase == BossPhase.PHASE_2_BEAST:
-		max_hp = 500.0
+		max_hp = 350.0
 		current_hp = max_hp
-		speed = 340.0
-		jump_velocity = -600.0
-		knockback_resistance = 0.06 # Even heavier
+		speed = 305.0
+		jump_velocity = -590.0
+		knockback_resistance = 0.55 # Still heavy, but can be knocked back and juggled
 		if sprite:
 			sprite.scale = Vector2(0.38, 0.38)
 			sprite.position = Vector2(0, -104)
@@ -102,7 +104,15 @@ func _physics_process(delta: float) -> void:
 	if current_state == State.DEAD:
 		velocity.x = move_toward(velocity.x, 0, 800.0 * delta)
 		move_and_slide()
+
+	if is_on_floor():
+		air_jumps_left = 1
 		return
+
+	if _recovery_teleport_cooldown > 0.0:
+		_recovery_teleport_cooldown = max(0.0, _recovery_teleport_cooldown - delta)
+	if _ai_jump_cooldown > 0.0:
+		_ai_jump_cooldown = max(0.0, _ai_jump_cooldown - delta)
 
 	# Handle hitstop
 	if hitstop_timer > 0.0:
@@ -132,6 +142,9 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
+	if is_on_floor():
+		air_jumps_left = 1
+
 	# State transitions based on velocity
 	if current_state != State.ATTACK and current_state != State.HURT and current_state != State.DEAD:
 		if is_on_floor():
@@ -148,13 +161,48 @@ func _physics_process(delta: float) -> void:
 	# Phase 2 is triggered only after Phase 1 HP is completely depleted (0 HP) in take_damage()
 
 func _enforce_arena_bounds() -> void:
-	# Prevent the boss from ever falling out of the stage or getting rung out
-	# If the boss falls below Y = 560 (stage pit level), immediately recover with void burst
-	if global_position.y > 560.0:
-		global_position.y = 350.0
-		global_position.x = clamp(global_position.x, 300.0, 850.0)
-		velocity = Vector2(0, -200.0)
+	# Emergency fallback only if boss falls deep past the kill pit (y > 680)
+	if global_position.y > 680.0 and _recovery_teleport_cooldown <= 0.0:
+		_recovery_teleport_cooldown = 1.5
+		global_position = Vector2(clamp(global_position.x, 380.0, 900.0), 340.0)
+		velocity = Vector2(0.0, -120.0)
+		air_jumps_left = 1
+		disable_hitbox()
+		change_state(State.FALL)
 		_trigger_hit_flash()
+
+func _has_floor_ahead(dir: float, look_ahead: float = 55.0) -> bool:
+	var space := get_world_2d().direct_space_state
+	if not space:
+		return true
+	var origin := global_position + Vector2(dir * look_ahead, -16.0)
+	var end := origin + Vector2(0.0, 180.0)
+	var query := PhysicsRayQueryParameters2D.create(origin, end, 1)
+	var hit := space.intersect_ray(query)
+	return not hit.is_empty()
+
+func _handle_pit_recovery(delta: float) -> bool:
+	var pos := global_position
+	var off_stage_x := (pos.x < 250.0 or pos.x > 1030.0)
+	var falling_into_pit := (not is_on_floor() and pos.y > 430.0 and not _has_floor_ahead(0.0, 0.0))
+	if not off_stage_x and not falling_into_pit:
+		return false
+
+	var dir_to_center: float = 1.0 if pos.x < 640.0 else -1.0
+	set_facing(int(dir_to_center))
+	velocity.x = move_toward(velocity.x, dir_to_center * speed * 1.15, 1600.0 * delta)
+
+	if is_on_wall() and _ai_jump_cooldown <= 0.0:
+		velocity.y = wall_jump_impulse.y
+		velocity.x = dir_to_center * wall_jump_impulse.x
+		_ai_jump_cooldown = 0.3
+		change_state(State.JUMP)
+	elif not is_on_floor() and velocity.y > 20.0 and air_jumps_left > 0 and _ai_jump_cooldown <= 0.0:
+		velocity.y = jump_velocity * 0.95
+		air_jumps_left -= 1
+		_ai_jump_cooldown = 0.35
+		change_state(State.JUMP)
+	return true
 
 func _process_boss_ai(delta: float) -> void:
 	# Acquire or validate target
@@ -169,27 +217,44 @@ func _process_boss_ai(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, 1000.0 * delta)
 		return
 
+	# If currently attacking or in hitstun, don't override physics direction
+	if current_state == State.ATTACK or current_state == State.HURT:
+		return
+
+	# Priority 1: Pit & off-stage recovery so boss never loops falling
+	if _handle_pit_recovery(delta):
+		return
+
 	var to_target = target_player.global_position - global_position
 	var dist_x = to_target.x
 	var abs_dist_x = abs(dist_x)
 	var dist_y = to_target.y
 	var face_dir = 1 if dist_x >= 0 else -1
 
-	# If currently attacking or in hitstun, don't override physics direction
-	if current_state == State.ATTACK or current_state == State.HURT:
-		return
-
 	set_facing(face_dir)
+
+	# Priority 2: Edge guard - don't walk or lunge off the platform edge!
+	if is_on_floor() and not _has_floor_ahead(float(face_dir), 52.0):
+		var target_is_offstage := target_player.global_position.y > 500.0 or target_player.global_position.x < 240.0 or target_player.global_position.x > 1040.0
+		if target_is_offstage or abs_dist_x > 115.0:
+			var center_dir: float = 1.0 if global_position.x < 640.0 else -1.0
+			velocity.x = move_toward(velocity.x, center_dir * speed * 0.6, 1200.0 * delta)
+			return
+		else:
+			velocity.x = 0.0
+			if ai_decision_timer <= 0.0:
+				ai_decision_timer = 0.35
+				start_combo()
+			return
 
 	ai_decision_timer -= delta
 	ai_reaction_timer -= delta
 
-	# React to player jumping above
-	if dist_y < -70.0 and abs_dist_x < 130.0 and is_on_floor() and ai_reaction_timer <= 0.0:
-		ai_reaction_timer = 0.6
+	# React to player jumping above (only if safe floor below)
+	if dist_y < -70.0 and abs_dist_x < 130.0 and is_on_floor() and ai_reaction_timer <= 0.0 and _has_floor_ahead(float(face_dir), 40.0):
+		ai_reaction_timer = 0.75
 		velocity.y = jump_velocity
 		change_state(State.JUMP)
-		# Airborne punish strike
 		get_tree().create_timer(0.18).timeout.connect(func():
 			if current_state != State.DEAD and current_state != State.HURT:
 				start_combo()
@@ -198,31 +263,34 @@ func _process_boss_ai(delta: float) -> void:
 
 	# AI Decision intervals
 	if ai_decision_timer <= 0.0:
-		ai_decision_timer = randf_range(0.25, 0.5) if current_phase == BossPhase.PHASE_1_ARMORED else randf_range(0.12, 0.3)
+		ai_decision_timer = randf_range(0.30, 0.55) if current_phase == BossPhase.PHASE_1_ARMORED else randf_range(0.18, 0.36)
 
 		# Range 1: Far (> 240px) -> Close in with sprint / leap
 		if abs_dist_x > 240.0:
 			velocity.x = face_dir * speed
-			if is_on_floor() and randf() < (0.25 if current_phase == BossPhase.PHASE_1_ARMORED else 0.45):
+			if is_on_floor() and _has_floor_ahead(float(face_dir), 90.0) and randf() < (0.20 if current_phase == BossPhase.PHASE_1_ARMORED else 0.35):
 				velocity.y = jump_velocity * 0.9
 				change_state(State.JUMP)
 
-		# Range 2: Mid Range (110px to 240px) -> Lunge attack or gap close
+		# Range 2: Mid Range (115px to 240px) -> Lunge attack or gap close
 		elif abs_dist_x > 115.0:
-			var aggressive_chance = 0.75 if current_phase == BossPhase.PHASE_2_BEAST else 0.55
-			if randf() < aggressive_chance:
-				velocity.x = face_dir * speed * 1.2
+			var aggressive_chance = 0.65 if current_phase == BossPhase.PHASE_2_BEAST else 0.45
+			if randf() < aggressive_chance and _has_floor_ahead(float(face_dir), 75.0):
+				velocity.x = face_dir * speed * 1.1
 				start_combo()
 			else:
 				velocity.x = face_dir * speed
 
-		# Range 3: Close Range (<= 115px) -> Immediate combo or dodge mixup
+		# Range 3: Close Range (<= 115px) -> Combo or spacing backstep
 		else:
-			if randf() < 0.85:
+			if randf() < 0.75:
 				start_combo()
 			else:
-				# Quick backstep / spacing dodge
-				velocity.x = -face_dir * speed * 0.85
+				var back_dir: float = float(-face_dir)
+				if _has_floor_ahead(back_dir, 55.0):
+					velocity.x = back_dir * speed * 0.85
+				else:
+					velocity.x = 0.0
 
 func start_combo() -> void:
 	if current_state == State.ATTACK or current_state == State.HURT or current_state == State.DEAD:
@@ -244,58 +312,60 @@ func _advance_combo() -> void:
 	_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
-	var step_speed = 140.0 if current_phase == BossPhase.PHASE_1_ARMORED else 260.0
+	var step_speed = 130.0 if current_phase == BossPhase.PHASE_1_ARMORED else 210.0
 	if step == 3:
-		step_speed *= 1.4
+		step_speed *= 1.35
+	if is_on_floor() and not _has_floor_ahead(float(facing_direction), 55.0):
+		step_speed = 0.0
 	velocity.x = facing_direction * step_speed
 
 	match step:
 		1:
 			# Hit 1
 			if current_phase == BossPhase.PHASE_1_ARMORED:
-				attack_hitbox.damage = 18.0
-				attack_hitbox.base_knockback = 280.0
+				attack_hitbox.damage = 12.0
+				attack_hitbox.base_knockback = 240.0
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.2)
-				attack_hitbox.hitstun_duration = 0.25
+				attack_hitbox.hitstun_duration = 0.22
 				_configure_hitbox(Vector2(65 * facing_direction, -55), Vector2(100, 60))
 				play_phase_anim("combo_1")
 			else:
-				attack_hitbox.damage = 22.0
-				attack_hitbox.base_knockback = 340.0
+				attack_hitbox.damage = 14.0
+				attack_hitbox.base_knockback = 280.0
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.25)
-				attack_hitbox.hitstun_duration = 0.28
+				attack_hitbox.hitstun_duration = 0.24
 				_configure_hitbox(Vector2(60 * facing_direction, -60), Vector2(110, 70))
 				play_phase_anim("combo_1")
 		2:
 			# Hit 2
 			if current_phase == BossPhase.PHASE_1_ARMORED:
-				attack_hitbox.damage = 24.0
-				attack_hitbox.base_knockback = 380.0
+				attack_hitbox.damage = 16.0
+				attack_hitbox.base_knockback = 320.0
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.3)
-				attack_hitbox.hitstun_duration = 0.30
+				attack_hitbox.hitstun_duration = 0.26
 				_configure_hitbox(Vector2(75 * facing_direction, -60), Vector2(120, 75))
 				play_phase_anim("combo_2")
 			else:
-				attack_hitbox.damage = 28.0
-				attack_hitbox.base_knockback = 450.0
+				attack_hitbox.damage = 18.0
+				attack_hitbox.base_knockback = 360.0
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.35)
-				attack_hitbox.hitstun_duration = 0.32
+				attack_hitbox.hitstun_duration = 0.28
 				_configure_hitbox(Vector2(70 * facing_direction, -65), Vector2(125, 80))
 				play_phase_anim("combo_2")
 		3:
 			# Hit 3 - Finisher
 			if current_phase == BossPhase.PHASE_1_ARMORED:
-				attack_hitbox.damage = 38.0
-				attack_hitbox.base_knockback = 620.0
+				attack_hitbox.damage = 24.0
+				attack_hitbox.base_knockback = 500.0
 				attack_hitbox.knockback_direction = Vector2(facing_direction * 0.7, -0.75)
-				attack_hitbox.hitstun_duration = 0.42
+				attack_hitbox.hitstun_duration = 0.36
 				_configure_hitbox(Vector2(85 * facing_direction, -65), Vector2(140, 95))
 				play_phase_anim("combo_3")
 			else:
-				attack_hitbox.damage = 45.0
-				attack_hitbox.base_knockback = 720.0
+				attack_hitbox.damage = 28.0
+				attack_hitbox.base_knockback = 560.0
 				attack_hitbox.knockback_direction = Vector2(facing_direction * 0.65, -0.85)
-				attack_hitbox.hitstun_duration = 0.46
+				attack_hitbox.hitstun_duration = 0.40
 				_configure_hitbox(Vector2(90 * facing_direction, -70), Vector2(150, 105))
 				play_phase_anim("combo_3")
 
@@ -316,10 +386,11 @@ func disable_hitbox() -> void:
 
 func open_combo_window() -> void:
 	can_chain_combo = true
-	# AI automatically chains combo if opponent is in range
 	if is_boss_ai and combo_step < 3:
-		if is_instance_valid(target_player) and abs(target_player.global_position.x - global_position.x) < 220.0:
-			_advance_combo()
+		var chain_prob := 0.55 if current_phase == BossPhase.PHASE_1_ARMORED else 0.70
+		if is_instance_valid(target_player) and abs(target_player.global_position.x - global_position.x) < 200.0 and target_player.global_position.y < 520.0:
+			if (not is_on_floor() or _has_floor_ahead(float(facing_direction), 55.0)) and randf() < chain_prob:
+				_advance_combo()
 
 func finish_combo_animation() -> void:
 	disable_hitbox()
@@ -420,12 +491,14 @@ func take_damage(data: CombatData) -> void:
 	hp_changed.emit(current_hp, max_hp)
 	_trigger_hit_flash()
 
-	# Super-Armor Poise: Absorb knockback, but still show hurt reaction
-	var knockback_force = data.base_knockback * knockback_resistance
+	# Moderate Poise: Receives scaled knockback & hitstun so boss feels responsive
+	var hp_loss_ratio: float = 1.0 - (current_hp / max_hp)
+	var knockback_multiplier: float = 1.0 + (hp_loss_ratio * 0.8)
+	var knockback_force: float = data.base_knockback * knockback_resistance * knockback_multiplier
 	velocity = data.knockback_direction * knockback_force
 	
-	hitstun_timer = 0.16
-	hitstop_timer = 0.08
+	hitstun_timer = clamp(data.hitstun_duration * 0.85, 0.16, 0.34)
+	hitstop_timer = data.hitstop_duration
 
 	if current_hp <= 0.0:
 		if current_phase == BossPhase.PHASE_1_ARMORED and not phase_transformed:
@@ -438,8 +511,9 @@ func take_damage(data: CombatData) -> void:
 			died.emit("KO")
 			return
 
-	# Hurt state reaction (stagger) without flying away
-	if current_state != State.ATTACK:
+	# Interrupt windup/recovery if hitbox isn't actively swinging, otherwise stagger from neutral
+	if current_state != State.ATTACK or (attack_hitbox and not attack_hitbox.monitoring):
+		disable_hitbox()
 		change_state(State.HURT)
 
 func set_facing(dir: int) -> void:
@@ -490,8 +564,11 @@ func _on_enter_state(new_state: State) -> void:
 
 # Anti-Ring-Out Override: Boss CANNOT be rung out or die from falling out of bounds
 func trigger_ring_out() -> void:
-	# Ignore ring-out death! Teleport back to stage center
-	global_position.y = 350.0
-	global_position.x = clamp(global_position.x, 400.0, 750.0)
-	velocity = Vector2(0, -150.0)
+	# Ignore ring-out death! Teleport back to stage center with clean velocity & cooldown
+	_recovery_teleport_cooldown = 1.5
+	global_position = Vector2(clamp(global_position.x, 400.0, 880.0), 340.0)
+	velocity = Vector2(0.0, -120.0)
+	air_jumps_left = 1
+	disable_hitbox()
+	change_state(State.FALL)
 	_trigger_hit_flash()
