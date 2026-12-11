@@ -69,22 +69,22 @@ func update() -> void:
 			cur_start = Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_F)
 
 		DeviceType.KEYBOARD_ARROWS:
-			# Navigasi & Gerakan (Panah Kiri / Kanan)
-			var left_press = Input.is_physical_key_pressed(KEY_LEFT)
-			var right_press = Input.is_physical_key_pressed(KEY_RIGHT)
+			# Navigasi & Gerakan P2 (IJKL: I=Up, J=Left, K=Down, L=Right)
+			var left_press = Input.is_physical_key_pressed(KEY_J)
+			var right_press = Input.is_physical_key_pressed(KEY_L)
 			cur_left = left_press
 			cur_right = right_press
 			cur_axis = (1.0 if right_press else 0.0) - (1.0 if left_press else 0.0)
 
-			# Lompat & Arah Atas/Bawah (Panah Atas / Bawah)
-			cur_jump = Input.is_physical_key_pressed(KEY_UP)
-			cur_up = Input.is_physical_key_pressed(KEY_UP)
-			cur_down = Input.is_physical_key_pressed(KEY_DOWN)
+			# Lompat & Arah Atas/Bawah (I / K)
+			cur_jump = Input.is_physical_key_pressed(KEY_I)
+			cur_up = Input.is_physical_key_pressed(KEY_I)
+			cur_down = Input.is_physical_key_pressed(KEY_K)
 
-			# Aksi (Enter / K = Serang / Konfirmasi, Period / L = Dodge / Batal)
-			cur_attack = Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_K)
-			cur_dodge = Input.is_physical_key_pressed(KEY_PERIOD) or Input.is_physical_key_pressed(KEY_L)
-			cur_start = Input.is_physical_key_pressed(KEY_ENTER)
+			# Aksi (H = Serang / Konfirmasi, U = Block / Dash / Batal)
+			cur_attack = Input.is_physical_key_pressed(KEY_H)
+			cur_dodge = Input.is_physical_key_pressed(KEY_U)
+			cur_start = Input.is_physical_key_pressed(KEY_H) or Input.is_physical_key_pressed(KEY_ENTER)
 
 		DeviceType.JOYPAD:
 			if joypad_id >= 0:

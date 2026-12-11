@@ -217,7 +217,7 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 	# Tentukan nama device untuk kartu
 	var dev_name = "KEYBOARD WASD"
 	if dev_type == "keyboard_arrows":
-		dev_name = "KEYBOARD ARROWS"
+		dev_name = "KEYBOARD (IJKL)"
 	elif dev_type == "joypad":
 		dev_name = "GAMEPAD %d" % (dev_id + 1)
 
@@ -353,11 +353,15 @@ func _check_drop_in_requests() -> void:
 			if empty_idx != -1:
 				_join_player(empty_idx, "keyboard_wasd", -1)
 
-	# Cek Keyboard Arrows Join (Tombol Enter, KP_Enter, K, Z)
+	# Cek Keyboard P2 Join (Tombol Enter, KP_Enter, H, U, I, J, K, L)
 	if (Input.is_physical_key_pressed(KEY_ENTER) or
 		Input.is_physical_key_pressed(KEY_KP_ENTER) or
+		Input.is_physical_key_pressed(KEY_H) or
+		Input.is_physical_key_pressed(KEY_U) or
+		Input.is_physical_key_pressed(KEY_I) or
+		Input.is_physical_key_pressed(KEY_J) or
 		Input.is_physical_key_pressed(KEY_K) or
-		Input.is_physical_key_pressed(KEY_Z)):
+		Input.is_physical_key_pressed(KEY_L)):
 		if not _is_device_already_joined("keyboard_arrows", -1):
 			var empty_idx = _find_first_empty_slot()
 			if empty_idx != -1:

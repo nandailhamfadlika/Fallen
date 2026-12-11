@@ -317,17 +317,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventKey and event.pressed:
-		if event.physical_keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_K, KEY_L]:
+		if event.physical_keycode in [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H, KEY_U, KEY_ENTER, KEY_KP_ENTER]:
 			current_device_type = "keyboard_arrows"
 		else:
 			current_device_type = "keyboard_wasd"
 
-	# Konfirmasi (Enter / Space / F / Gamepad A / Start)
+	# Konfirmasi (Enter / Space / F / H / Gamepad A / Start)
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and (
 		event.physical_keycode == KEY_ENTER or 
 		event.physical_keycode == KEY_KP_ENTER or 
 		event.physical_keycode == KEY_SPACE or 
-		event.physical_keycode == KEY_F)):
+		event.physical_keycode == KEY_F or
+		event.physical_keycode == KEY_H)):
 		_on_start_pressed()
 		get_viewport().set_input_as_handled()
 		return

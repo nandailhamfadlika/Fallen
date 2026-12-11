@@ -451,7 +451,7 @@ func _create_fighter_card(p_data: Dictionary, idx: int, total_players: int) -> C
 		if dev_type == "keyboard_wasd":
 			dev_str = "⌨ WASD"
 		elif dev_type == "keyboard_arrows":
-			dev_str = "⌨ ARROWS"
+			dev_str = "⌨ IJKL"
 		elif dev_type == "joypad":
 			dev_str = "🎮 PAD %d" % (p_data.get("device_id", 0) + 1)
 		dev_lbl.text = dev_str

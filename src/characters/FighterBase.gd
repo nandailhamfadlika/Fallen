@@ -187,6 +187,10 @@ func _physics_process(delta: float) -> void:
 			change_state(State.FALL if not is_on_floor() else State.IDLE)
 
 	_apply_gravity(delta)
+	if current_state not in [State.DEAD, State.HURT, State.ATTACK, State.DASH, State.BLOCK]:
+		if try_drop_through_platform():
+			move_and_slide()
+			return
 	_handle_state_physics(delta)
 	move_and_slide()
 	_post_physics_checks()
@@ -405,3 +409,18 @@ func try_trigger_dash_or_block(move_input: float, dodge_just_pressed: bool, dodg
 func process_air_combo_physics(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 450.0 * delta)
 	velocity.y = move_toward(velocity.y, 60.0, 300.0 * delta)
+
+func try_drop_through_platform() -> bool:
+	if not is_on_floor() or not is_down_just_pressed():
+		return false
+	var col := KinematicCollision2D.new()
+	if test_move(global_transform, Vector2(0.0, 4.0), col):
+		var col_obj := col.get_collider() as CollisionObject2D
+		if col_obj:
+			var owner_id: int = col_obj.shape_find_owner(col.get_collider_shape_index())
+			if owner_id != -1 and col_obj.is_shape_owner_one_way_collision_enabled(owner_id):
+				position.y += 3.0
+				velocity.y = max(velocity.y, 140.0)
+				change_state(State.FALL)
+				return true
+	return false
