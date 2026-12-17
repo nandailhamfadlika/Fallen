@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bcjntp82b02ta"]
+
+[ext_resource type="Script" path="res://ui_layout_preview.gd" id="1_preview"]
+[ext_resource type="PackedScene" uid="uid://charselect01" path="res://src/ui/CharacterSelect.tscn" id="2_character_select"]
+
+[node name="CharacterSelectLayoutPreview" type="Control" unique_id=1525608948]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_preview")
+
+[node name="CharacterSelect" parent="." unique_id=152895724 instance=ExtResource("2_character_select")]
+layout_mode = 1

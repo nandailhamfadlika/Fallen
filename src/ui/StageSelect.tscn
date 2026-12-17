@@ -1,44 +1,67 @@
-[gd_scene load_steps=26 format=3 uid="uid://stageselect01"]
+[gd_scene format=3 uid="uid://ddmx1kpk4jcyy"]
 
-[ext_resource type="Script" path="res://src/ui/StageSelect.gd" id="1_stageselect"]
-[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin_stage.png" id="2_panorama"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/ruined_academy_thumb.png" id="3_acad_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/temple_ruin_thumb.png" id="4_temple_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/random_stage_thumb.png" id="5_rand_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/locked_stage_thumb.png" id="6_lock_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/mad_lab_thumb.png" id="7_mad_lab_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/magic_waterfall_thumb.png" id="8_waterfall_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/wild_west_thumb.png" id="9_wild_west_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/heaven_secret_thumb.png" id="10_heaven_thumb"]
-[ext_resource type="Texture2D" path="res://assets/ui/stages/rooftop_thumb.png" id="11_rooftop_thumb"]
-[ext_resource type="PackedScene" path="res://src/ui/AudioSettingsGroup.tscn" id="12_audio_group"]
+[ext_resource type="Script" uid="uid://baof8301b67o6" path="res://src/ui/StageSelect.gd" id="1_stageselect"]
+[ext_resource type="Texture2D" uid="uid://basawpuf3l0uv" path="res://assets/stages/temple_ruin_stage.png" id="2_panorama"]
+[ext_resource type="Texture2D" uid="uid://bv0c0mepcy8uy" path="res://assets/ui/stages/ruined_academy_thumb.png" id="3_acad_thumb"]
+[ext_resource type="Texture2D" uid="uid://caggias7h2imi" path="res://assets/ui/stages/temple_ruin_thumb.png" id="4_temple_thumb"]
+[ext_resource type="Texture2D" uid="uid://bpnyfpavmdw3l" path="res://assets/ui/stages/random_stage_thumb.png" id="5_rand_thumb"]
+[ext_resource type="Texture2D" uid="uid://dvwbwye8rhkqh" path="res://assets/ui/stages/locked_stage_thumb.png" id="6_lock_thumb"]
+[ext_resource type="Texture2D" uid="uid://o7anlpvqdw42" path="res://assets/ui/stages/mad_lab_thumb.png" id="7_mad_lab_thumb"]
+[ext_resource type="Texture2D" uid="uid://ctlikhfflut3t" path="res://assets/ui/stages/magic_waterfall_thumb.png" id="8_waterfall_thumb"]
+[ext_resource type="Texture2D" uid="uid://b8eka1173lspe" path="res://assets/ui/stages/wild_west_thumb.png" id="9_wild_west_thumb"]
+[ext_resource type="Texture2D" uid="uid://37heceivjuec" path="res://assets/ui/stages/heaven_secret_thumb.png" id="10_heaven_thumb"]
+[ext_resource type="Texture2D" uid="uid://bqpbfgat11def" path="res://assets/ui/stages/rooftop_thumb.png" id="11_rooftop_thumb"]
+[ext_resource type="PackedScene" uid="uid://lnd26uqrewyq" path="res://src/ui/AudioSettingsGroup.tscn" id="12_audio_group"]
+[ext_resource type="FontFile" path="res://assets/fonts/MetalMania-Regular.ttf" id="13_fallen_font"]
+
+[sub_resource type="Gradient" id="Gradient_overlay"]
+colors = PackedColorArray(0.05, 0.05, 0.06, 0.1, 0.05, 0.05, 0.06, 0.95)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_overlay"]
+gradient = SubResource("Gradient_overlay")
+fill_from = Vector2(0.5, 0.3)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_roster"]
+bg_color = Color(0.025, 0.035, 0.055, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.54, 0.29, 0.82)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.65)
+shadow_size = 7
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bezel"]
-bg_color = Color(0.08, 0.08, 0.09, 0.95)
+bg_color = Color(0.025, 0.03, 0.045, 0.97)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.45, 0.38, 0.25, 1)
+border_color = Color(0.62, 0.43, 0.22, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 shadow_color = Color(0, 0, 0, 0.8)
-shadow_size = 12
+shadow_size = 15
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cursor"]
-bg_color = Color(0.9, 0.6, 0.1, 0.15)
+bg_color = Color(0.12, 0.65, 0.95, 0.16)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(1, 0.8, 0.2, 1)
+border_color = Color(0.35, 0.9, 1, 1)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-shadow_color = Color(1, 0.7, 0.1, 0.5)
+shadow_color = Color(0.15, 0.75, 1, 0.42)
 shadow_size = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_btn"]
@@ -52,7 +75,6 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-shadow_color = Color(0, 0, 0, 0.6)
 shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_btn_hover"]
@@ -83,6 +105,18 @@ corner_radius_bottom_left = 10
 shadow_color = Color(0, 0, 0, 0.85)
 shadow_size = 20
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opt_inactive"]
+bg_color = Color(0.06, 0.06, 0.08, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.35, 0.4, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opt_active"]
 bg_color = Color(0.85, 0.65, 0.15, 0.28)
 border_width_left = 2
@@ -96,18 +130,6 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 shadow_color = Color(1, 0.8, 0.2, 0.45)
 shadow_size = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opt_inactive"]
-bg_color = Color(0.06, 0.06, 0.08, 0.85)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.35, 0.35, 0.4, 0.8)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_opt_hover"]
 bg_color = Color(0.2, 0.18, 0.14, 0.9)
@@ -147,15 +169,7 @@ corner_radius_bottom_left = 6
 shadow_color = Color(1, 0.8, 0.2, 0.4)
 shadow_size = 8
 
-[sub_resource type="Gradient" id="Gradient_overlay"]
-colors = PackedColorArray(0.05, 0.05, 0.06, 0.1, 0.05, 0.05, 0.06, 0.95)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_overlay"]
-gradient = SubResource("Gradient_overlay")
-fill_from = Vector2(0.5, 0.3)
-fill_to = Vector2(0.5, 1)
-
-[node name="StageSelect" type="Control"]
+[node name="StageSelect" type="Control" unique_id=509594974]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -164,7 +178,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_stageselect")
 
-[node name="BackgroundBase" type="ColorRect" parent="."]
+[node name="BackgroundBase" type="ColorRect" parent="." unique_id=1091575561]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -173,14 +187,14 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.04, 0.04, 0.05, 1)
 
-[node name="TopSection" type="Control" parent="."]
+[node name="TopSection" type="Control" parent="." unique_id=735107696]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 380.0
+offset_bottom = 720.0
 grow_horizontal = 2
 
-[node name="StagePanorama" type="TextureRect" parent="TopSection"]
+[node name="StagePanorama" type="TextureRect" parent="TopSection" unique_id=582202034]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -191,7 +205,7 @@ texture = ExtResource("2_panorama")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="VignetteOverlay" type="TextureRect" parent="TopSection"]
+[node name="VignetteOverlay" type="TextureRect" parent="TopSection" unique_id=670130772]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -201,191 +215,269 @@ grow_vertical = 2
 texture = SubResource("GradientTexture2D_overlay")
 expand_mode = 1
 
-[node name="GlowDivider" type="ColorRect" parent="TopSection"]
+[node name="GlowDivider" type="ColorRect" parent="TopSection" unique_id=458261553]
 layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 10
+anchor_top = 0.6
 anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_bottom = 0.6
 offset_top = -3.0
 grow_horizontal = 2
 grow_vertical = 0
 color = Color(0.85, 0.65, 0.25, 0.8)
 
-[node name="BannerContainer" type="VBoxContainer" parent="."]
+[node name="PlayerRoster" type="Panel" parent="." unique_id=631651426]
+layout_mode = 0
+offset_left = 72.0
+offset_top = 18.0
+offset_right = 248.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_roster")
+
+[node name="PlayerRow" type="HBoxContainer" parent="PlayerRoster" unique_id=1451968276]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 5.0
+offset_right = -8.0
+offset_bottom = -5.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="P1" type="Label" parent="PlayerRoster/PlayerRow" unique_id=1797458590]
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.025, 0.04, 1)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("13_fallen_font")
+theme_override_font_sizes/font_size = 14
+text = "P1
+WASD"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P2" type="Label" parent="PlayerRoster/PlayerRow" unique_id=1469502815]
+visible = false
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.5, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.025, 0.04, 1)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("13_fallen_font")
+theme_override_font_sizes/font_size = 14
+text = "P2
+IJKL"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P3" type="Label" parent="PlayerRoster/PlayerRow" unique_id=27195331]
+visible = false
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.95, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.025, 0.04, 1)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("13_fallen_font")
+theme_override_font_sizes/font_size = 14
+text = "P3
+PAD"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P4" type="Label" parent="PlayerRoster/PlayerRow" unique_id=772600336]
+visible = false
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.5, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.025, 0.04, 1)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("13_fallen_font")
+theme_override_font_sizes/font_size = 14
+text = "P4
+PAD"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BannerContainer" type="VBoxContainer" parent="." unique_id=2116887894]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 390.0
-offset_bottom = 450.0
+offset_top = 382.0
+offset_bottom = 454.0
 grow_horizontal = 2
 theme_override_constants/separation = 2
 
-[node name="StageTitle" type="Label" parent="BannerContainer"]
+[node name="StageTitle" type="Label" parent="BannerContainer" unique_id=465895195]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 28
+theme_override_fonts/font = ExtResource("13_fallen_font")
+theme_override_font_sizes/font_size = 36
 text = "TEMPLE RUIN"
 horizontal_alignment = 1
 
-[node name="StageDesc" type="Label" parent="BannerContainer"]
+[node name="StageDesc" type="Label" parent="BannerContainer" unique_id=916639713]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 17
 text = "Sacred Dragon Shrine flanked by stone effigies & suspended ledges"
 horizontal_alignment = 1
 
-[node name="BottomSection" type="Control" parent="."]
+[node name="BottomSection" type="Control" parent="." unique_id=1089484544]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -250.0
+offset_top = -270.0
 grow_horizontal = 2
 grow_vertical = 0
 
-[node name="StoneBezel" type="Panel" parent="BottomSection"]
+[node name="StoneBezel" type="Panel" parent="BottomSection" unique_id=107457564]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -460.0
-offset_top = -100.0
-offset_right = 460.0
-offset_bottom = 60.0
+offset_left = -600.0
+offset_top = -105.0
+offset_right = 600.0
+offset_bottom = 105.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bezel")
 
-[node name="GridContainer" type="GridContainer" parent="BottomSection/StoneBezel"]
+[node name="GridContainer" type="GridContainer" parent="BottomSection/StoneBezel" unique_id=1322486094]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -440.0
-offset_top = -70.0
-offset_right = 440.0
-offset_bottom = 70.0
+offset_left = -570.0
+offset_top = -98.0
+offset_right = 570.0
+offset_bottom = 98.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
 columns = 7
 
-[node name="SlotAcad" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotAcad" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=707938499]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("3_acad_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotTemple" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotTemple" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=1543840741]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("4_temple_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotMadLab" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotMadLab" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=558793857]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("7_mad_lab_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotWaterfall" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotWaterfall" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=1598163032]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("8_waterfall_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotWildWest" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotWildWest" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=1071209750]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("9_wild_west_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotHeaven" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotHeaven" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=339667207]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("10_heaven_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotRooftop" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotRooftop" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=1399114924]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("11_rooftop_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotRand" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotRand" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=804656026]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("5_rand_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotLock1" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotLock1" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=1461894205]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("6_lock_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotLock2" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotLock2" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=789531907]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("6_lock_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotLock3" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotLock3" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=932473597]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("6_lock_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotLock4" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotLock4" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=1657062994]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("6_lock_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotLock5" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotLock5" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=942953317]
+custom_minimum_size = Vector2(150, 84)
 layout_mode = 2
 texture = ExtResource("6_lock_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SlotLock6" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer"]
-custom_minimum_size = Vector2(112, 60)
+[node name="SlotLock6" type="TextureRect" parent="BottomSection/StoneBezel/GridContainer" unique_id=2108052490]
+custom_minimum_size = Vector2(122, 68)
 layout_mode = 2
 texture = ExtResource("6_lock_thumb")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="P1Token" type="Panel" parent="BottomSection/StoneBezel"]
+[node name="P1Token" type="Panel" parent="BottomSection/StoneBezel" unique_id=1195545096]
 layout_mode = 0
 offset_right = 120.0
 offset_bottom = 68.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_cursor")
 
-[node name="Label" type="Label" parent="BottomSection/StoneBezel/P1Token"]
+[node name="Label" type="Label" parent="BottomSection/StoneBezel/P1Token" unique_id=1286244931]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -395,12 +487,12 @@ offset_top = 2.0
 offset_right = -4.0
 offset_bottom = 22.0
 grow_horizontal = 0
-theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.35, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 13
 text = "P1"
 horizontal_alignment = 2
 
-[node name="SettingsBtn" type="Button" parent="."]
+[node name="SettingsBtn" type="Button" parent="." unique_id=486889945]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -410,17 +502,16 @@ offset_top = 16.0
 offset_right = -20.0
 offset_bottom = 54.0
 grow_horizontal = 0
-focus_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_settings_btn")
-theme_override_styles/hover = SubResource("StyleBoxFlat_settings_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_settings_btn_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_settings_btn_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_settings_btn_hover")
 text = "⚙ SETTINGS [T] (99s)"
 
-[node name="StatusLabel" type="Label" parent="."]
+[node name="StatusLabel" type="Label" parent="." unique_id=1319802665]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -428,17 +519,17 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -450.0
-offset_top = -28.0
+offset_top = -26.0
 offset_right = 450.0
-offset_bottom = -8.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 15
 text = "[A] / [D] / ARROWS : ARENA    •    [F] / [ENTER] : CONFIRM    •    [T] / CLICK : SETTINGS    •    [ESC] : BACK"
 horizontal_alignment = 1
 
-[node name="SettingsPopup" type="Control" parent="."]
+[node name="SettingsPopup" type="Control" parent="." unique_id=2025507059]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -447,7 +538,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Backdrop" type="ColorRect" parent="SettingsPopup"]
+[node name="Backdrop" type="ColorRect" parent="SettingsPopup" unique_id=1755407909]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -456,7 +547,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.02, 0.03, 0.05, 0.82)
 
-[node name="DialogPanel" type="PanelContainer" parent="SettingsPopup"]
+[node name="DialogPanel" type="PanelContainer" parent="SettingsPopup" unique_id=763650212]
 custom_minimum_size = Vector2(520, 520)
 layout_mode = 1
 anchors_preset = 8
@@ -472,195 +563,185 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dialog")
 
-[node name="Margin" type="MarginContainer" parent="SettingsPopup/DialogPanel"]
+[node name="Margin" type="MarginContainer" parent="SettingsPopup/DialogPanel" unique_id=1494967777]
 layout_mode = 2
 theme_override_constants/margin_left = 28
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 28
 theme_override_constants/margin_bottom = 20
 
-[node name="VBox" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin" unique_id=148639049]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="HeaderBox" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox"]
+[node name="HeaderBox" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox" unique_id=1605663374]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/HeaderBox"]
+[node name="Title" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/HeaderBox" unique_id=716886161]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
 theme_override_font_sizes/font_size = 22
 text = "⚔ BATTLE SETTINGS ⚔"
 horizontal_alignment = 1
 
-[node name="Divider" type="ColorRect" parent="SettingsPopup/DialogPanel/Margin/VBox/HeaderBox"]
+[node name="Divider" type="ColorRect" parent="SettingsPopup/DialogPanel/Margin/VBox/HeaderBox" unique_id=1656138896]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 color = Color(0.7, 0.55, 0.25, 0.8)
 
-[node name="StockSection" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox"]
+[node name="StockSection" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox" unique_id=275673395]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StockSectionTitle" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection"]
+[node name="StockSectionTitle" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection" unique_id=1473911893]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 13
 text = "SOUL SURVIVAL / STOCKS"
 horizontal_alignment = 1
 
-[node name="StockButtons" type="HBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection"]
+[node name="StockButtons" type="HBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection" unique_id=1074863955]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="BtnStock1" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons"]
+[node name="BtnStock1" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons" unique_id=1939203460]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_inactive")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "1 SOUL"
 
-[node name="BtnStock2" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons"]
+[node name="BtnStock2" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons" unique_id=29220443]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_inactive")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "2 SOULS"
 
-[node name="BtnStock3" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons"]
+[node name="BtnStock3" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons" unique_id=2113722574]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_active")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "3 SOULS"
 
-[node name="BtnStock5" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons"]
+[node name="BtnStock5" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection/StockButtons" unique_id=903729555]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_inactive")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "5 SOULS"
 
-[node name="StockRuleDesc" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection"]
+[node name="StockRuleDesc" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/StockSection" unique_id=882751805]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 theme_override_font_sizes/font_size = 11
 text = "Fighters respawn with soul gems. Loss of all gems leads to defeat."
 horizontal_alignment = 1
 
-[node name="TimeSection" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox"]
+[node name="TimeSection" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox" unique_id=133284160]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TimeSectionTitle" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection"]
+[node name="TimeSectionTitle" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection" unique_id=1272676859]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 13
 text = "ROUND TIME LIMIT"
 horizontal_alignment = 1
 
-[node name="TimeButtons" type="HBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection"]
+[node name="TimeButtons" type="HBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection" unique_id=1493210401]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Btn99s" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons"]
+[node name="Btn99s" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons" unique_id=9877937]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_active")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "99s"
 
-[node name="Btn120s" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons"]
+[node name="Btn120s" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons" unique_id=524320950]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_inactive")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "120s"
 
-[node name="Btn150s" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons"]
+[node name="Btn150s" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons" unique_id=1196188479]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_inactive")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "150s"
 
-[node name="BtnInf" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons"]
+[node name="BtnInf" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection/TimeButtons" unique_id=501715886]
 custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_opt_inactive")
-theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_opt_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_opt_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_opt_hover")
 text = "∞ INFINITY"
 
-[node name="TimeRuleDesc" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection"]
+[node name="TimeRuleDesc" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/TimeSection" unique_id=1937470037]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.68, 0.75, 1)
 theme_override_font_sizes/font_size = 11
 text = "When time expires with equal standing, sudden death begins!"
 horizontal_alignment = 1
 
-[node name="AudioSection" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox"]
+[node name="AudioSection" type="VBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox" unique_id=1129843853]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="AudioSectionTitle" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/AudioSection"]
+[node name="AudioSectionTitle" type="Label" parent="SettingsPopup/DialogPanel/Margin/VBox/AudioSection" unique_id=851061203]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
 theme_override_font_sizes/font_size = 13
 text = "AUDIO VOLUME"
 horizontal_alignment = 1
 
-[node name="AudioSettingsGroup" parent="SettingsPopup/DialogPanel/Margin/VBox/AudioSection" instance=ExtResource("12_audio_group")]
-layout_mode = 2
+[node name="AudioSettingsGroup" parent="SettingsPopup/DialogPanel/Margin/VBox/AudioSection" unique_id=1333128272 instance=ExtResource("12_audio_group")]
 
-[node name="CloseBox" type="HBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox"]
+[node name="CloseBox" type="HBoxContainer" parent="SettingsPopup/DialogPanel/Margin/VBox" unique_id=16981420]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="BtnClose" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/CloseBox"]
+[node name="BtnClose" type="Button" parent="SettingsPopup/DialogPanel/Margin/VBox/CloseBox" unique_id=464506022]
 custom_minimum_size = Vector2(220, 38)
 layout_mode = 2
-focus_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_close")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_close_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_close_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_close_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_close_hover")
 text = "CONFIRM & CLOSE [ESC]"

@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://charselect01"]
+[gd_scene load_steps=27 format=3 uid="uid://charselect01"]
 
 [ext_resource type="Script" uid="uid://dxkppd1nqid6d" path="res://src/ui/CharacterSelect.gd" id="1_select"]
 [ext_resource type="Texture2D" uid="uid://dj4u5kal835uo" path="res://assets/ui/char_select_bg.png" id="2_bg"]
@@ -71,6 +71,20 @@ corner_radius_bottom_left = 4
 shadow_color = Color(0.82, 0.38, 0.98, 0.6)
 shadow_size = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_character_grid"]
+bg_color = Color(0.025, 0.03, 0.05, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.68, 0.48, 0.24, 0.78)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.72)
+shadow_size = 12
+
 [node name="CharacterSelect" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -81,7 +95,7 @@ grow_vertical = 2
 script = ExtResource("1_select")
 
 [node name="Background" type="TextureRect" parent="."]
-modulate = Color(0.2, 0.22, 0.28, 1)
+modulate = Color(0.24, 0.26, 0.32, 1)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -99,7 +113,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.04, 0.05, 0.08, 0.4)
+color = Color(0.04, 0.05, 0.08, 0.36)
 
 [node name="HeaderTitleFrame" type="TextureRect" parent="."]
 layout_mode = 1
@@ -137,20 +151,20 @@ horizontal_alignment = 1
 
 [node name="PlayerCard1" parent="." instance=ExtResource("9_card")]
 layout_mode = 0
-offset_left = 35.0
+offset_left = 20.0
 offset_top = 85.0
-offset_right = 345.0
-offset_bottom = 360.0
+offset_right = 346.0
+offset_bottom = 365.0
 player_num = 1
 player_color = Color(0.2, 0.85, 1, 1)
 default_join_text = "PRESS [F] / [START]"
 
 [node name="PlayerCard3" parent="." instance=ExtResource("9_card")]
 layout_mode = 0
-offset_left = 35.0
+offset_left = 20.0
 offset_top = 375.0
-offset_right = 345.0
-offset_bottom = 650.0
+offset_right = 346.0
+offset_bottom = 655.0
 player_num = 3
 player_color = Color(0.27, 0.88, 0.36, 1)
 default_join_text = "PRESS [START]"
@@ -160,10 +174,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -345.0
+offset_left = -346.0
 offset_top = 85.0
-offset_right = -35.0
-offset_bottom = 360.0
+offset_right = -20.0
+offset_bottom = 365.0
 grow_horizontal = 0
 player_num = 2
 player_color = Color(1, 0.35, 0.2, 1)
@@ -174,10 +188,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -345.0
+offset_left = -346.0
 offset_top = 375.0
-offset_right = -35.0
-offset_bottom = 650.0
+offset_right = -20.0
+offset_bottom = 655.0
 grow_horizontal = 0
 player_num = 4
 player_color = Color(0.82, 0.38, 0.98, 1)
@@ -190,12 +204,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -250.0
-offset_top = -140.0
-offset_right = 250.0
-offset_bottom = 140.0
+offset_left = -290.0
+offset_top = -170.0
+offset_right = 290.0
+offset_bottom = 170.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_character_grid")
 
 [node name="GridContainer" type="GridContainer" parent="GridCenter"]
 layout_mode = 1
@@ -204,10 +219,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -226.0
-offset_top = -110.0
-offset_right = 226.0
-offset_bottom = 110.0
+offset_left = -280.0
+offset_top = -145.0
+offset_right = 280.0
+offset_bottom = 145.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/h_separation = 12
@@ -215,56 +230,56 @@ theme_override_constants/v_separation = 12
 columns = 4
 
 [node name="SlotAron" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("3_p_aron")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="SlotHami" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("4_p_hami")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="SlotKemet" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("7_p_kemet")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="SlotButler" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("14_p_butler")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="SlotMike" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("15_p_mike")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="SlotMuslan" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("16_p_muslan")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="SlotRin" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("17_p_rin")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="SlotSunkibo" type="TextureRect" parent="GridCenter/GridContainer"]
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(128, 128)
 layout_mode = 2
 texture = ExtResource("18_p_sunkibo")
 expand_mode = 1
@@ -343,6 +358,6 @@ offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 text = "[ATTACK] Confirm | [DODGE] Cancel/Leave | [ESC] Main Menu"
 horizontal_alignment = 1

@@ -2,6 +2,8 @@ class_name StageSelect
 extends Control
 
 # Mortal Kombat Style Stage Selection Screen
+const PlayerInputScript = preload("res://src/core/PlayerInput.gd")
+
 const STAGE_OPTIONS = [
 	{
 		"id": "ruined_school",
@@ -72,6 +74,7 @@ const STAGE_OPTIONS = [
 var selected_index: int = 1 # Default to Temple Ruin
 var is_locked_in: bool = false
 var is_settings_open: bool = false
+var transition_generation: int = 0
 
 @onready var stage_preview: TextureRect = $TopSection/StagePanorama
 @onready var stage_title_lbl: Label = $BannerContainer/StageTitle
@@ -79,6 +82,13 @@ var is_settings_open: bool = false
 @onready var grid_container: GridContainer = $BottomSection/StoneBezel/GridContainer
 @onready var p1_token: Panel = $BottomSection/StoneBezel/P1Token
 @onready var status_lbl: Label = $StatusLabel
+@onready var player_roster: Panel = $PlayerRoster
+@onready var player_roster_badges: Array[Label] = [
+	$PlayerRoster/PlayerRow/P1,
+	$PlayerRoster/PlayerRow/P2,
+	$PlayerRoster/PlayerRow/P3,
+	$PlayerRoster/PlayerRow/P4
+]
 
 # Settings UI references
 @onready var settings_btn: Button = $SettingsBtn
@@ -102,8 +112,13 @@ var is_settings_open: bool = false
 var style_opt_active: StyleBox
 var style_opt_inactive: StyleBox
 var slot_nodes: Array[Control] = []
+var player_input_readers: Array[Dictionary] = []
+var preview_tween: Tween
 
 func _ready() -> void:
+	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_bgm("main_menu", 0.4)
@@ -115,11 +130,125 @@ func _ready() -> void:
 			selected_index = i
 			break
 
+	_setup_player_inputs()
+	_update_player_indicators()
 	_setup_slots()
 	_setup_settings_popup()
 	await get_tree().process_frame
 	_update_display()
 	_update_token_position()
+
+func _setup_player_inputs() -> void:
+	player_input_readers.clear()
+	for player_data in GameManager.active_players:
+		var device_type := str(player_data.get("device_type", ""))
+		var device_id := int(player_data.get("device_id", -1))
+		var reader: PlayerInput = PlayerInputScript.new()
+		match device_type:
+			"keyboard_wasd":
+				reader.device_type = reader.DeviceType.KEYBOARD_WASD
+			"keyboard_arrows":
+				reader.device_type = reader.DeviceType.KEYBOARD_ARROWS
+			"joypad":
+				if device_id < 0:
+					continue
+				reader.device_type = reader.DeviceType.JOYPAD
+				reader.joypad_id = device_id
+			_:
+				continue
+		reader.update()
+		player_input_readers.append({"player_id": int(player_data.get("player_id", -1)), "reader": reader})
+
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if connected:
+		return
+
+	var removed_player_ids: Array[int] = []
+	for i in range(GameManager.active_players.size() - 1, -1, -1):
+		var player_data: Dictionary = GameManager.active_players[i]
+		if str(player_data.get("device_type", "")) == "joypad" and int(player_data.get("device_id", -1)) == device:
+			removed_player_ids.append(int(player_data.get("player_id", -1)))
+			GameManager.active_players.remove_at(i)
+
+	if removed_player_ids.is_empty():
+		return
+	_update_player_indicators()
+
+	# Remove only readers belonging to the disconnected controller's roster entry.
+	for i in range(player_input_readers.size() - 1, -1, -1):
+		if int(player_input_readers[i].get("player_id", -1)) in removed_player_ids:
+			player_input_readers.remove_at(i)
+
+	if GameManager.active_players.size() < 2:
+		# Invalidate any delayed launch already waiting in _confirm_selection().
+		transition_generation += 1
+		is_locked_in = false
+		status_lbl.text = "AT LEAST 2 PLAYERS MUST REMAIN CONNECTED. RETURN TO CHARACTER SELECT."
+		status_lbl.modulate = Color(1.0, 0.35, 0.25)
+	else:
+		status_lbl.text = "%d PLAYERS CONNECTED - SELECT AN ARENA" % GameManager.active_players.size()
+		status_lbl.modulate = Color(1.0, 0.82, 0.45)
+
+func _update_player_indicators() -> void:
+	var joined_count := 0
+	for player_id in range(1, player_roster_badges.size() + 1):
+		var badge := player_roster_badges[player_id - 1]
+		var player_data: Dictionary = {}
+		for candidate in GameManager.active_players:
+			if int(candidate.get("player_id", -1)) == player_id:
+				player_data = candidate
+				break
+
+		badge.visible = not player_data.is_empty()
+		if player_data.is_empty():
+			continue
+
+		joined_count += 1
+		var device_type := str(player_data.get("device_type", ""))
+		var device_label := "WASD" if device_type == "keyboard_wasd" else "IJKL" if device_type == "keyboard_arrows" else "PAD %d" % (int(player_data.get("device_id", -1)) + 1)
+		badge.text = "P%d\n%s" % [player_id, device_label]
+
+	player_roster.size.x = 16.0 + joined_count * 80.0
+
+func _has_valid_pre_battle_roster() -> bool:
+	if GameManager.active_players.size() < 2:
+		return false
+	var connected_joypads := Input.get_connected_joypads()
+	for player_data in GameManager.active_players:
+		if str(player_data.get("device_type", "")) == "joypad":
+			if not connected_joypads.has(int(player_data.get("device_id", -1))):
+				return false
+	return true
+
+func _process(_delta: float) -> void:
+	if is_locked_in or is_settings_open:
+		return
+
+	for player_entry in player_input_readers:
+		var reader: PlayerInput = player_entry["reader"]
+		reader.update()
+
+	# All joined players may control the existing shared stage selector.
+	# Process at most one action per frame so simultaneous devices cannot double-step it.
+	for player_entry in player_input_readers:
+		var reader: PlayerInput = player_entry["reader"]
+
+		var move_delta := 0
+		if reader.left_just_pressed:
+			move_delta = -1
+		elif reader.right_just_pressed:
+			move_delta = 1
+		elif reader.up_just_pressed:
+			move_delta = -7
+		elif reader.down_just_pressed:
+			move_delta = 7
+
+		if move_delta != 0:
+			_move_selection(move_delta)
+			return
+		if reader.attack_just_pressed:
+			_confirm_selection()
+			return
 
 func _setup_settings_popup() -> void:
 	if not settings_popup:
@@ -279,17 +408,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_locked_in:
 		return
 
-	if event.is_action_pressed("p1_move_left") or event.is_action_pressed("p2_move_left") or event.is_action_pressed("ui_left"):
-		_move_selection(-1)
-	elif event.is_action_pressed("p1_move_right") or event.is_action_pressed("p2_move_right") or event.is_action_pressed("ui_right"):
-		_move_selection(1)
-	elif event.is_action_pressed("p1_up") or event.is_action_pressed("p2_up") or event.is_action_pressed("ui_up"):
-		_move_selection(-7)
-	elif event.is_action_pressed("p1_down") or event.is_action_pressed("p2_down") or event.is_action_pressed("ui_down"):
-		_move_selection(7)
-	elif event.is_action_pressed("p1_attack") or event.is_action_pressed("p2_attack") or event.is_action_pressed("ui_accept"):
-		_confirm_selection()
-	elif event.is_action_pressed("pause"):
+	if event.is_action_pressed("pause"):
 		var am := get_node_or_null("/root/AudioManager")
 		if am:
 			am.play_sfx("back")
@@ -458,7 +577,14 @@ func _update_display() -> void:
 		stage_desc_lbl.text = data["desc"]
 	
 	if ResourceLoader.exists(data["preview"]):
-		stage_preview.texture = load(data["preview"])
+		var next_preview := load(data["preview"]) as Texture2D
+		if next_preview and stage_preview.texture != next_preview:
+			if preview_tween and preview_tween.is_valid():
+				preview_tween.kill()
+			stage_preview.texture = next_preview
+			stage_preview.modulate.a = 0.72
+			preview_tween = create_tween()
+			preview_tween.tween_property(stage_preview, "modulate:a", 1.0, 0.18)
 	
 	# Title bump animation
 	stage_title_lbl.pivot_offset = stage_title_lbl.size / 2.0
@@ -477,7 +603,15 @@ func _update_token_position() -> void:
 		tween.tween_property(p1_token, "size", target_sz, 0.1)
 
 func _confirm_selection() -> void:
+	if not _has_valid_pre_battle_roster():
+		is_locked_in = false
+		status_lbl.text = "AT LEAST 2 PLAYERS MUST REMAIN CONNECTED. RETURN TO CHARACTER SELECT."
+		status_lbl.modulate = Color(1.0, 0.35, 0.25)
+		return
+
 	is_locked_in = true
+	transition_generation += 1
+	var current_transition := transition_generation
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_sfx("confirm")
@@ -505,4 +639,11 @@ func _confirm_selection() -> void:
 	tween.tween_property(status_lbl, "scale", Vector2(1.0, 1.0), 0.15)
 	
 	await get_tree().create_timer(0.9).timeout
+	if current_transition != transition_generation or not is_locked_in:
+		return
+	if not _has_valid_pre_battle_roster():
+		is_locked_in = false
+		status_lbl.text = "AT LEAST 2 PLAYERS MUST REMAIN CONNECTED. RETURN TO CHARACTER SELECT."
+		status_lbl.modulate = Color(1.0, 0.35, 0.25)
+		return
 	GameManager.launch_match()

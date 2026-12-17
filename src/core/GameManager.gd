@@ -9,6 +9,8 @@ const PLAYER_COLORS = [
 	Color(0.82, 0.38, 0.98)  # P4 Violet / Purple
 ]
 
+const PVP_CHARACTER_IDS = ["aron", "om_hami", "kemet", "butler", "mike", "muslan", "rin", "sunkibo"]
+
 # Daftar pemain aktif dalam match (2 sampai 4 pemain)
 # Tiap entry: { "player_id": int, "device_type": String, "device_id": int, "character": String, "color": Color }
 var active_players: Array[Dictionary] = [
@@ -120,11 +122,84 @@ func load_stage_with_screen(stage_path: String) -> void:
 	ResourceLoader.load_threaded_request(stage_path)
 	get_tree().change_scene_to_file("res://src/ui/LoadingScreen.tscn")
 
-func start_pvp_multi(players: Array[Dictionary]) -> void:
-	active_players = players.duplicate(true)
+func start_pvp_multi(players: Array[Dictionary]) -> bool:
+	var validation_error := _validate_pvp_multi_roster(players)
+	if validation_error != "":
+		push_error("GameManager.start_pvp_multi rejected roster: %s" % validation_error)
+		return false
+
+	var validated_players: Array[Dictionary] = []
+	for player in players:
+		var validated_player: Dictionary = player.duplicate(true)
+		validated_player.erase("is_joined")
+		validated_player.erase("is_ready")
+		validated_players.append(validated_player)
+
+	active_players = validated_players
 	game_mode = "pvp"
 	# When coming from CharacterSelect, StageSelect will be opened next.
 	# If called directly without StageSelect, launches the match.
+	return true
+
+func _validate_pvp_multi_roster(players: Array[Dictionary]) -> String:
+	if players.size() < 2 or players.size() > 4:
+		return "player count must be between 2 and 4"
+
+	var seen_player_ids: Dictionary = {}
+	var seen_devices: Dictionary = {}
+	for player in players:
+		var player_id_value: Variant = player.get("player_id", null)
+		if typeof(player_id_value) != TYPE_INT:
+			return "each player must have an integer player_id"
+		var player_id := int(player_id_value)
+		if player_id < 1 or player_id > 4:
+			return "player_id must be between 1 and 4"
+		if seen_player_ids.has(player_id):
+			return "player_id %d is duplicated" % player_id
+		seen_player_ids[player_id] = true
+
+		var joined_value: Variant = player.get("is_joined", false)
+		var ready_value: Variant = player.get("is_ready", false)
+		if typeof(joined_value) != TYPE_BOOL or not joined_value:
+			return "player %d is not marked joined" % player_id
+		if typeof(ready_value) != TYPE_BOOL or not ready_value:
+			return "player %d is not marked ready" % player_id
+
+		var device_type_value: Variant = player.get("device_type", null)
+		var device_id_value: Variant = player.get("device_id", null)
+		if typeof(device_type_value) != TYPE_STRING or typeof(device_id_value) != TYPE_INT:
+			return "player %d has invalid device data" % player_id
+		var device_type := String(device_type_value)
+		var device_id := int(device_id_value)
+		match device_type:
+			"keyboard_wasd":
+				if player_id != 1 or device_id != -1:
+					return "keyboard_wasd must belong to P1 with device_id -1"
+			"keyboard_arrows":
+				if player_id != 2 or device_id != -1:
+					return "keyboard_arrows must belong to P2 with device_id -1"
+			"joypad":
+				if player_id < 3 or device_id < 0:
+					return "joypad players must be P3/P4 with a non-negative device_id"
+			_:
+				return "player %d has unsupported device_type '%s'" % [player_id, device_type]
+
+		var device_key := "%s:%d" % [device_type, device_id]
+		if seen_devices.has(device_key):
+			return "device %s is assigned more than once" % device_key
+		seen_devices[device_key] = true
+
+		var character_value: Variant = player.get("character", null)
+		if typeof(character_value) != TYPE_STRING or not PVP_CHARACTER_IDS.has(character_value):
+			return "player %d has an invalid character" % player_id
+
+		var color_value: Variant = player.get("color", null)
+		if typeof(color_value) != TYPE_COLOR or color_value != PLAYER_COLORS[player_id - 1]:
+			return "player %d has an invalid player color" % player_id
+
+	if not seen_player_ids.has(1) or not seen_player_ids.has(2):
+		return "the required keyboard players P1 and P2 must be present"
+	return ""
 
 func start_pvp(char_p1: String, char_p2: String) -> void:
 	active_players = [

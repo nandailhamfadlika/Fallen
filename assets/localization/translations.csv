@@ -21,7 +21,7 @@ UI_NO,NO,TIDAK
 UI_LEAVE_MATCH_CONFIRM,"Are you sure you want to change character? Current match progress will be lost.","Apakah Anda yakin ingin mengganti karakter? Pertandingan saat ini akan diulang."
 UI_QUIT_GAME_CONFIRM,"Are you sure you want to exit the game?","Apakah Anda yakin ingin keluar dari permainan?"
 MODAL_CONFIRM_TITLE,CONFIRMATION,KONFIRMASI
-CS_CHOOSING,CHOOSING...,MEMILIH...
+CS_CHOOSING,JOINED • SELECTING...,BERGABUNG • MEMILIH...
 CS_PLAYER,PLAYER,PEMAIN
 CS_TO_JOIN,TO JOIN BATTLE,UNTUK BERGABUNG
 CS_START_CAMPAIGN,START CAMPAIGN,MULAI MODE CERITA

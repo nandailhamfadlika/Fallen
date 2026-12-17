@@ -1,14 +1,109 @@
 [gd_scene format=3 uid="uid://mainmenu01"]
 
 [ext_resource type="Script" path="res://src/ui/MainMenu.gd" id="1_menu"]
-[ext_resource type="Texture2D" uid="uid://b2xvr10emirvp" path="res://assets/ui/main_menu_bg.png" id="2_bg"]
-[ext_resource type="Texture2D" uid="uid://d3wsagvo04hbl" path="res://assets/ui/button_vs_mode.png" id="3_l8p87"]
-[ext_resource type="Texture2D" uid="uid://be5ldjelb5c8u" path="res://assets/ui/button_training.png" id="4_ihbld"]
-[ext_resource type="Texture2D" uid="uid://27sbd3255wf5" path="res://assets/ui/button_setting.png" id="5_dbyr8"]
-[ext_resource type="Texture2D" uid="uid://cs0ywwuleq34o" path="res://assets/ui/button_exit.png" id="6_4h2rs"]
+[ext_resource type="Texture2D" path="res://assets/ui/main_menu_bg_fallen.png" id="2_bg"]
 [ext_resource type="Texture2D" uid="uid://b7tmrsn4ld1g" path="res://assets/ui/stages/logo_fallen.png" id="7_4h2rs"]
-[ext_resource type="Texture2D" path="res://assets/ui/button_campaign.png" id="8_camp"]
 [ext_resource type="PackedScene" path="res://src/ui/AudioSettingsGroup.tscn" id="9_audio_group"]
+[ext_resource type="FontFile" path="res://assets/fonts/MetalMania-Regular.ttf" id="10_font"]
+
+[sub_resource type="Gradient" id="Gradient_left_scrim"]
+offsets = PackedFloat32Array(0, 0.58, 1)
+colors = PackedColorArray(0.03, 0.01, 0.02, 0.78, 0.04, 0.01, 0.02, 0.42, 0.04, 0.01, 0.02, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_left_scrim"]
+gradient = SubResource("Gradient_left_scrim")
+width = 640
+height = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_normal"]
+content_margin_left = 22.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.07, 0.02, 0.04, 0.62)
+border_width_left = 4
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.14, 0.18, 0.65)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_hover"]
+content_margin_left = 28.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.32, 0.05, 0.08, 0.88)
+border_width_left = 7
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.28, 0.25, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.95, 0.12, 0.16, 0.55)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu_pressed"]
+content_margin_left = 28.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.58, 0.1, 0.14, 0.96)
+border_width_left = 7
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(1, 0.72, 0.25, 0.55)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exit_normal"]
+bg_color = Color(0.06, 0.02, 0.03, 0.45)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.15, 0.18, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exit_hover"]
+bg_color = Color(0.35, 0.06, 0.08, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.32, 0.3, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0.95, 0.15, 0.15, 0.45)
+shadow_size = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exit_pressed"]
+bg_color = Color(0.6, 0.1, 0.12, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.82, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
 bg_color = Color(0.1, 0.05, 0.08, 0.3)
@@ -147,110 +242,227 @@ expand_mode = 1
 stretch_mode = 6
 metadata/_edit_lock_ = true
 
+[node name="LeftGradientScrim" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 620.0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_left_scrim")
+expand_mode = 1
+metadata/_edit_lock_ = true
+
 [node name="TextureRect" type="TextureRect" parent="." unique_id=215042574]
 layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -203.0
-offset_top = 123.0
-offset_right = 203.0
-offset_bottom = 355.0
-grow_horizontal = 2
+offset_left = 48.0
+offset_top = 38.0
+offset_right = 378.0
+offset_bottom = 258.0
+mouse_filter = 2
 texture = ExtResource("7_4h2rs")
 expand_mode = 1
+stretch_mode = 5
 
 [node name="MenuContainer" type="VBoxContainer" parent="." unique_id=839986111]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -120.0
-offset_top = 3.0
-offset_right = 120.0
-offset_bottom = 361.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = -8
+offset_left = 60.0
+offset_top = 286.0
+offset_right = 334.0
+offset_bottom = 604.0
+theme_override_constants/separation = 16
 
 [node name="BtnCampaign" type="Button" parent="MenuContainer" unique_id=2106003299]
-custom_minimum_size = Vector2(240, 40)
-layout_mode = 2
-focus_neighbor_top = NodePath("../BtnExit")
-focus_neighbor_bottom = NodePath("../BtnVS")
-theme_override_colors/font_color = Color(1, 0.9, 0.9, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_constants/icon_max_width = 240
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
-icon = ExtResource("8_camp")
-icon_alignment = 1
-
-[node name="BtnVS" type="Button" parent="MenuContainer" unique_id=2106003264]
-custom_minimum_size = Vector2(240, 40)
-layout_mode = 2
-focus_neighbor_top = NodePath("../BtnCampaign")
-focus_neighbor_bottom = NodePath("../BtnTraining")
-theme_override_colors/font_color = Color(1, 0.9, 0.9, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_constants/icon_max_width = 240
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
-icon = ExtResource("3_l8p87")
-icon_alignment = 1
-
-[node name="BtnTraining" type="Button" parent="MenuContainer" unique_id=1427584044]
-custom_minimum_size = Vector2(240, 40)
-layout_mode = 2
-focus_neighbor_top = NodePath("../BtnVS")
-focus_neighbor_bottom = NodePath("../BtnSettings")
-theme_override_colors/font_color = Color(0.85, 0.8, 0.8, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_constants/icon_max_width = 240
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
-icon = ExtResource("4_ihbld")
-icon_alignment = 1
-
-[node name="BtnSettings" type="Button" parent="MenuContainer" unique_id=1088449880]
-custom_minimum_size = Vector2(240, 40)
-layout_mode = 2
-focus_neighbor_top = NodePath("../BtnTraining")
-focus_neighbor_bottom = NodePath("../BtnExit")
-theme_override_colors/font_color = Color(0.85, 0.8, 0.8, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_constants/icon_max_width = 240
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
-icon = ExtResource("5_dbyr8")
-icon_alignment = 1
-
-[node name="BtnExit" type="Button" parent="MenuContainer" unique_id=1664614867]
-custom_minimum_size = Vector2(240, 40)
+custom_minimum_size = Vector2(274, 58)
 layout_mode = 2
 focus_neighbor_top = NodePath("../BtnSettings")
+focus_neighbor_right = NodePath("../../BtnExit")
+focus_neighbor_bottom = NodePath("../BtnVS")
+theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "STORY MODE"
+alignment = 0
+
+[node name="BtnVS" type="Button" parent="MenuContainer" unique_id=2106003264]
+custom_minimum_size = Vector2(274, 58)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BtnCampaign")
+focus_neighbor_right = NodePath("../../BtnExit")
+focus_neighbor_bottom = NodePath("../BtnTutorial")
+theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "VS MODE"
+alignment = 0
+
+[node name="BtnTutorial" type="Button" parent="MenuContainer"]
+custom_minimum_size = Vector2(274, 58)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BtnVS")
+focus_neighbor_right = NodePath("../../BtnExit")
+focus_neighbor_bottom = NodePath("../BtnSettings")
+theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "TUTORIAL"
+alignment = 0
+
+[node name="BtnSettings" type="Button" parent="MenuContainer" unique_id=1088449880]
+custom_minimum_size = Vector2(274, 58)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BtnTutorial")
+focus_neighbor_right = NodePath("../../BtnExit")
 focus_neighbor_bottom = NodePath("../BtnCampaign")
-theme_override_colors/font_color = Color(0.85, 0.8, 0.8, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_constants/icon_max_width = 240
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
-icon = ExtResource("6_4h2rs")
-icon_alignment = 1
+theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "SETTINGS"
+alignment = 0
+
+[node name="VSModeContainer" type="VBoxContainer" parent="."]
+visible = false
+layout_mode = 1
+offset_left = 60.0
+offset_top = 274.0
+offset_right = 334.0
+offset_bottom = 608.0
+theme_override_constants/separation = 14
+
+[node name="VSSubHeader" type="Label" parent="VSModeContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.32, 0.95)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 20
+text = "VS MODE"
+
+[node name="BtnVSTraining" type="Button" parent="VSModeContainer" unique_id=1427584044]
+custom_minimum_size = Vector2(274, 54)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BtnVSBack")
+focus_neighbor_right = NodePath("../../BtnExit")
+focus_neighbor_bottom = NodePath("../BtnVSVersus")
+theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "TRAINING"
+alignment = 0
+
+[node name="BtnVSVersus" type="Button" parent="VSModeContainer"]
+custom_minimum_size = Vector2(274, 54)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BtnVSTraining")
+focus_neighbor_right = NodePath("../../BtnExit")
+focus_neighbor_bottom = NodePath("../BtnVSBack")
+theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "VERSUS"
+alignment = 0
+
+[node name="BtnVSBack" type="Button" parent="VSModeContainer"]
+custom_minimum_size = Vector2(274, 54)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BtnVSVersus")
+focus_neighbor_right = NodePath("../../BtnExit")
+focus_neighbor_bottom = NodePath("../BtnVSTraining")
+theme_override_colors/font_color = Color(0.75, 0.72, 0.72, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "BACK"
+alignment = 0
+
+[node name="BtnExit" type="Button" parent="." unique_id=1664614867]
+modulate = Color(1, 1, 1, 0.65)
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -54.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = 54.0
+grow_horizontal = 0
+tooltip_text = "Quit"
+theme_override_styles/normal = SubResource("StyleBoxFlat_exit_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_exit_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exit_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_exit_hover")
+
+[node name="ExitIcon" type="Control" parent="BtnExit"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="SettingsModal" type="Panel" parent="." unique_id=26128039]
 visible = false
@@ -910,3 +1122,161 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
 text = "KEMBALI [ESC]"
+
+[node name="TutorialModal" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -120.0
+offset_right = 230.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="Title" type="Label" parent="TutorialModal"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 20.0
+offset_bottom = 52.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.35, 1)
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 28
+text = "TUTORIAL"
+horizontal_alignment = 1
+
+[node name="Message" type="Label" parent="TutorialModal"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = -28.0
+offset_right = -24.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 34
+text = "COMING SOON"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnCloseTutorial" type="Button" parent="TutorialModal"]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -75.0
+offset_top = -56.0
+offset_right = 75.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_modal_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = "CLOSE"
+
+[node name="ExitConfirmModal" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -115.0
+offset_right = 240.0
+offset_bottom = 115.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="Title" type="Label" parent="ExitConfirmModal"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 18.0
+offset_bottom = 48.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.35, 1)
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 24
+text = "CONFIRMATION"
+horizontal_alignment = 1
+
+[node name="Message" type="Label" parent="ExitConfirmModal"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = -32.0
+offset_right = -24.0
+offset_bottom = 28.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.9, 0.88, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "Are you sure you want to exit the game?"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ButtonBox" type="HBoxContainer" parent="ExitConfirmModal"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -190.0
+offset_top = -54.0
+offset_right = 190.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="BtnExitConfirm" type="Button" parent="ExitConfirmModal/ButtonBox"]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.45, 1)
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_modal_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = "YES"
+
+[node name="BtnExitCancel" type="Button" parent="ExitConfirmModal/ButtonBox"]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.92, 0.9, 1)
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_modal_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_hover")
+text = "NO"

@@ -445,8 +445,8 @@ func _execute_phase_2_shockwave() -> void:
 
 	# Camera shake impact
 	var cam = get_viewport().get_camera_2d() if get_viewport() else null
-	if cam and "shake_intensity" in cam:
-		cam.shake_intensity = 26.0
+	if cam and cam.has_method("request_event_shake"):
+		cam.request_event_shake(26.0, 0.12)
 
 	# Show Phase 2 Banner on HUD if available
 	var tree = get_tree()

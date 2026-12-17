@@ -31,16 +31,63 @@ extends Camera2D
 # Kecepatan transisi posisi & zoom (lerp)
 @export var smooth_speed: float = 6.0
 @export var zoom_speed: float = 5.0
+# Separate, short-lived presentation shake channels.
+var _hit_shake_intensity: float = 0.0
+var _hit_shake_remaining: float = 0.0
+var _hit_shake_duration: float = 0.0
+var _event_shake_intensity: float = 0.0
+var _event_shake_remaining: float = 0.0
+var _event_shake_duration: float = 0.0
+var _base_offset: Vector2 = Vector2.ZERO
 
 @onready var screen_size: Vector2 = get_viewport_rect().size
 
 func _ready() -> void:
+	_base_offset = offset
 	enabled = true
 	if screen_size == Vector2.ZERO:
 		screen_size = Vector2(1280, 720)
 	if global_position == Vector2.ZERO:
 		global_position = stage_center
 	zoom = Vector2(1.0, 1.0)
+
+func _process(delta: float) -> void:
+	_hit_shake_remaining = maxf(0.0, _hit_shake_remaining - delta)
+	_event_shake_remaining = maxf(0.0, _event_shake_remaining - delta)
+	if _hit_shake_remaining <= 0.0:
+		_hit_shake_intensity = 0.0
+	if _event_shake_remaining <= 0.0:
+		_event_shake_intensity = 0.0
+	if _hit_shake_intensity <= 0.0 and _event_shake_intensity <= 0.0:
+		offset = _base_offset
+		return
+
+	var hit_offset := _get_shake_channel_offset(_hit_shake_intensity, _hit_shake_remaining, _hit_shake_duration)
+	var event_offset := _get_shake_channel_offset(_event_shake_intensity, _event_shake_remaining, _event_shake_duration)
+	var combined_offset := hit_offset + event_offset
+	if combined_offset.length() > 5.0:
+		combined_offset = combined_offset.normalized() * 5.0
+	offset = _base_offset + combined_offset
+
+func _get_shake_channel_offset(intensity: float, remaining: float, duration: float) -> Vector2:
+	if intensity <= 0.0 or remaining <= 0.0:
+		return Vector2.ZERO
+	var fade := remaining / maxf(duration, 0.001)
+	var amplitude := minf(intensity, 5.0) * fade
+	return Vector2(randf_range(-amplitude, amplitude), randf_range(-amplitude, amplitude))
+
+func request_hit_shake(intensity: float, duration: float = 0.12) -> void:
+	_hit_shake_intensity = maxf(_hit_shake_intensity, intensity)
+	_hit_shake_duration = maxf(_hit_shake_duration, duration)
+	_hit_shake_remaining = maxf(_hit_shake_remaining, duration)
+
+func request_event_shake(intensity: float, duration: float = 0.12) -> void:
+	_event_shake_intensity = maxf(_event_shake_intensity, intensity)
+	_event_shake_duration = maxf(_event_shake_duration, duration)
+	_event_shake_remaining = maxf(_event_shake_remaining, duration)
+
+func request_shake(intensity: float, duration: float = 0.12) -> void:
+	request_hit_shake(intensity, duration)
 
 func _physics_process(delta: float) -> void:
 	# Kumpulkan target aktif (baik dari player1/player2 maupun array targets)

@@ -14,28 +14,28 @@ const PLAYER_COLORS = [
 
 # Player 1 UI
 @onready var p1_container: Control = $P1Container
-@onready var p1_bar: ProgressBar = $P1Container/P1HPBar
+@onready var p1_bar: Control = $P1Container/P1HPBar
 @onready var p1_label: Label = $P1Container/P1Header/P1NameLabel
 @onready var p1_percent: Label = $P1Container/P1Header/P1HPPercent
 @onready var p1_stock_container: HBoxContainer = $P1Container/P1StockContainer
 
 # Player 2 UI
 @onready var p2_container: Control = $P2Container
-@onready var p2_bar: ProgressBar = $P2Container/P2HPBar
+@onready var p2_bar: Control = $P2Container/P2HPBar
 @onready var p2_label: Label = $P2Container/P2Header/P2NameLabel
 @onready var p2_percent: Label = $P2Container/P2Header/P2HPPercent
 @onready var p2_stock_container: HBoxContainer = $P2Container/P2StockContainer
 
 # Player 3 UI
 @onready var p3_container: Control = $P3Container
-@onready var p3_bar: ProgressBar = $P3Container/P3HPBar
+@onready var p3_bar: Control = $P3Container/P3HPBar
 @onready var p3_label: Label = $P3Container/P3Header/P3NameLabel
 @onready var p3_percent: Label = $P3Container/P3Header/P3HPPercent
 @onready var p3_stock_container: HBoxContainer = $P3Container/P3StockContainer
 
 # Player 4 UI
 @onready var p4_container: Control = $P4Container
-@onready var p4_bar: ProgressBar = $P4Container/P4HPBar
+@onready var p4_bar: Control = $P4Container/P4HPBar
 @onready var p4_label: Label = $P4Container/P4Header/P4NameLabel
 @onready var p4_percent: Label = $P4Container/P4Header/P4HPPercent
 @onready var p4_stock_container: HBoxContainer = $P4Container/P4StockContainer
@@ -57,7 +57,7 @@ func _ready() -> void:
 
 func setup_multiplayer(fighters: Array, players_data: Array[Dictionary]) -> void:
 	var containers = [p1_container, p2_container, p3_container, p4_container]
-	var bars = [p1_bar, p2_bar, p3_bar, p4_bar]
+	var bars: Array[Control] = [p1_bar, p2_bar, p3_bar, p4_bar]
 	var labels = [p1_label, p2_label, p3_label, p4_label]
 	var percents = [p1_percent, p2_percent, p3_percent, p4_percent]
 
@@ -76,7 +76,7 @@ func setup_multiplayer(fighters: Array, players_data: Array[Dictionary]) -> void
 		var fighter = fighters[i]
 		var data = players_data[i]
 		var p_id = data.get("player_id", i + 1)
-		var p_color = data.get("color", PLAYER_COLORS[i % PLAYER_COLORS.size()])
+		var p_color: Color = data.get("color", PLAYER_COLORS[i % PLAYER_COLORS.size()])
 
 		var idx = p_id - 1
 		if idx >= 0 and idx < containers.size():
@@ -84,9 +84,15 @@ func setup_multiplayer(fighters: Array, players_data: Array[Dictionary]) -> void
 			if labels[idx]:
 				labels[idx].text = fighter.fighter_name.to_upper()
 			if bars[idx]:
-				bars[idx].value = (fighter.current_hp / fighter.max_hp) * 100.0
+				bars[idx].call("set_accent_color", p_color)
+				var health_percent: float = 100.0 if fighter.max_hp <= 0.0 else (fighter.current_hp / fighter.max_hp) * 100.0
+				bars[idx].call("set_health_percent", health_percent)
 			if percents[idx]:
-				percents[idx].text = "100%"
+				var damage_percent: float = 0.0 if fighter.max_hp <= 0.0 else (1.0 - fighter.current_hp / fighter.max_hp) * 100.0
+				percents[idx].text = "%0.1f%% DMG" % damage_percent
+				percents[idx].add_theme_color_override("font_color", p_color.lightened(0.16))
+			if labels[idx]:
+				labels[idx].add_theme_color_override("font_color", p_color.lightened(0.16))
 
 		# Initialize stock gems display
 		var max_st = GameManager.round_stocks
@@ -131,15 +137,16 @@ func update_fighter_stocks(player_id: int, current_stocks: int, max_stocks: int)
 		container.add_child(rect)
 
 func update_fighter_hp(player_id: int, cur: float, max_hp: float) -> void:
-	var bars = [p1_bar, p2_bar, p3_bar, p4_bar]
+	var bars: Array[Control] = [p1_bar, p2_bar, p3_bar, p4_bar]
 	var percents = [p1_percent, p2_percent, p3_percent, p4_percent]
 	var idx = player_id - 1
 	if idx >= 0 and idx < bars.size():
-		var pct = (cur / max_hp) * 100.0
+		var health_percent: float = 100.0 if max_hp <= 0.0 else (cur / max_hp) * 100.0
+		var damage_percent: float = 0.0 if max_hp <= 0.0 else (1.0 - cur / max_hp) * 100.0
 		if bars[idx]:
-			bars[idx].value = pct
+			bars[idx].call("set_health_percent", health_percent)
 		if percents[idx]:
-			percents[idx].text = "%d%%" % max(0, int(ceil(pct)))
+			percents[idx].text = "%0.1f%% DMG" % damage_percent
 
 func update_p1_hp(cur: float, max_hp: float) -> void:
 	update_fighter_hp(1, cur, max_hp)

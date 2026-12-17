@@ -102,6 +102,7 @@ class PlayerSlotState:
 
 var slots: Array[PlayerSlotState] = []
 var transition_started: bool = false
+var transition_generation: int = 0
 
 # UI References
 @onready var header_title: Label = $HeaderTitle
@@ -127,6 +128,8 @@ var warning_tween: Tween
 
 func _ready() -> void:
 	GameManager.game_mode = "pvp"
+	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_bgm("main_menu", 0.4)
@@ -148,7 +151,7 @@ func _ready() -> void:
 					lock_icon.visible = is_locked
 				child.modulate = Color(0.45, 0.45, 0.5, 1.0) if is_locked else Color.WHITE
 
-	# Inisialisasi 4 Player Slot (Semua dimulai unjoined)
+	# Empat slot tetap digunakan; keyboard P1/P2 aktif sejak awal.
 	slots.clear()
 	for i in range(4):
 		var slot = PlayerSlotState.new()
@@ -159,8 +162,11 @@ func _ready() -> void:
 		slot.cursor_idx = i % CHARACTERS.size()
 		slots.append(slot)
 
-		player_cards[i].visible = true
+		player_cards[i].visible = i < 2
 		player_cards[i].set_unjoined()
+
+	_join_player(0, "keyboard_wasd", -1)
+	_join_player(1, "keyboard_arrows", -1)
 
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed"):
@@ -184,6 +190,8 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 
 	var slot = slots[slot_idx]
 	if slot.is_joined:
+		return
+	if dev_type == "joypad" and _is_device_already_joined(dev_type, dev_id):
 		return
 
 	slot.is_joined = true
@@ -222,6 +230,9 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 		dev_name = "GAMEPAD %d" % (dev_id + 1)
 
 	slot.card.set_joined(dev_name, CHARACTERS[slot.cursor_idx])
+	slot.card.visible = true
+	if slot_idx >= 2:
+		slot.card.play_join_transition()
 	slot.cursor.visible = true
 
 	var am := get_node_or_null("/root/AudioManager")
@@ -232,7 +243,7 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 	_update_status_banner()
 
 func _leave_player(slot_idx: int) -> void:
-	if slot_idx < 0 or slot_idx >= slots.size():
+	if slot_idx < 2 or slot_idx >= slots.size():
 		return
 
 	var am := get_node_or_null("/root/AudioManager")
@@ -240,6 +251,8 @@ func _leave_player(slot_idx: int) -> void:
 		am.play_sfx("back")
 
 	var slot = slots[slot_idx]
+	transition_generation += 1
+	transition_started = false
 	slot.is_joined = false
 	slot.is_ready = false
 	slot.just_joined = false
@@ -249,6 +262,7 @@ func _leave_player(slot_idx: int) -> void:
 	slot.cursor.visible = false
 
 	slot.card.set_unjoined()
+	slot.card.play_leave_transition()
 	_update_status_banner()
 
 func _is_device_already_joined(dev_type: String, dev_id: int) -> bool:
@@ -264,22 +278,54 @@ func _find_first_empty_slot() -> int:
 			return i
 	return -1
 
-func _process(delta: float) -> void:
+func _input(event: InputEvent) -> void:
+	if not event is InputEventJoypadButton:
+		return
+	var joy_event := event as InputEventJoypadButton
+	if joy_event.button_index != JOY_BUTTON_START:
+		return
+	if not joy_event.pressed:
+		return
+	# Start is reserved for joining in Character Select, never for the global pause action.
+	get_viewport().set_input_as_handled()
+	if transition_started:
+		return
+	if not Input.get_connected_joypads().has(joy_event.device):
+		return
+	if _is_device_already_joined("joypad", joy_event.device):
+		return
+
+	for slot_idx in range(2, slots.size()):
+		if not slots[slot_idx].is_joined:
+			_join_player(slot_idx, "joypad", joy_event.device)
+			return
+
+
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if connected:
+		return
+	for slot_idx in range(2, slots.size()):
+		var slot := slots[slot_idx]
+		if slot.is_joined and slot.device_type == "joypad" and slot.device_id == device:
+			_leave_player(slot_idx)
+			return
+
+
+func _process(_delta: float) -> void:
 	if transition_started:
 		return
 
 	# ESC untuk kembali ke Main Menu
-	if Input.is_action_just_pressed("pause") or Input.is_physical_key_pressed(KEY_ESCAPE):
+	# Use keyboard Escape here. The global pause action also contains joypad Start,
+	# which Character Select reserves exclusively for controller joining.
+	if Input.is_physical_key_pressed(KEY_ESCAPE):
 		var am := get_node_or_null("/root/AudioManager")
 		if am:
 			am.play_sfx("back")
 		GameManager.go_to_main_menu()
 		return
 
-	# 1. Cek Join Requests dari perangkat yang belum terdaftar
-	_check_drop_in_requests()
-
-	# 2. Proses input untuk tiap pemain yang sudah join
+	# Proses input pemain yang sudah bergabung; join controller ditangani per-event.
 	for i in range(slots.size()):
 		var slot = slots[i]
 		if not slot.is_joined or slot.input_reader == null:
@@ -342,42 +388,6 @@ func _process(delta: float) -> void:
 				slot.card.set_ready_state(false)
 				_update_status_banner()
 
-func _check_drop_in_requests() -> void:
-	# Cek Keyboard WASD Join (Tombol F, Space, J, C)
-	if (Input.is_physical_key_pressed(KEY_F) or
-		Input.is_physical_key_pressed(KEY_SPACE) or
-		Input.is_physical_key_pressed(KEY_J) or
-		Input.is_physical_key_pressed(KEY_C)):
-		if not _is_device_already_joined("keyboard_wasd", -1):
-			var empty_idx = _find_first_empty_slot()
-			if empty_idx != -1:
-				_join_player(empty_idx, "keyboard_wasd", -1)
-
-	# Cek Keyboard P2 Join (Tombol Enter, KP_Enter, H, U, I, J, K, L)
-	if (Input.is_physical_key_pressed(KEY_ENTER) or
-		Input.is_physical_key_pressed(KEY_KP_ENTER) or
-		Input.is_physical_key_pressed(KEY_H) or
-		Input.is_physical_key_pressed(KEY_U) or
-		Input.is_physical_key_pressed(KEY_I) or
-		Input.is_physical_key_pressed(KEY_J) or
-		Input.is_physical_key_pressed(KEY_K) or
-		Input.is_physical_key_pressed(KEY_L)):
-		if not _is_device_already_joined("keyboard_arrows", -1):
-			var empty_idx = _find_first_empty_slot()
-			if empty_idx != -1:
-				_join_player(empty_idx, "keyboard_arrows", -1)
-
-	# Cek Joypad / Gamepad Join (Start, A, B, X)
-	for pad_id in Input.get_connected_joypads():
-		if (Input.is_joy_button_pressed(pad_id, JOY_BUTTON_START) or
-			Input.is_joy_button_pressed(pad_id, JOY_BUTTON_A) or
-			Input.is_joy_button_pressed(pad_id, JOY_BUTTON_B) or
-			Input.is_joy_button_pressed(pad_id, JOY_BUTTON_X)):
-			if not _is_device_already_joined("joypad", pad_id):
-				var empty_idx = _find_first_empty_slot()
-				if empty_idx != -1:
-					_join_player(empty_idx, "joypad", pad_id)
-
 func _navigate_grid(curr: int, dir: Vector2i) -> int:
 	# 4 columns x 2 rows
 	# [0: Aron]   [1: Om Hami] [2: Kemet]   [3: Butler]
@@ -432,6 +442,8 @@ func _update_status_banner() -> void:
 		match_status_lbl.modulate = Color(0.2, 1.0, 0.4)
 
 func _check_all_ready() -> void:
+	if transition_started:
+		return
 	_update_status_banner()
 	var joined_count = 0
 	var ready_count = 0
@@ -444,6 +456,8 @@ func _check_all_ready() -> void:
 				ready_count += 1
 				ready_players.append({
 					"player_id": s.player_num,
+					"is_joined": s.is_joined,
+					"is_ready": s.is_ready,
 					"device_type": s.device_type,
 					"device_id": s.device_id,
 					"character": CHARACTERS[s.cursor_idx]["id"],
@@ -452,6 +466,8 @@ func _check_all_ready() -> void:
 
 	if joined_count >= 2 and ready_count == joined_count:
 		transition_started = true
+		transition_generation += 1
+		var generation := transition_generation
 		match_status_lbl.text = tr("CS_STATUS_PREPARE_BATTLE")
 		match_status_lbl.modulate = Color(1.0, 0.2, 0.2)
 
@@ -460,7 +476,31 @@ func _check_all_ready() -> void:
 		tween.tween_property(match_status_lbl, "scale", Vector2(1.0, 1.0), 0.2)
 
 		await get_tree().create_timer(1.0).timeout
-		GameManager.start_pvp_multi(ready_players)
+		if not is_inside_tree() or not transition_started or generation != transition_generation:
+			return
+		var current_joined_count := 0
+		ready_players.clear()
+		for s in slots:
+			if s.is_joined:
+				current_joined_count += 1
+				if s.is_ready:
+					ready_players.append({
+						"player_id": s.player_num,
+						"is_joined": s.is_joined,
+						"is_ready": s.is_ready,
+						"device_type": s.device_type,
+						"device_id": s.device_id,
+						"character": CHARACTERS[s.cursor_idx]["id"],
+						"color": PLAYER_COLORS[s.player_num - 1]
+					})
+		if current_joined_count < 2 or ready_players.size() != current_joined_count:
+			transition_started = false
+			_update_status_banner()
+			return
+		if not GameManager.start_pvp_multi(ready_players):
+			transition_started = false
+			_update_status_banner()
+			return
 		GameManager.go_to_stage_select()
 
 func _show_warning(msg: String) -> void:

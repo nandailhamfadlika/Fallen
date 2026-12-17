@@ -5,6 +5,8 @@ extends Node2D
 ## Handles player spawning, match rules (stocks, timer, sudden death),
 ## camera target tracking, DeathZone wiring, and audio/announcements.
 
+const HitImpactEffectScript = preload("res://src/combat/HitImpactEffect.gd")
+
 const FIGHTER_SCENES = {
 	"aron": "res://src/characters/Aron.tscn",
 	"om_hami": "res://src/characters/OmHami.tscn",
@@ -121,7 +123,7 @@ func _ready() -> void:
 		fighter.hp_changed.connect(func(cur, max_hp): _on_fighter_hp_changed(f_id, cur, max_hp))
 		fighter.died.connect(func(cause): _on_fighter_died(fighter, cause))
 		if "attack_hitbox" in fighter and fighter.attack_hitbox:
-			fighter.attack_hitbox.hit_landed.connect(_on_hit_landed)
+			fighter.attack_hitbox.hit_landed.connect(_on_hit_landed.bind(fighter))
 
 	if fighters.size() > 0: p1 = fighters[0]
 	if fighters.size() > 1: p2 = fighters[1]
@@ -319,8 +321,8 @@ func _trigger_sudden_death() -> void:
 			hud.update_fighter_stocks(f.player_id, 1, 1)
 
 	var cam = get_node_or_null("Camera2D")
-	if cam and "shake_intensity" in cam:
-		cam.shake_intensity = 16.0
+	if cam and cam.has_method("request_event_shake"):
+		cam.request_event_shake(16.0, 0.12)
 
 func _input(event: InputEvent) -> void:
 	if match_over and GameManager.game_mode == "campaign":
@@ -353,8 +355,68 @@ func _on_p1_hp_changed(cur: float, max_hp: float) -> void:
 func _on_p2_hp_changed(cur: float, max_hp: float) -> void:
 	hud.update_fighter_hp(2, cur, max_hp)
 
-func _on_hit_landed(_target, _data) -> void:
+func _on_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase) -> void:
+	if not is_instance_valid(target) or not is_instance_valid(attacker):
+		return
+	if target is FighterBase and target.current_state == FighterBase.State.DEAD:
+		return
+	if 'is_invulnerable' in target and target.is_invulnerable:
+		return
+	var target_hurtbox := target.get_node_or_null('Hurtbox')
+	if target_hurtbox and target_hurtbox.is_invulnerable:
+		return
 	hud.register_hit()
+
+	var impact_position := _get_hit_impact_position(attacker, target)
+	var attack_direction: Vector2 = data.knockback_direction
+	if absf(attack_direction.x) < 0.2:
+		attack_direction.x = float(attacker.facing_direction)
+	attack_direction = attack_direction.normalized()
+
+	# Existing attacks have no explicit light/heavy/special metadata. Use their
+	# existing impact values for visual intensity only; gameplay data is untouched.
+	var strong_impact := data.hitstop_duration >= 0.1 or data.damage >= 18.0 or data.base_knockback >= 500.0
+	if strong_impact:
+		var camera := get_node_or_null("Camera2D")
+		if camera and camera.has_method("request_hit_shake"):
+			camera.request_hit_shake(3.5, 0.12)
+
+	if get_tree().get_nodes_in_group("hit_impact_effect").size() >= 12:
+		return
+	var effect := Node2D.new()
+	effect.set_script(HitImpactEffectScript)
+	add_child(effect)
+	effect.call("setup", impact_position, attack_direction, strong_impact)
+
+func _get_hit_impact_position(attacker: FighterBase, target: Node2D) -> Vector2:
+	var attack_shape := attacker.attack_hitbox.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var hurtbox := target.get_node_or_null("Hurtbox") as Area2D
+	var hurt_shape := hurtbox.get_node_or_null("CollisionShape2D") as CollisionShape2D if hurtbox else null
+	if attack_shape and attack_shape.shape and hurt_shape and hurt_shape.shape:
+		var attack_rect := _get_shape_world_rect(attack_shape)
+		var hurt_rect := _get_shape_world_rect(hurt_shape)
+		var overlap_rect := attack_rect.intersection(hurt_rect)
+		if overlap_rect.has_area():
+			return overlap_rect.get_center()
+	if attack_shape:
+		return (attack_shape.global_position + (hurt_shape.global_position if hurt_shape else target.global_position)) * 0.5
+	return (attacker.global_position + target.global_position) * 0.5
+
+func _get_shape_world_rect(shape_node: CollisionShape2D) -> Rect2:
+	var local_rect := shape_node.shape.get_rect()
+	var corners := [local_rect.position, Vector2(local_rect.end.x, local_rect.position.y), local_rect.end, Vector2(local_rect.position.x, local_rect.end.y)]
+	var first: Vector2 = shape_node.to_global(corners[0])
+	var min_x := first.x
+	var max_x := first.x
+	var min_y := first.y
+	var max_y := first.y
+	for index in range(1, corners.size()):
+		var point: Vector2 = shape_node.to_global(corners[index])
+		min_x = minf(min_x, point.x)
+		max_x = maxf(max_x, point.x)
+		min_y = minf(min_y, point.y)
+		max_y = maxf(max_y, point.y)
+	return Rect2(Vector2(min_x, min_y), Vector2(max_x - min_x, max_y - min_y))
 
 func _on_entity_fallen(entity: Node2D) -> void:
 	if match_over:

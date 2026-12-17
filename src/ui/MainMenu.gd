@@ -2,12 +2,26 @@ class_name MainMenu
 extends Control
 
 @onready var menu_container: Control = $MenuContainer
+@onready var vs_mode_container: Control = $VSModeContainer
 
 @onready var btn_campaign: Button = $MenuContainer/BtnCampaign
 @onready var btn_vs: Button = $MenuContainer/BtnVS
-@onready var btn_training: Button = $MenuContainer/BtnTraining
+@onready var btn_tutorial: Button = $MenuContainer/BtnTutorial
 @onready var btn_settings: Button = $MenuContainer/BtnSettings
-@onready var btn_exit: Button = $MenuContainer/BtnExit
+
+@onready var btn_vs_training: Button = $VSModeContainer/BtnVSTraining
+@onready var btn_vs_versus: Button = $VSModeContainer/BtnVSVersus
+@onready var btn_vs_back: Button = $VSModeContainer/BtnVSBack
+
+@onready var btn_exit: Button = $BtnExit
+@onready var exit_icon: Control = $BtnExit/ExitIcon
+
+@onready var tutorial_modal: Panel = $TutorialModal
+@onready var btn_close_tutorial: Button = $TutorialModal/BtnCloseTutorial
+
+@onready var exit_confirm_modal: Panel = $ExitConfirmModal
+@onready var btn_exit_confirm: Button = $ExitConfirmModal/ButtonBox/BtnExitConfirm
+@onready var btn_exit_cancel: Button = $ExitConfirmModal/ButtonBox/BtnExitCancel
 
 @onready var settings_modal: Panel = $SettingsModal
 @onready var btn_close_settings: Button = $SettingsModal/BtnCloseSettings
@@ -47,7 +61,12 @@ extends Control
 
 const NORMAL_SCALE := Vector2.ONE
 const HOVER_SCALE := Vector2(1.05, 1.05)
+const MENU_HOVER_SCALE := Vector2(1.045, 1.045)
+const EXIT_IDLE_MODULATE := Color(1.0, 1.0, 1.0, 0.65)
+const EXIT_ACTIVE_MODULATE := Color(1.0, 1.0, 1.0, 1.0)
 const ANIMATION_DURATION := 0.3
+
+var _in_vs_submenu: bool = false
 
 
 func _ready() -> void:
@@ -66,18 +85,56 @@ func _ready() -> void:
 	tw.tween_property(fade, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(fade.queue_free)
 
+	if vs_mode_container:
+		vs_mode_container.visible = false
+
 	if btn_campaign:
 		btn_campaign.pressed.connect(_on_campaign_pressed)
-		setup_button_effect(btn_campaign)
-	btn_vs.pressed.connect(_on_vs_pressed)
-	btn_training.pressed.connect(_on_training_pressed)
-	btn_settings.pressed.connect(_on_settings_pressed)
-	btn_exit.pressed.connect(_on_exit_pressed)
+		setup_menu_button_effect(btn_campaign)
+	if btn_vs:
+		btn_vs.pressed.connect(_on_vs_pressed)
+		setup_menu_button_effect(btn_vs)
+	if btn_tutorial:
+		btn_tutorial.pressed.connect(_on_tutorial_pressed)
+		setup_menu_button_effect(btn_tutorial)
+	if btn_settings:
+		btn_settings.pressed.connect(_on_settings_pressed)
+		setup_menu_button_effect(btn_settings)
 
-	setup_button_effect(btn_vs)
-	setup_button_effect(btn_training)
-	setup_button_effect(btn_settings)
-	setup_button_effect(btn_exit)
+	if btn_vs_training:
+		btn_vs_training.pressed.connect(_on_training_pressed)
+		setup_menu_button_effect(btn_vs_training)
+	if btn_vs_versus:
+		btn_vs_versus.pressed.connect(_on_versus_pressed)
+		setup_menu_button_effect(btn_vs_versus)
+	if btn_vs_back:
+		btn_vs_back.pressed.connect(_on_vs_back_pressed)
+		setup_menu_button_effect(btn_vs_back)
+
+	if btn_exit:
+		btn_exit.pressed.connect(_on_exit_pressed)
+		if btn_campaign:
+			btn_exit.focus_neighbor_left = btn_campaign.get_path()
+			btn_exit.focus_neighbor_bottom = btn_campaign.get_path()
+		setup_exit_icon_effect()
+	if exit_icon:
+		exit_icon.draw.connect(_draw_exit_icon)
+		exit_icon.queue_redraw()
+
+	if tutorial_modal:
+		tutorial_modal.visible = false
+		if btn_close_tutorial:
+			btn_close_tutorial.pressed.connect(_on_close_tutorial)
+
+	if exit_confirm_modal:
+		exit_confirm_modal.visible = false
+		if btn_exit_confirm:
+			btn_exit_confirm.pressed.connect(_on_exit_confirmed)
+		if btn_exit_cancel:
+			btn_exit_cancel.pressed.connect(_on_exit_cancelled)
+		if btn_exit_confirm and btn_exit_cancel:
+			btn_exit_confirm.focus_neighbor_right = btn_exit_cancel.get_path()
+			btn_exit_cancel.focus_neighbor_left = btn_exit_confirm.get_path()
 
 	if btn_close_settings:
 		btn_close_settings.pressed.connect(_on_close_settings)
@@ -155,12 +212,14 @@ func _ready() -> void:
 
 	if am:
 		am.suppress_select_for(120)
-		for btn in [btn_campaign, btn_vs, btn_training, btn_settings, btn_exit]:
+		for btn in [btn_campaign, btn_vs, btn_tutorial, btn_settings, btn_vs_training, btn_vs_versus, btn_exit]:
 			am.wire_button_sfx(btn, "confirm")
 		for btn in [btn_easy, btn_medium, btn_hard, fullscreen_check]:
 			am.wire_button_sfx(btn, "confirm")
-		for btn in [btn_close_difficulty, btn_close_settings]:
+		for btn in [btn_vs_back, btn_close_tutorial, btn_close_difficulty, btn_close_settings]:
 			am.wire_button_sfx(btn, "back")
+		if btn_exit_confirm: am.wire_button_sfx(btn_exit_confirm, "confirm")
+		if btn_exit_cancel: am.wire_button_sfx(btn_exit_cancel, "back")
 		if btn_choice_continue: am.wire_button_sfx(btn_choice_continue, "confirm")
 		if btn_choice_new_game: am.wire_button_sfx(btn_choice_new_game, "confirm")
 		if btn_close_choice: am.wire_button_sfx(btn_close_choice, "back")
@@ -220,11 +279,120 @@ func _update_localized_texts() -> void:
 
 		if btn_close_difficulty:
 			btn_close_difficulty.text = tr("UI_BACK")
+	if btn_exit:
+		btn_exit.tooltip_text = tr("UI_QUIT")
+	if tutorial_modal and btn_close_tutorial:
+		btn_close_tutorial.text = tr("UI_CLOSE")
+	if exit_confirm_modal:
+		var exit_title := exit_confirm_modal.get_node_or_null("Title") as Label
+		if exit_title: exit_title.text = tr("MODAL_CONFIRM_TITLE")
+		var exit_msg := exit_confirm_modal.get_node_or_null("Message") as Label
+		if exit_msg: exit_msg.text = tr("UI_QUIT_GAME_CONFIRM")
+		if btn_exit_confirm: btn_exit_confirm.text = tr("UI_YES")
+		if btn_exit_cancel: btn_exit_cancel.text = tr("UI_NO")
 
 
 # ====================================
 # SETUP EFEK TOMBOL
 # ====================================
+
+func setup_menu_button_effect(button: Button) -> void:
+	button.resized.connect(func(): button.pivot_offset = Vector2(0.0, button.size.y * 0.5))
+	button.pivot_offset = Vector2(0.0, button.size.y * 0.5)
+
+	button.focus_entered.connect(
+		func():
+			_on_button_focus_entered(button, MENU_HOVER_SCALE)
+	)
+
+	button.focus_exited.connect(
+		func():
+			_on_button_focus_exited(button, MENU_HOVER_SCALE)
+	)
+
+	button.mouse_entered.connect(
+		func():
+			if not button.has_focus():
+				animate_button(button, true, MENU_HOVER_SCALE)
+	)
+
+	button.mouse_exited.connect(
+		func():
+			if not button.has_focus():
+				animate_button(button, false, MENU_HOVER_SCALE)
+	)
+
+	button.button_down.connect(
+		func():
+			stop_button_tween(button)
+			button.scale = Vector2(0.98, 0.98)
+	)
+
+	button.button_up.connect(
+		func():
+			if button.has_focus():
+				_on_button_focus_entered(button, MENU_HOVER_SCALE)
+			elif button.get_global_rect().has_point(get_global_mouse_position()):
+				animate_button(button, true, MENU_HOVER_SCALE)
+			else:
+				animate_button(button, false, MENU_HOVER_SCALE)
+	)
+
+
+func setup_exit_icon_effect() -> void:
+	if not btn_exit:
+		return
+	btn_exit.resized.connect(func(): btn_exit.pivot_offset = btn_exit.size * 0.5)
+	btn_exit.pivot_offset = btn_exit.size * 0.5
+	btn_exit.modulate = EXIT_IDLE_MODULATE
+
+	var set_exit_active := func(active: bool) -> void:
+		stop_button_tween(btn_exit)
+		var tw := create_tween().set_parallel(true)
+		btn_exit.set_meta("current_tween", tw)
+		tw.tween_property(btn_exit, "modulate", EXIT_ACTIVE_MODULATE if active else EXIT_IDLE_MODULATE, 0.15)
+		tw.tween_property(btn_exit, "scale", Vector2(1.08, 1.08) if active else NORMAL_SCALE, 0.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	btn_exit.focus_entered.connect(func(): set_exit_active.call(true))
+	btn_exit.focus_exited.connect(func():
+		if not btn_exit.get_global_rect().has_point(get_global_mouse_position()):
+			set_exit_active.call(false)
+	)
+	btn_exit.mouse_entered.connect(func(): set_exit_active.call(true))
+	btn_exit.mouse_exited.connect(func():
+		if not btn_exit.has_focus():
+			set_exit_active.call(false)
+	)
+
+
+func _draw_exit_icon() -> void:
+	if not exit_icon:
+		return
+	var s := exit_icon.size
+	var cx := s.x * 0.5
+	var cy := s.y * 0.5
+	var col := Color(0.9, 0.72, 0.72, 0.92)
+	var accent := Color(0.95, 0.3, 0.28, 0.95)
+	var w := 2.0
+	# Gothic doorway frame (left C-shape)
+	var left := cx - 7.0
+	var right_door := cx + 1.0
+	var top := cy - 7.5
+	var bottom := cy + 7.5
+	exit_icon.draw_polyline(PackedVector2Array([
+		Vector2(right_door, top),
+		Vector2(left, top),
+		Vector2(left, bottom),
+		Vector2(right_door, bottom)
+	]), col, w, true)
+	# Exit arrow pointing right
+	exit_icon.draw_line(Vector2(cx - 2.0, cy), Vector2(cx + 8.0, cy), accent, w, true)
+	exit_icon.draw_polyline(PackedVector2Array([
+		Vector2(cx + 4.0, cy - 4.0),
+		Vector2(cx + 8.0, cy),
+		Vector2(cx + 4.0, cy + 4.0)
+	]), accent, w, true)
+
 
 func setup_button_effect(button: Button) -> void:
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -264,7 +432,7 @@ func setup_button_effect(button: Button) -> void:
 # ANIMASI FOKUS KEYBOARD
 # ====================================
 
-func _on_button_focus_entered(button: Button) -> void:
+func _on_button_focus_entered(button: Button, target_scale: Vector2 = HOVER_SCALE) -> void:
 	stop_button_tween(button)
 
 	button.z_index = 1
@@ -277,7 +445,7 @@ func _on_button_focus_entered(button: Button) -> void:
 	tween.tween_property(
 		button,
 		"scale",
-		HOVER_SCALE,
+		target_scale,
 		ANIMATION_DURATION
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -289,7 +457,7 @@ func _on_button_focus_entered(button: Button) -> void:
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-func _on_button_focus_exited(button: Button) -> void:
+func _on_button_focus_exited(button: Button, target_scale: Vector2 = HOVER_SCALE) -> void:
 	stop_button_tween(button)
 
 	button.scale = NORMAL_SCALE
@@ -298,17 +466,17 @@ func _on_button_focus_exited(button: Button) -> void:
 	if button.get_global_rect().has_point(
 		get_global_mouse_position()
 	):
-		animate_button(button, true)
+		animate_button(button, true, target_scale)
 
 
 # ====================================
 # ANIMASI HOVER MOUSE
 # ====================================
 
-func animate_button(button: Button, is_active: bool) -> void:
+func animate_button(button: Button, is_active: bool, active_scale: Vector2 = HOVER_SCALE) -> void:
 	stop_button_tween(button)
 
-	var target_scale := HOVER_SCALE if is_active else NORMAL_SCALE
+	var target_scale := active_scale if is_active else NORMAL_SCALE
 
 	var tween := create_tween()
 	button.set_meta("current_tween", tween)
@@ -350,12 +518,28 @@ func _on_campaign_pressed() -> void:
 	else:
 		GameManager.setup_campaign("medium")
 
+func _set_menu_root_visible(is_visible: bool) -> void:
+	if is_visible:
+		menu_container.visible = not _in_vs_submenu
+		if vs_mode_container:
+			vs_mode_container.visible = _in_vs_submenu
+		if btn_exit:
+			btn_exit.show()
+	else:
+		menu_container.hide()
+		if vs_mode_container:
+			vs_mode_container.hide()
+		if btn_exit:
+			btn_exit.hide()
+
 func _open_campaign_choice_modal() -> void:
-	menu_container.hide()
+	_set_menu_root_visible(false)
 	if difficulty_modal: difficulty_modal.hide()
 	if new_game_confirm_modal: new_game_confirm_modal.hide()
 	if campaign_continue_modal: campaign_continue_modal.hide()
 	if settings_modal: settings_modal.hide()
+	if tutorial_modal: tutorial_modal.hide()
+	if exit_confirm_modal: exit_confirm_modal.hide()
 	
 	campaign_choice_modal.show()
 	var am := get_node_or_null("/root/AudioManager")
@@ -367,7 +551,7 @@ func _open_campaign_choice_modal() -> void:
 func _on_close_campaign_choice() -> void:
 	if campaign_choice_modal:
 		campaign_choice_modal.hide()
-	menu_container.show()
+	_set_menu_root_visible(true)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.suppress_select_for(80)
@@ -475,7 +659,7 @@ func _on_continue_back_pressed() -> void:
 	_open_campaign_choice_modal()
 
 func _open_difficulty_modal() -> void:
-	menu_container.hide()
+	_set_menu_root_visible(false)
 	if campaign_choice_modal: campaign_choice_modal.hide()
 	if new_game_confirm_modal: new_game_confirm_modal.hide()
 	if campaign_continue_modal: campaign_continue_modal.hide()
@@ -496,7 +680,7 @@ func _on_select_difficulty(diff: String) -> void:
 func _on_close_difficulty() -> void:
 	if difficulty_modal:
 		difficulty_modal.hide()
-	menu_container.show()
+	_set_menu_root_visible(true)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.suppress_select_for(80)
@@ -506,7 +690,15 @@ func _on_close_difficulty() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		var am := get_node_or_null("/root/AudioManager")
-		if campaign_continue_modal and campaign_continue_modal.visible:
+		if exit_confirm_modal and exit_confirm_modal.visible:
+			if am: am.play_sfx("back")
+			_on_exit_cancelled()
+			get_viewport().set_input_as_handled()
+		elif tutorial_modal and tutorial_modal.visible:
+			if am: am.play_sfx("back")
+			_on_close_tutorial()
+			get_viewport().set_input_as_handled()
+		elif campaign_continue_modal and campaign_continue_modal.visible:
 			if am: am.play_sfx("back")
 			_on_continue_back_pressed()
 			get_viewport().set_input_as_handled()
@@ -526,19 +718,75 @@ func _unhandled_input(event: InputEvent) -> void:
 			if am: am.play_sfx("back")
 			_on_close_settings()
 			get_viewport().set_input_as_handled()
+		elif _in_vs_submenu and vs_mode_container and vs_mode_container.visible:
+			if am: am.play_sfx("back")
+			_on_vs_back_pressed()
+			get_viewport().set_input_as_handled()
 
 
 func _on_vs_pressed() -> void:
+	_in_vs_submenu = true
+	menu_container.hide()
+	if vs_mode_container:
+		vs_mode_container.show()
+	if btn_exit and btn_vs_training:
+		btn_exit.focus_neighbor_left = btn_vs_training.get_path()
+		btn_exit.focus_neighbor_bottom = btn_vs_training.get_path()
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.suppress_select_for(80)
+	if btn_vs_training:
+		btn_vs_training.grab_focus()
+
+
+func _on_versus_pressed() -> void:
 	GameManager.game_mode = "pvp"
 	GameManager.go_to_character_select()
+
+
+func _on_vs_back_pressed() -> void:
+	_in_vs_submenu = false
+	if vs_mode_container:
+		vs_mode_container.hide()
+	menu_container.show()
+	if btn_exit and btn_campaign:
+		btn_exit.focus_neighbor_left = btn_campaign.get_path()
+		btn_exit.focus_neighbor_bottom = btn_campaign.get_path()
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.suppress_select_for(80)
+	if btn_vs:
+		btn_vs.grab_focus()
 
 
 func _on_training_pressed() -> void:
 	GameManager.start_training()
 
 
+func _on_tutorial_pressed() -> void:
+	_set_menu_root_visible(false)
+	if tutorial_modal:
+		tutorial_modal.show()
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.suppress_select_for(80)
+	if btn_close_tutorial:
+		btn_close_tutorial.grab_focus()
+
+
+func _on_close_tutorial() -> void:
+	if tutorial_modal:
+		tutorial_modal.hide()
+	_set_menu_root_visible(true)
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.suppress_select_for(80)
+	if btn_tutorial:
+		btn_tutorial.grab_focus()
+
+
 func _on_settings_pressed() -> void:
-	menu_container.hide()
+	_set_menu_root_visible(false)
 	settings_modal.show()
 	if audio_settings_group:
 		audio_settings_group.refresh()
@@ -552,11 +800,12 @@ func _on_settings_pressed() -> void:
 
 func _on_close_settings() -> void:
 	settings_modal.hide()
-	menu_container.show()
+	_set_menu_root_visible(true)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.suppress_select_for(80)
-	btn_settings.grab_focus()
+	if btn_settings:
+		btn_settings.grab_focus()
 
 
 func _on_fullscreen_toggled(button_pressed: bool) -> void:
@@ -571,4 +820,28 @@ func _on_fullscreen_toggled(button_pressed: bool) -> void:
 
 
 func _on_exit_pressed() -> void:
+	_set_menu_root_visible(false)
+	if exit_confirm_modal:
+		exit_confirm_modal.show()
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.suppress_select_for(80)
+		if btn_exit_cancel:
+			btn_exit_cancel.grab_focus()
+	else:
+		get_tree().quit()
+
+
+func _on_exit_confirmed() -> void:
 	get_tree().quit()
+
+
+func _on_exit_cancelled() -> void:
+	if exit_confirm_modal:
+		exit_confirm_modal.hide()
+	_set_menu_root_visible(true)
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.suppress_select_for(80)
+	if btn_exit:
+		btn_exit.grab_focus()

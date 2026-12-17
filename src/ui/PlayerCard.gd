@@ -24,6 +24,8 @@ var current_char_data: Dictionary = {}
 @onready var status_lbl: Label = $JoinedBox/StatusLabel
 
 var pulse_tween: Tween
+var character_tween: Tween
+var transition_tween: Tween
 
 func _ready() -> void:
 	_apply_card_theme()
@@ -33,13 +35,15 @@ func _apply_card_theme() -> void:
 	var style = get_theme_stylebox("panel")
 	if style:
 		var new_style = style.duplicate() as StyleBoxFlat
-		new_style.border_color = Color(player_color.r, player_color.g, player_color.b, 0.45)
-		new_style.shadow_color = Color(player_color.r, player_color.g, player_color.b, 0.25)
+		new_style.border_color = Color(0.35, 0.95, 0.55, 0.9) if is_ready else Color(player_color.r, player_color.g, player_color.b, 0.72)
+		new_style.shadow_color = Color(0.2, 0.9, 0.45, 0.22) if is_ready else Color(player_color.r, player_color.g, player_color.b, 0.24)
+		new_style.shadow_size = 9 if is_ready else 7
 		add_theme_stylebox_override("panel", new_style)
 
 func set_unjoined() -> void:
 	is_joined = false
 	is_ready = false
+	_apply_card_theme()
 	unjoined_box.visible = true
 	joined_box.visible = false
 	unjoined_title.text = "%s %d" % [tr("CS_PLAYER"), player_num]
@@ -73,6 +77,7 @@ func set_joined(dev_name: String, initial_char: Dictionary) -> void:
 
 	if pulse_tween and pulse_tween.is_valid():
 		pulse_tween.kill()
+	_apply_card_theme()
 
 	p_badge.text = "P%d" % player_num
 	p_badge.modulate = player_color
@@ -89,7 +94,35 @@ func set_joined(dev_name: String, initial_char: Dictionary) -> void:
 
 	update_character(initial_char)
 
+func play_join_transition() -> void:
+	if transition_tween and transition_tween.is_valid():
+		transition_tween.kill()
+	visible = true
+	pivot_offset = size * 0.5
+	modulate.a = 0.0
+	scale = Vector2(0.96, 0.96)
+	transition_tween = create_tween().set_parallel(true)
+	transition_tween.tween_property(self, "modulate:a", 1.0, 0.22)
+	transition_tween.tween_property(self, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func play_leave_transition() -> void:
+	if transition_tween and transition_tween.is_valid():
+		transition_tween.kill()
+	pivot_offset = size * 0.5
+	modulate.a = 1.0
+	scale = Vector2.ONE
+	transition_tween = create_tween().set_parallel(true)
+	transition_tween.tween_property(self, "modulate:a", 0.0, 0.16)
+	transition_tween.tween_property(self, "scale", Vector2(0.97, 0.97), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	transition_tween.chain().tween_callback(func():
+		if not is_joined:
+			hide()
+			modulate.a = 1.0
+			scale = Vector2.ONE
+	)
+
 func update_character(char_data: Dictionary) -> void:
+	var character_changed: bool = str(current_char_data.get("id", "")) != str(char_data.get("id", ""))
 	current_char_data = char_data
 	var is_locked = char_data.get("locked", false)
 
@@ -97,6 +130,15 @@ func update_character(char_data: Dictionary) -> void:
 		char_sprite.texture = load(char_data["portrait"])
 	elif ResourceLoader.exists(char_data.get("preview", "")):
 		char_sprite.texture = load(char_data["preview"])
+	if character_changed:
+		if character_tween and character_tween.is_valid():
+			character_tween.kill()
+		char_sprite.pivot_offset = char_sprite.size * 0.5
+		char_sprite.scale = Vector2(0.94, 0.94)
+		char_sprite.modulate.a = 0.78
+		character_tween = create_tween().set_parallel(true)
+		character_tween.tween_property(char_sprite, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		character_tween.tween_property(char_sprite, "modulate:a", 1.0, 0.18)
 
 	if is_locked:
 		char_sprite.modulate = Color(0.4, 0.4, 0.45, 0.8)
@@ -118,6 +160,7 @@ func update_character(char_data: Dictionary) -> void:
 
 func set_ready_state(ready: bool) -> void:
 	is_ready = ready
+	_apply_card_theme()
 	update_character(current_char_data)
 	if is_ready:
 		var tw = create_tween()
