@@ -1,0 +1,205 @@
+[gd_scene load_steps=23 format=3 uid="uid://throneroom01"]
+
+[ext_resource type="Script" path="res://src/stages/ThroneRoomStage.gd" id="1_stage"]
+[ext_resource type="Script" path="res://src/stages/DeathZone.gd" id="2_death"]
+[ext_resource type="PackedScene" uid="uid://hudview01" path="res://src/ui/HUD.tscn" id="3_hud"]
+[ext_resource type="PackedScene" uid="uid://pausemenu01" path="res://src/ui/PauseMenu.tscn" id="4_pause"]
+[ext_resource type="Script" path="res://src/core/BrawlhallaCamera.gd" id="5_cam"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/12_background.png" id="501_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/11_central_light_beam.png" id="502_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/10_distant_broken_pillars_and_rocky_outcrop.png" id="503_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/09_gothic_arches_pillars_and_banners.png" id="504_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/08_flying_ravens.png" id="505_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/07_central_throne_and_staircase.png" id="506_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/06_bottom_right_floating_platform.png" id="507_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/05_bottom_left_floating_platform.png" id="508_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/04_top_left_floating_platform.png" id="509_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/03_low_fog_and_mist.png" id="5010_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/02_main_curved_arena_platform.png" id="5011_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/throne_room/01_foreground_side_ledges.png" id="5012_lyr"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_main"]
+size = Vector2(960, 180)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge_top"]
+size = Vector2(180, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge_bot"]
+size = Vector2(195, 14)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bottom_death"]
+size = Vector2(2400, 200)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_death"]
+size = Vector2(200, 1400)
+
+[node name="ThroneRoomStage" type="Node2D"]
+script = ExtResource("1_stage")
+p1_spawn_pos = Vector2(460, 440)
+p2_spawn_pos = Vector2(820, 440)
+
+[node name="AbyssBackdrop" type="ColorRect" parent="."]
+z_index = -25
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 1880.0
+offset_bottom = 1200.0
+color = Color(0.04, 0.05, 0.08, 1)
+
+[node name="ParallaxLayers" type="Node2D" parent="."]
+
+[node name="Layer_11_background" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -19
+position = Vector2(640, 360)
+scale = Vector2(0.8523, 0.8523)
+texture = ExtResource("501_lyr")
+
+[node name="Layer_10_central_light_beam" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -18
+position = Vector2(640, 360)
+scale = Vector2(0.8523, 0.8523)
+texture = ExtResource("502_lyr")
+
+[node name="Layer_9_distant_broken_pillars_and_rocky_outcrop" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -17
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("503_lyr")
+
+[node name="Layer_8_gothic_arches_pillars_and_banners" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -16
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("504_lyr")
+
+[node name="Layer_7_flying_ravens" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -15
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("505_lyr")
+
+[node name="Layer_6_central_throne_and_staircase" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -14
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("506_lyr")
+
+[node name="Layer_5_bottom_right_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -13
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("507_lyr")
+
+[node name="Layer_4_bottom_left_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -12
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("508_lyr")
+
+[node name="Layer_3_top_left_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -11
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("509_lyr")
+
+[node name="Layer_2_low_fog_and_mist" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -10
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("5010_lyr")
+
+[node name="Layer_1_main_curved_arena_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -9
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("5011_lyr")
+
+[node name="Layer_0_foreground_side_ledges" type="Sprite2D" parent="ParallaxLayers"]
+z_index = 12
+position = Vector2(640, 360)
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("5012_lyr")
+
+[node name="MainArenaPlatform" type="StaticBody2D" parent="."]
+position = Vector2(640, 576)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MainArenaPlatform"]
+shape = SubResource("RectangleShape2D_main")
+
+[node name="TopLeftLedge" type="StaticBody2D" parent="."]
+position = Vector2(336, 223)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TopLeftLedge"]
+shape = SubResource("RectangleShape2D_ledge_top")
+one_way_collision = true
+
+[node name="BottomLeftLedge" type="StaticBody2D" parent="."]
+position = Vector2(315, 360)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BottomLeftLedge"]
+shape = SubResource("RectangleShape2D_ledge_bot")
+one_way_collision = true
+
+[node name="RightMidLedge" type="StaticBody2D" parent="."]
+position = Vector2(960, 360)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightMidLedge"]
+shape = SubResource("RectangleShape2D_ledge_bot")
+one_way_collision = true
+
+[node name="RightUpperLedge" type="StaticBody2D" parent="."]
+position = Vector2(960, 225)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightUpperLedge"]
+shape = SubResource("RectangleShape2D_ledge_top")
+one_way_collision = true
+[node name="DeathZone" type="Area2D" parent="."]
+script = ExtResource("2_death")
+
+[node name="BottomAbyssVortex" type="CollisionShape2D" parent="DeathZone"]
+position = Vector2(640, 760)
+shape = SubResource("RectangleShape2D_bottom_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="LeftDeathShape" type="CollisionShape2D" parent="DeathZone"]
+position = Vector2(-150, 360)
+shape = SubResource("RectangleShape2D_side_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="RightDeathShape" type="CollisionShape2D" parent="DeathZone"]
+position = Vector2(1430, 360)
+shape = SubResource("RectangleShape2D_side_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+script = ExtResource("5_cam")
+stage_center = Vector2(640, 360)
+min_zoom = 1.0
+max_zoom = 1.35
+margin = Vector2(360, 240)
+follow_speed = 6.0
+zoom_speed = 5.0
+max_camera_y = 520.0
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="P1Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(460, 440)
+
+[node name="P2Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(820, 440)
+
+[node name="P3Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(340, 440)
+
+[node name="P4Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(940, 440)

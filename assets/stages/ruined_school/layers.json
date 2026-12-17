@@ -1,0 +1,163 @@
+{
+  "width": 1280,
+  "height": 720,
+  "mode": "scene",
+  "seed": 1450901990,
+  "order": "front to back: z_index 0 is the front layer",
+  "layers": [
+    {
+      "id": "layer_0_5402ab0c",
+      "file": "01_main_central_floating_platform.png",
+      "name": "Main Central Floating Platform",
+      "role": "foreground-platform",
+      "description": "Central floating tiled stone platform with gray cracked tiles, red-brown brick wall remnants, small left ledge, and dark stone archway centered in middle foreground.",
+      "z_index": 0,
+      "bbox": [
+        321,
+        211,
+        975,
+        667
+      ]
+    },
+    {
+      "id": "layer_1_4ffc1459",
+      "file": "02_top_left_floating_platform.png",
+      "name": "Top-Left Floating Platform",
+      "role": "floating-platform",
+      "description": "Small broken concrete and reddish-brown roof floating platform with jagged edges positioned upper left above the ruined building.",
+      "z_index": 1,
+      "bbox": [
+        334,
+        66,
+        513,
+        154
+      ]
+    },
+    {
+      "id": "layer_2_e9e2aba5",
+      "file": "03_lower_left_floating_platform.png",
+      "name": "Lower-Left Floating Platform",
+      "role": "floating-platform",
+      "description": "Small broken concrete and reddish-brown roof floating platform with jagged edges positioned mid-left above the concrete pillar.",
+      "z_index": 2,
+      "bbox": [
+        152,
+        208,
+        427,
+        553
+      ]
+    },
+    {
+      "id": "layer_3_dbd752c2",
+      "file": "04_top_right_floating_platform.png",
+      "name": "Top-Right Floating Platform",
+      "role": "floating-platform",
+      "description": "Small broken gray concrete floating platform with angular jagged edges positioned upper right against the sunset sky.",
+      "z_index": 3,
+      "bbox": [
+        159,
+        444,
+        432,
+        553
+      ]
+    },
+    {
+      "id": "layer_4_c340afe8",
+      "file": "05_middle_right_floating_platform.png",
+      "name": "Middle-Right Floating Platform",
+      "role": "floating-platform",
+      "description": "Small broken gray concrete floating platform with angular jagged edges positioned middle right above the distant field.",
+      "z_index": 4,
+      "bbox": [
+        803,
+        67,
+        1147,
+        314
+      ]
+    },
+    {
+      "id": "layer_5_084f6335",
+      "file": "06_left_pillar_with_vending_machine.png",
+      "name": "Left Pillar with Vending Machine",
+      "role": "foreground-structure",
+      "description": "Left concrete pillar structure with light gray vending machine displaying colorful drinks and small gray trash can at far left foreground.",
+      "z_index": 5,
+      "bbox": [
+        0,
+        268,
+        335,
+        567
+      ]
+    },
+    {
+      "id": "layer_6_0a61cc51",
+      "file": "07_ground_floor_with_vortex_pit.png",
+      "name": "Ground Floor with Vortex Pit",
+      "role": "ground",
+      "description": "Dark gray ground floor with swirling brown and black vortex pit beneath the central stage and scattered reddish brick rubble across bottom.",
+      "z_index": 6,
+      "bbox": [
+        0,
+        354,
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "layer_7_81fd7182",
+      "file": "08_ruined_school_building.png",
+      "name": "Ruined School Building",
+      "role": "midground-building",
+      "description": "Ruined multi-story school building in muted gray and brown with broken windows, bare dead tree on left, and tattered dark flag on roof.",
+      "z_index": 7,
+      "bbox": [
+        0,
+        23,
+        790,
+        539
+      ]
+    },
+    {
+      "id": "layer_8_a7f19863",
+      "file": "09_distant_city_skyline.png",
+      "name": "Distant City Skyline",
+      "role": "distant-skyline",
+      "description": "Distant purple city skyline with silhouetted trees, hazy buildings, and white soccer field goal on right horizon behind the field.",
+      "z_index": 8,
+      "bbox": [
+        188,
+        213,
+        1280,
+        521
+      ]
+    },
+    {
+      "id": "layer_9_0f117338",
+      "file": "10_rising_smoke_plumes.png",
+      "name": "Rising Smoke Plumes",
+      "role": "smoke-plumes",
+      "description": "Rising white and cream smoke plumes with soft billowing shapes drifting upward across the upper sky behind the buildings.",
+      "z_index": 9,
+      "bbox": [
+        228,
+        0,
+        1280,
+        373
+      ]
+    },
+    {
+      "id": "layer_10_7cd68ce9",
+      "file": "11_background.png",
+      "name": "Background",
+      "role": "background",
+      "description": "Complete orange-purple sunset sky gradient with horizontal bands of pink, lavender, and pale yellow extending continuously across the full canvas behind all elements.",
+      "z_index": 10,
+      "bbox": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    }
+  ]
+}

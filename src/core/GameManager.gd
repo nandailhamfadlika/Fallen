@@ -92,8 +92,10 @@ func get_stocks_text() -> String:
 
 const STAGES = {
 	"temple_ruin": "res://src/stages/TempleRuinStage.tscn",
-	"ruined_school": "res://src/stages/ThronePlatformStage.tscn",
+	"ruined_school": "res://src/stages/RuinedSchoolStage.tscn",
 	"throne_platform": "res://src/stages/ThronePlatformStage.tscn",
+	"throne_room": "res://src/stages/ThroneRoomStage.tscn",
+	"grand_velvet_lounge": "res://src/stages/GrandVelvetLoungeStage.tscn",
 	"mad_lab": "res://src/stages/MadLabStage.tscn",
 	"magic_waterfall": "res://src/stages/MagicWaterfallStage.tscn",
 	"wild_west": "res://src/stages/WildWestStage.tscn",
@@ -275,7 +277,7 @@ func start_campaign(chosen_char: String = "aron", dev_type: String = "keyboard_w
 	campaign_claimants = all_claimants.slice(0, 5)
 	
 	# Rotasi stage acak untuk 5 pertarungan pertama
-	var available_stages: Array[String] = ["temple_ruin", "magic_waterfall", "heaven_secret", "rooftop", "wild_west", "mad_lab"]
+	var available_stages: Array[String] = ["temple_ruin", "magic_waterfall", "heaven_secret", "rooftop", "wild_west", "mad_lab", "ruined_school", "grand_velvet_lounge"]
 	available_stages.shuffle()
 	campaign_stages = available_stages.slice(0, 5)
 	
@@ -311,9 +313,9 @@ func start_campaign_stage(stage_idx: int) -> void:
 		opp_char = campaign_claimants[c_idx] if c_idx < campaign_claimants.size() else "om_hami"
 		stage_key = campaign_stages[c_idx] if c_idx < campaign_stages.size() else "temple_ruin"
 	else:
-		# Final Boss: The First Fallen di Throne Platform (ruined_school)
+		# Final Boss: The First Fallen di Throne Room
 		opp_char = "the_first_fallen"
-		stage_key = "ruined_school"
+		stage_key = "throne_room"
 	
 	p2_character = opp_char
 	selected_stage = stage_key

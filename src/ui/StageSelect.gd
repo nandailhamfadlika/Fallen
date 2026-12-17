@@ -62,6 +62,22 @@ const STAGE_OPTIONS = [
 		"locked": false
 	},
 	{
+		"id": "throne_room",
+		"name": "OBSIDIAN THRONE",
+		"desc": "Dark gothic cathedral & spiked obsidian throne of The First Fallen",
+		"preview": "res://assets/stages/Throne Room.png",
+		"thumb": "res://assets/stages/Throne Room.png",
+		"locked": false
+	},
+	{
+		"id": "grand_velvet_lounge",
+		"name": "GRAND VELVET LOUNGE",
+		"desc": "Five-star rooftop sky-bistro overlooking a neon-lit rainy district",
+		"preview": "res://assets/stages/Grand Velvet Louge.png",
+		"thumb": "res://assets/stages/Grand Velvet Louge.png",
+		"locked": false
+	},
+	{
 		"id": "random",
 		"name": "RANDOM ARENA",
 		"desc": "Fate decides the battlefield",
@@ -377,6 +393,12 @@ func _setup_slots() -> void:
 		var slot = children[i] as Control
 		slot_nodes.append(slot)
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP
+		if i < STAGE_OPTIONS.size() and slot is TextureRect:
+			var thumb_path := str(STAGE_OPTIONS[i].get("thumb", ""))
+			if not thumb_path.is_empty() and ResourceLoader.exists(thumb_path):
+				(slot as TextureRect).texture = load(thumb_path)
+				(slot as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				(slot as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		var idx = i
 		slot.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.pressed and not is_locked_in:
@@ -394,13 +416,13 @@ func _setup_slots() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_settings_open:
-		if event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and (event.physical_keycode == KEY_ESCAPE or event.physical_keycode == KEY_T or event.physical_keycode == KEY_S)):
+		if event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and (event.physical_keycode == KEY_ESCAPE or event.physical_keycode == KEY_T)):
 			_close_settings_popup()
 			get_viewport().set_input_as_handled()
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_T or event.physical_keycode == KEY_S:
+		if event.physical_keycode == KEY_T:
 			_open_settings_popup()
 			get_viewport().set_input_as_handled()
 			return

@@ -1,11 +1,19 @@
-[gd_scene load_steps=11 format=3 uid="uid://madlab01"]
+[gd_scene load_steps=20 format=3 uid="uid://madlab01"]
 
 [ext_resource type="Script" path="res://src/stages/MadLabStage.gd" id="1_stage"]
 [ext_resource type="Script" path="res://src/stages/DeathZone.gd" id="2_death"]
 [ext_resource type="PackedScene" uid="uid://hudview01" path="res://src/ui/HUD.tscn" id="3_hud"]
 [ext_resource type="PackedScene" uid="uid://pausemenu01" path="res://src/ui/PauseMenu.tscn" id="4_pause"]
-[ext_resource type="Texture2D" path="res://assets/stages/Mad Lab.jpg" id="5_map"]
 [ext_resource type="Script" path="res://src/core/BrawlhallaCamera.gd" id="6_cam"]
+
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/08_background.png" id="501_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/07_mid_background_lab_cave.png" id="502_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/06_toxic_mist.png" id="503_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/05_side_floating_platforms_2.png" id="504_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/04_side_floating_platforms_1.png" id="505_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/03_upper_bridge_platform.png" id="506_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/02_main_lower_platform.png" id="507_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/mad_lab/01_foreground_cave_frame.png" id="508_lyr"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_main_floor"]
 size = Vector2(867, 110)
@@ -38,21 +46,65 @@ offset_right = 1880.0
 offset_bottom = 1200.0
 color = Color(0.04, 0.07, 0.05, 1)
 
-[node name="StageIllustration" type="Sprite2D" parent="."]
-z_index = -10
+[node name="ParallaxLayers" type="Node2D" parent="."]
+
+[node name="Layer_7_background" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -19
 position = Vector2(640, 360)
-scale = Vector2(0.46875, 0.46875)
-texture = ExtResource("5_map")
+scale = Vector2(0.6625, 0.6625)
+texture = ExtResource("501_lyr")
+
+[node name="Layer_6_mid_background_lab_cave" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -18
+position = Vector2(640, 360)
+scale = Vector2(0.6625, 0.6625)
+texture = ExtResource("502_lyr")
+
+[node name="Layer_5_toxic_mist" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -17
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("503_lyr")
+
+[node name="Layer_4_side_floating_platforms_2" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -16
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("504_lyr")
+
+[node name="Layer_3_side_floating_platforms_1" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -15
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("505_lyr")
+
+[node name="Layer_2_upper_bridge_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -14
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("506_lyr")
+
+[node name="Layer_1_main_lower_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -13
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("507_lyr")
+
+[node name="Layer_0_foreground_cave_frame" type="Sprite2D" parent="ParallaxLayers"]
+z_index = 12
+position = Vector2(640, 360)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("508_lyr")
 
 [node name="MainFloorPlatform" type="StaticBody2D" parent="."]
-position = Vector2(642, 536)
+position = Vector2(642, 550)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MainFloorPlatform"]
 shape = SubResource("RectangleShape2D_main_floor")
 
 [node name="UpperGantryPlatform" type="StaticBody2D" parent="."]
-position = Vector2(640, 271)
+position = Vector2(640, 284)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="UpperGantryPlatform"]
@@ -60,7 +112,7 @@ shape = SubResource("RectangleShape2D_upper_gantry")
 one_way_collision = true
 
 [node name="LeftSuspendedPlatform" type="StaticBody2D" parent="."]
-position = Vector2(127, 348)
+position = Vector2(127, 362)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LeftSuspendedPlatform"]
@@ -68,7 +120,7 @@ shape = SubResource("RectangleShape2D_left_suspended")
 one_way_collision = true
 
 [node name="RightSuspendedPlatform" type="StaticBody2D" parent="."]
-position = Vector2(1153, 348)
+position = Vector2(1153, 362)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RightSuspendedPlatform"]
@@ -121,3 +173,4 @@ position = Vector2(380, 440)
 
 [node name="P4Spawn" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(900, 440)
+

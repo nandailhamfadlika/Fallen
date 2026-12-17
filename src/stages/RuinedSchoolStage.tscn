@@ -1,0 +1,217 @@
+[gd_scene load_steps=24 format=3 uid="uid://ruinedschool01"]
+
+[ext_resource type="Script" path="res://src/stages/RuinedSchoolStage.gd" id="1_stage"]
+[ext_resource type="Script" path="res://src/stages/DeathZone.gd" id="2_death"]
+[ext_resource type="PackedScene" uid="uid://hudview01" path="res://src/ui/HUD.tscn" id="5_hud"]
+[ext_resource type="PackedScene" uid="uid://pausemenu01" path="res://src/ui/PauseMenu.tscn" id="6_pause"]
+[ext_resource type="Script" path="res://src/core/BrawlhallaCamera.gd" id="8_cam"]
+
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/11_background.png" id="501_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/10_rising_smoke_plumes.png" id="502_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/09_distant_city_skyline.png" id="503_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/08_ruined_school_building.png" id="504_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/07_ground_floor_with_vortex_pit.png" id="505_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/06_left_pillar_with_vending_machine.png" id="506_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/05_middle_right_floating_platform.png" id="507_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/04_top_right_floating_platform.png" id="508_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/03_lower_left_floating_platform.png" id="509_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/02_top_left_floating_platform.png" id="5010_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/ruined_school/01_main_central_floating_platform.png" id="5011_lyr"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_main_island"]
+size = Vector2(642.5, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_left_lower"]
+size = Vector2(155, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_left_upper"]
+size = Vector2(180, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_right_lower"]
+size = Vector2(200, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_right_upper"]
+size = Vector2(190, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bottom_death"]
+size = Vector2(2400, 200)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_death"]
+size = Vector2(200, 1400)
+
+[node name="RuinedSchoolStage" type="Node2D" unique_id=1404901652]
+script = ExtResource("1_stage")
+
+[node name="AbyssBackdrop" type="ColorRect" parent="."]
+z_index = -20
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 1880.0
+offset_bottom = 1200.0
+color = Color(0.08, 0.07, 0.11, 1)
+
+[node name="ParallaxLayers" type="Node2D" parent="."]
+
+[node name="Layer_10_background" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -19
+position = Vector2(640, 360)
+scale = Vector2(1.06, 1.06)
+texture = ExtResource("501_lyr")
+
+[node name="Layer_9_rising_smoke_plumes" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -18
+position = Vector2(640, 360)
+scale = Vector2(1.06, 1.06)
+texture = ExtResource("502_lyr")
+
+[node name="Layer_8_distant_city_skyline" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -17
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("503_lyr")
+
+[node name="Layer_7_ruined_school_building" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -16
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("504_lyr")
+
+[node name="Layer_6_ground_floor_with_vortex_pit" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -15
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("505_lyr")
+
+[node name="Layer_5_left_pillar_with_vending_machine" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -14
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("506_lyr")
+
+[node name="Layer_4_middle_right_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -13
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("507_lyr")
+
+[node name="Layer_3_top_right_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -12
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("508_lyr")
+
+[node name="Layer_2_lower_left_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -11
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("509_lyr")
+
+[node name="Layer_1_top_left_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -10
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("5010_lyr")
+
+[node name="Layer_0_main_central_floating_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -9
+position = Vector2(640, 360)
+scale = Vector2(1, 1)
+texture = ExtResource("5011_lyr")
+
+[node name="MainFloatingIsland" type="StaticBody2D" parent="." unique_id=125580836]
+position = Vector2(598, 522)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MainFloatingIsland" unique_id=927249312]
+position = Vector2(53.75, 0)
+shape = SubResource("RectangleShape2D_main_island")
+
+[node name="LeftLowerPlatform" type="StaticBody2D" parent="." unique_id=1379272700]
+position = Vector2(237, 502)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftLowerPlatform" unique_id=340581348]
+shape = SubResource("RectangleShape2D_left_lower")
+one_way_collision = true
+
+[node name="LeftUpperPlatform" type="StaticBody2D" parent="." unique_id=990408751]
+position = Vector2(420, 132)
+collision_mask = 0
+
+
+[node name="LeftMidPlatform" type="StaticBody2D" parent="."]
+position = Vector2(225, 266)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftMidPlatform"]
+shape = SubResource("RectangleShape2D_left_lower")
+one_way_collision = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftUpperPlatform" unique_id=550418663]
+shape = SubResource("RectangleShape2D_left_upper")
+one_way_collision = true
+
+[node name="RightLowerPlatform" type="StaticBody2D" parent="." unique_id=1644616073]
+position = Vector2(1040, 272)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightLowerPlatform" unique_id=426620890]
+shape = SubResource("RectangleShape2D_right_lower")
+one_way_collision = true
+
+[node name="RightUpperPlatform" type="StaticBody2D" parent="." unique_id=1317646832]
+position = Vector2(895, 132)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightUpperPlatform" unique_id=1144002278]
+shape = SubResource("RectangleShape2D_right_upper")
+one_way_collision = true
+
+[node name="DeathZone" type="Area2D" parent="." unique_id=1730790982]
+script = ExtResource("2_death")
+
+[node name="BottomAbyssVortex" type="CollisionShape2D" parent="DeathZone" unique_id=1495682715]
+position = Vector2(640, 760)
+shape = SubResource("RectangleShape2D_bottom_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="LeftDeathShape" type="CollisionShape2D" parent="DeathZone" unique_id=1082605842]
+position = Vector2(-150, 360)
+shape = SubResource("RectangleShape2D_side_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="RightDeathShape" type="CollisionShape2D" parent="DeathZone" unique_id=1043231526]
+position = Vector2(1430, 360)
+shape = SubResource("RectangleShape2D_side_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="HUD" parent="." unique_id=1697301907 instance=ExtResource("5_hud")]
+
+[node name="PauseMenu" parent="." unique_id=136742530 instance=ExtResource("6_pause")]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+script = ExtResource("8_cam")
+stage_center = Vector2(640, 360)
+min_zoom = 1.0
+max_zoom = 1.35
+margin = Vector2(360, 240)
+follow_speed = 6.0
+zoom_speed = 5.0
+max_camera_y = 480.0
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="P1Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(480, 440)
+
+[node name="P2Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(800, 440)
+
+[node name="P3Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(380, 440)
+
+[node name="P4Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(900, 440)
+
+

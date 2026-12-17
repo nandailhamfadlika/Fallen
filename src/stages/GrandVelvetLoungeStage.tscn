@@ -1,0 +1,146 @@
+[gd_scene load_steps=18 format=3 uid="uid://grandvelvet01"]
+
+[ext_resource type="Script" path="res://src/stages/GrandVelvetLoungeStage.gd" id="1_stage"]
+[ext_resource type="Script" path="res://src/stages/DeathZone.gd" id="2_death"]
+[ext_resource type="PackedScene" uid="uid://hudview01" path="res://src/ui/HUD.tscn" id="3_hud"]
+[ext_resource type="PackedScene" uid="uid://pausemenu01" path="res://src/ui/PauseMenu.tscn" id="4_pause"]
+[ext_resource type="Script" path="res://src/core/BrawlhallaCamera.gd" id="5_cam"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/09_background.png" id="501_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/08_giant_full_moon.png" id="502_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/07_turquoise_mist_and_lower_chasm.png" id="503_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/06_distant_hazy_pagoda_skyline.png" id="504_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/05_mid_background_pagoda_buildings.png" id="505_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/04_rooftop_lounge_back_facade.png" id="506_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/03_floating_rooftop_platform.png" id="507_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/02_far_right_foreground_pagoda.png" id="508_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/grand_velvet_lounge/01_far_left_foreground_pagoda.png" id="509_lyr"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_main"]
+size = Vector2(780, 180)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bottom_death"]
+size = Vector2(2400, 200)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_death"]
+size = Vector2(200, 1400)
+
+[node name="GrandVelvetLoungeStage" type="Node2D"]
+script = ExtResource("1_stage")
+p1_spawn_pos = Vector2(460, 310)
+p2_spawn_pos = Vector2(820, 310)
+
+[node name="AbyssBackdrop" type="ColorRect" parent="."]
+z_index = -25
+offset_left = -600.0
+offset_top = -400.0
+offset_right = 1880.0
+offset_bottom = 1200.0
+color = Color(0.04, 0.05, 0.08, 1)
+
+[node name="ParallaxLayers" type="Node2D" parent="."]
+
+[node name="Layer_8_background" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -19
+position = Vector2(640, 360)
+scale = Vector2(0.8039, 0.8039)
+texture = ExtResource("501_lyr")
+
+[node name="Layer_7_giant_full_moon" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -18
+position = Vector2(640, 360)
+scale = Vector2(0.8039, 0.8039)
+texture = ExtResource("502_lyr")
+
+[node name="Layer_6_turquoise_mist_and_lower_chasm" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -17
+position = Vector2(640, 360)
+scale = Vector2(0.7656, 0.7656)
+texture = ExtResource("503_lyr")
+
+[node name="Layer_5_distant_hazy_pagoda_skyline" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -16
+position = Vector2(640, 360)
+scale = Vector2(0.7656, 0.7656)
+texture = ExtResource("504_lyr")
+
+[node name="Layer_4_mid_background_pagoda_buildings" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -15
+position = Vector2(640, 360)
+scale = Vector2(0.7656, 0.7656)
+texture = ExtResource("505_lyr")
+
+[node name="Layer_3_rooftop_lounge_back_facade" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -14
+position = Vector2(640, 360)
+scale = Vector2(0.7656, 0.7656)
+texture = ExtResource("506_lyr")
+
+[node name="Layer_2_floating_rooftop_platform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -13
+position = Vector2(640, 360)
+scale = Vector2(0.7656, 0.7656)
+texture = ExtResource("507_lyr")
+
+[node name="Layer_1_far_right_foreground_pagoda" type="Sprite2D" parent="ParallaxLayers"]
+z_index = 12
+position = Vector2(640, 360)
+scale = Vector2(0.7656, 0.7656)
+texture = ExtResource("508_lyr")
+
+[node name="Layer_0_far_left_foreground_pagoda" type="Sprite2D" parent="ParallaxLayers"]
+z_index = 12
+position = Vector2(640, 360)
+scale = Vector2(0.7656, 0.7656)
+texture = ExtResource("509_lyr")
+
+[node name="MainRooftopPlatform" type="StaticBody2D" parent="."]
+position = Vector2(640, 443)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MainRooftopPlatform"]
+shape = SubResource("RectangleShape2D_main")
+[node name="DeathZone" type="Area2D" parent="."]
+script = ExtResource("2_death")
+
+[node name="BottomAbyssVortex" type="CollisionShape2D" parent="DeathZone"]
+position = Vector2(640, 760)
+shape = SubResource("RectangleShape2D_bottom_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="LeftDeathShape" type="CollisionShape2D" parent="DeathZone"]
+position = Vector2(-150, 360)
+shape = SubResource("RectangleShape2D_side_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="RightDeathShape" type="CollisionShape2D" parent="DeathZone"]
+position = Vector2(1430, 360)
+shape = SubResource("RectangleShape2D_side_death")
+debug_color = Color(1, 0.1, 0.1, 0.3)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+script = ExtResource("5_cam")
+stage_center = Vector2(640, 360)
+min_zoom = 1.0
+max_zoom = 1.35
+margin = Vector2(360, 240)
+follow_speed = 6.0
+zoom_speed = 5.0
+max_camera_y = 520.0
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="P1Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(460, 310)
+
+[node name="P2Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(820, 310)
+
+[node name="P3Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(360, 310)
+
+[node name="P4Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(920, 310)

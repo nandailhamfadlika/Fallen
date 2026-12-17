@@ -1,20 +1,26 @@
-[gd_scene load_steps=10 format=3 uid="uid://templeruin01"]
+[gd_scene load_steps=18 format=3 uid="uid://templeruin01"]
 
 [ext_resource type="Script" path="res://src/stages/TempleRuinStage.gd" id="1_stage"]
 [ext_resource type="Script" path="res://src/stages/DeathZone.gd" id="2_death"]
 [ext_resource type="PackedScene" uid="uid://hudview01" path="res://src/ui/HUD.tscn" id="3_hud"]
 [ext_resource type="PackedScene" uid="uid://pausemenu01" path="res://src/ui/PauseMenu.tscn" id="4_pause"]
-[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin_stage.png" id="5_map"]
 [ext_resource type="Script" path="res://src/core/BrawlhallaCamera.gd" id="6_cam"]
+[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin/07_background.png" id="7_bg"]
+[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin/06_mid_background_misty_chasm.png" id="8_chasm"]
+[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin/05_central_temple_shrine.png" id="9_shrine"]
+[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin/04_right_upper_stone_platform.png" id="10_right_plat"]
+[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin/03_left_upper_stone_platform.png" id="11_left_plat"]
+[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin/02_main_bottom_stone_arena_platform.png" id="12_main_plat"]
+[ext_resource type="Texture2D" path="res://assets/stages/temple_ruin/01_far_foreground_ruined_stone_walls.png" id="13_fg_walls"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_main_stage"]
 size = Vector2(980, 180)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_left_ledge"]
-size = Vector2(340, 14)
+size = Vector2(380, 14)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_right_ledge"]
-size = Vector2(340, 14)
+size = Vector2(380, 14)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bottom_death"]
 size = Vector2(2400, 200)
@@ -24,32 +30,70 @@ size = Vector2(200, 1400)
 
 [node name="TempleRuinStage" type="Node2D"]
 script = ExtResource("1_stage")
-p1_spawn_pos = Vector2(460, 480)
-p2_spawn_pos = Vector2(820, 480)
+p1_spawn_pos = Vector2(460, 490)
+p2_spawn_pos = Vector2(820, 490)
 
 [node name="AbyssBackdrop" type="ColorRect" parent="."]
-z_index = -20
+z_index = -25
 offset_left = -600.0
 offset_top = -400.0
 offset_right = 1880.0
 offset_bottom = 1200.0
-color = Color(0.07, 0.08, 0.12, 1)
+color = Color(0.05, 0.07, 0.11, 1)
 
-[node name="StageIllustration" type="Sprite2D" parent="."]
-z_index = -10
+[node name="ParallaxLayers" type="Node2D" parent="."]
+
+[node name="BgSky" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -18
+position = Vector2(640, 360)
+scale = Vector2(1.32, 1.32)
+texture = ExtResource("7_bg")
+
+[node name="MidChasm" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -15
+position = Vector2(640, 360)
+scale = Vector2(1.26, 1.26)
+texture = ExtResource("8_chasm")
+
+[node name="CentralShrine" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -12
 position = Vector2(640, 360)
 scale = Vector2(1.25, 1.25)
-texture = ExtResource("5_map")
+texture = ExtResource("9_shrine")
+
+[node name="LeftPlatform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -8
+position = Vector2(640, 408)
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("11_left_plat")
+
+[node name="RightPlatform" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -8
+position = Vector2(640, 408)
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("10_right_plat")
+
+[node name="MainArena" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -6
+position = Vector2(640, 360)
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("12_main_plat")
+
+[node name="ForegroundWalls" type="Sprite2D" parent="ParallaxLayers"]
+z_index = 12
+position = Vector2(640, 360)
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("13_fg_walls")
 
 [node name="MainCenterPlatform" type="StaticBody2D" parent="."]
-position = Vector2(640, 622)
+position = Vector2(643, 636)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MainCenterPlatform"]
 shape = SubResource("RectangleShape2D_main_stage")
 
 [node name="LeftSuspendedLedge" type="StaticBody2D" parent="."]
-position = Vector2(225, 314)
+position = Vector2(221, 362)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LeftSuspendedLedge"]
@@ -57,7 +101,7 @@ shape = SubResource("RectangleShape2D_left_ledge")
 one_way_collision = true
 
 [node name="RightSuspendedLedge" type="StaticBody2D" parent="."]
-position = Vector2(1055, 314)
+position = Vector2(1059, 362)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RightSuspendedLedge"]
@@ -100,13 +144,13 @@ max_camera_y = 520.0
 [node name="SpawnPoints" type="Node2D" parent="."]
 
 [node name="P1Spawn" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(460, 480)
+position = Vector2(460, 490)
 
 [node name="P2Spawn" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(820, 480)
+position = Vector2(820, 490)
 
 [node name="P3Spawn" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(340, 480)
+position = Vector2(340, 490)
 
 [node name="P4Spawn" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(940, 480)
+position = Vector2(940, 490)

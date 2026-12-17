@@ -1,0 +1,107 @@
+{
+  "width": 1024,
+  "height": 576,
+  "mode": "scene",
+  "seed": 1405813439,
+  "order": "front to back: z_index 0 is the front layer",
+  "layers": [
+    {
+      "id": "layer_0_32ad50e1",
+      "file": "01_far_foreground_ruined_stone_walls.png",
+      "name": "Far Foreground Ruined Stone Walls",
+      "role": "foreground",
+      "description": "Dark ruined stone walls at the far left and right edges with tall hanging red banners bearing white symbols, framing the scene in blue and brown.",
+      "z_index": 0,
+      "bbox": [
+        0,
+        0,
+        1024,
+        576
+      ]
+    },
+    {
+      "id": "layer_1_54a56dcd",
+      "file": "02_main_bottom_stone_arena_platform.png",
+      "name": "Main Bottom Stone Arena Platform",
+      "role": "foreground",
+      "description": "Main bottom stone arena platform with wooden beams, two hanging red banners with white symbols, and drooping iron chains across the lower foreground in brown and gray.",
+      "z_index": 1,
+      "bbox": [
+        32,
+        360,
+        1001,
+        576
+      ]
+    },
+    {
+      "id": "layer_2_04d33f80",
+      "file": "03_left_upper_stone_platform.png",
+      "name": "Left Upper Stone Platform",
+      "role": "midground",
+      "description": "Left upper stone platform with brick rubble, hanging red banner, glowing lantern, fire brazier, and statue of a man in a cap on the upper left in gray.",
+      "z_index": 2,
+      "bbox": [
+        23,
+        0,
+        953,
+        412
+      ]
+    },
+    {
+      "id": "layer_3_bccd0127",
+      "file": "04_right_upper_stone_platform.png",
+      "name": "Right Upper Stone Platform",
+      "role": "midground",
+      "description": "Right upper stone platform with brick rubble, hanging red banner, glowing lantern, fire brazier, and statue of a man playing acoustic guitar on the upper right in gray.",
+      "z_index": 3,
+      "bbox": [
+        634,
+        0,
+        1002,
+        412
+      ]
+    },
+    {
+      "id": "layer_4_6ce90b69",
+      "file": "05_central_temple_shrine.png",
+      "name": "Central Temple Shrine",
+      "role": "midground",
+      "description": "Central dragon-carved temple shrine wall with tiled roof, stone staircase, glowing bronze cauldron, guardian dragon statues, and pedestal fire braziers in the center background in gray and orange.",
+      "z_index": 4,
+      "bbox": [
+        253,
+        23,
+        780,
+        449
+      ]
+    },
+    {
+      "id": "layer_5_d301da88",
+      "file": "06_mid_background_misty_chasm.png",
+      "name": "Mid-Background Misty Chasm",
+      "role": "background-midground",
+      "description": "Misty chasm with distant dark temple silhouettes and blue atmospheric haze filling the middle background behind the central shrine and side platforms.",
+      "z_index": 5,
+      "bbox": [
+        27,
+        0,
+        1006,
+        576
+      ]
+    },
+    {
+      "id": "layer_6_8e434452",
+      "file": "07_background.png",
+      "name": "Background",
+      "role": "background",
+      "description": "Narrow blue misty canyon sky with distant dark ruins and a small flying bird silhouette at the top center, extending continuously behind all foreground elements.",
+      "z_index": 6,
+      "bbox": [
+        0,
+        0,
+        1024,
+        576
+      ]
+    }
+  ]
+}

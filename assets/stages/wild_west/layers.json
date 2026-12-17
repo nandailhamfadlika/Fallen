@@ -1,0 +1,121 @@
+{
+  "width": 2048,
+  "height": 1143,
+  "mode": "scene",
+  "seed": 1740986948,
+  "order": "front to back: z_index 0 is the front layer",
+  "layers": [
+    {
+      "id": "layer_0_07a8acb2",
+      "file": "01_foreground_rocky_cliffs.png",
+      "name": "Foreground Rocky Cliffs",
+      "role": "foreground",
+      "description": "Red-orange rocky cliffs framing the far left and right edges with tall green saguaro cacti, small cacti, and spiky desert bushes in the foreground.",
+      "z_index": 0,
+      "bbox": [
+        0,
+        123,
+        2048,
+        1143
+      ]
+    },
+    {
+      "id": "layer_1_8f1b9147",
+      "file": "02_main_floating_island.png",
+      "name": "Main Floating Island",
+      "role": "midground",
+      "description": "Main central floating carved tan stone island with rocky underside, hanging dark chains, and surface props including guitar, open case, sacks, tumbleweed, boombox, flip-flops, small cacti, and blankets.",
+      "z_index": 1,
+      "bbox": [
+        395,
+        615,
+        1654,
+        1118
+      ]
+    },
+    {
+      "id": "layer_2_e9075149",
+      "file": "03_middle_stone_platforms_1.png",
+      "name": "Middle Stone Platforms 1",
+      "role": "midground",
+      "description": "Two middle stone platforms on the left and right with wooden supports, draped colorful cloths, and small hanging lanterns beneath their flat tops.",
+      "z_index": 2,
+      "bbox": [
+        509,
+        462,
+        804,
+        817
+      ]
+    },
+    {
+      "id": "layer_3_6642817c",
+      "file": "04_middle_stone_platforms_2.png",
+      "name": "Middle Stone Platforms 2",
+      "role": "midground",
+      "description": "Two middle stone platforms on the left and right with wooden supports, draped colorful cloths, and small hanging lanterns beneath their flat tops.",
+      "z_index": 3,
+      "bbox": [
+        1121,
+        364,
+        1683,
+        814
+      ]
+    },
+    {
+      "id": "layer_4_edddf62e",
+      "file": "05_top_floating_platform.png",
+      "name": "Top Floating Platform",
+      "role": "midground",
+      "description": "Top center floating tan stone platform with carved edge, torn purple cloth draped underneath, and three small hanging lanterns.",
+      "z_index": 4,
+      "bbox": [
+        413,
+        157,
+        1557,
+        663
+      ]
+    },
+    {
+      "id": "layer_5_a2d915d1",
+      "file": "06_stone_sundial_clock.png",
+      "name": "Stone Sundial Clock",
+      "role": "midground",
+      "description": "Floating carved stone sundial clock in the center with sun-ray rim, tan and brown tones, and a central gnomon pointer.",
+      "z_index": 5,
+      "bbox": [
+        918,
+        428,
+        1180,
+        640
+      ]
+    },
+    {
+      "id": "layer_6_bd7e2e47",
+      "file": "07_distant_canyon_and_sand.png",
+      "name": "Distant Canyon and Sand",
+      "role": "background-midground",
+      "description": "Distant canyon mesas and ruined western town silhouettes on the left with swirling tan desert sand floor extending across the lower background.",
+      "z_index": 6,
+      "bbox": [
+        0,
+        0,
+        2048,
+        1143
+      ]
+    },
+    {
+      "id": "layer_7_7dfe8480",
+      "file": "08_background.png",
+      "name": "Background",
+      "role": "background",
+      "description": "Complete red-orange sunset sky filling the full canvas with bright yellow sun glow and large billowing tan clouds behind all foreground elements.",
+      "z_index": 7,
+      "bbox": [
+        0,
+        0,
+        2048,
+        1143
+      ]
+    }
+  ]
+}

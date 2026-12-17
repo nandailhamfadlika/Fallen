@@ -68,8 +68,10 @@ const HERO_METADATA: Dictionary = {
 
 const STAGE_NAMES: Dictionary = {
 	"temple_ruin": "Temple Ruin",
-	"ruined_school": "Throne Platform",
+	"ruined_school": "Ruined School",
 	"throne_platform": "Throne Platform",
+	"throne_room": "Obsidian Throne Room",
+	"grand_velvet_lounge": "Grand Velvet Lounge",
 	"mad_lab": "Mad Laboratory",
 	"magic_waterfall": "Magic Waterfall",
 	"wild_west": "Wild West Outpost",

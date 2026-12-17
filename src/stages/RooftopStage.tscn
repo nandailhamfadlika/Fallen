@@ -1,11 +1,17 @@
-[gd_scene load_steps=12 format=3 uid="uid://rooftop01"]
+[gd_scene load_steps=19 format=3 uid="uid://rooftop01"]
 
 [ext_resource type="Script" path="res://src/stages/RooftopStage.gd" id="1_stage"]
 [ext_resource type="Script" path="res://src/stages/DeathZone.gd" id="2_death"]
 [ext_resource type="PackedScene" uid="uid://hudview01" path="res://src/ui/HUD.tscn" id="3_hud"]
 [ext_resource type="PackedScene" uid="uid://pausemenu01" path="res://src/ui/PauseMenu.tscn" id="4_pause"]
-[ext_resource type="Texture2D" path="res://assets/stages/Rooftop.jpg" id="5_map"]
 [ext_resource type="Script" path="res://src/core/BrawlhallaCamera.gd" id="6_cam"]
+
+[ext_resource type="Texture2D" path="res://assets/stages/rooftop/06_background.png" id="501_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/rooftop/05_distant_city_skyline.png" id="502_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/rooftop/04_left_neighboring_rooftop_building.png" id="503_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/rooftop/03_main_central_rooftop_stage.png" id="504_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/rooftop/02_hanging_red_punching_bag.png" id="505_lyr"]
+[ext_resource type="Texture2D" path="res://assets/stages/rooftop/01_far_right_foreground_building.png" id="506_lyr"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_main_rooftop"]
 size = Vector2(731, 225)
@@ -41,11 +47,43 @@ offset_right = 1880.0
 offset_bottom = 1200.0
 color = Color(0.12, 0.08, 0.12, 1)
 
-[node name="StageIllustration" type="Sprite2D" parent="."]
-z_index = -10
+[node name="ParallaxLayers" type="Node2D" parent="."]
+
+[node name="Layer_5_background" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -19
 position = Vector2(640, 360)
-scale = Vector2(0.46875, 0.46875)
-texture = ExtResource("5_map")
+scale = Vector2(0.6625, 0.6625)
+texture = ExtResource("501_lyr")
+
+[node name="Layer_4_distant_city_skyline" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -18
+position = Vector2(640, 360)
+scale = Vector2(0.6625, 0.6625)
+texture = ExtResource("502_lyr")
+
+[node name="Layer_3_left_neighboring_rooftop_building" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -17
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("503_lyr")
+
+[node name="Layer_2_main_central_rooftop_stage" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -16
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("504_lyr")
+
+[node name="Layer_1_hanging_red_punching_bag" type="Sprite2D" parent="ParallaxLayers"]
+z_index = -15
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("505_lyr")
+
+[node name="Layer_0_far_right_foreground_building" type="Sprite2D" parent="ParallaxLayers"]
+z_index = 12
+position = Vector2(640, 360)
+scale = Vector2(0.625, 0.625)
+texture = ExtResource("506_lyr")
 
 [node name="MainRooftopPlatform" type="StaticBody2D" parent="."]
 position = Vector2(649, 520)
@@ -130,3 +168,4 @@ position = Vector2(400, 380)
 
 [node name="P4Spawn" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(880, 380)
+

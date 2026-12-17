@@ -1,0 +1,177 @@
+{
+  "width": 2048,
+  "height": 1143,
+  "mode": "scene",
+  "seed": 828486909,
+  "order": "front to back: z_index 0 is the front layer",
+  "layers": [
+    {
+      "id": "layer_0_7218ef2e",
+      "file": "01_main_foreground_pedestal_platform.png",
+      "name": "Main Foreground Pedestal Platform",
+      "role": "foreground",
+      "description": "Carved gray stone pedestal with lush green grass, ferns, woven laundry basket with paddle, draped starry cloth, and twin waterfalls at bottom center.",
+      "z_index": 0,
+      "bbox": [
+        771,
+        680,
+        1922,
+        1143
+      ]
+    },
+    {
+      "id": "layer_1_d19f42e0",
+      "file": "02_left_foreground_cliff_and_tree.png",
+      "name": "Left Foreground Cliff and Tree",
+      "role": "foreground",
+      "description": "Mossy gray rock cliff on left with large green leafy tree on top and colorful hanging cloths on branches at left foreground.",
+      "z_index": 1,
+      "bbox": [
+        0,
+        91,
+        1929,
+        1143
+      ]
+    },
+    {
+      "id": "layer_2_dfd54b54",
+      "file": "03_right_foreground_branches_and_fabrics.png",
+      "name": "Right Foreground Branches and Fabrics",
+      "role": "foreground",
+      "description": "Dark leafy branches framing right edge with hanging galaxy-patterned blue cloth and red-orange patterned fabrics at right foreground.",
+      "z_index": 2,
+      "bbox": [
+        1656,
+        0,
+        2048,
+        795
+      ]
+    },
+    {
+      "id": "layer_3_ef8c6852",
+      "file": "04_floating_ribbons_and_fireflies.png",
+      "name": "Floating Ribbons and Fireflies",
+      "role": "midground",
+      "description": "Floating mid-air colorful ribbons in pink, blue, and purple with glowing green fireflies scattered across the central scene.",
+      "z_index": 3,
+      "bbox": [
+        89,
+        154,
+        1854,
+        808
+      ]
+    },
+    {
+      "id": "layer_4_0afc9aa3",
+      "file": "05_lower_left_floating_platform.png",
+      "name": "Lower-Left Floating Platform",
+      "role": "midground",
+      "description": "Small floating mossy grass platform with dripping water streams suspended at lower-left center above the river.",
+      "z_index": 4,
+      "bbox": [
+        0,
+        308,
+        633,
+        1124
+      ]
+    },
+    {
+      "id": "layer_5_7e021ec0",
+      "file": "06_lower_right_floating_platform.png",
+      "name": "Lower-Right Floating Platform",
+      "role": "midground",
+      "description": "Small floating mossy grass platform with dripping water streams suspended at lower-right center above dark rocks.",
+      "z_index": 5,
+      "bbox": [
+        1486,
+        507,
+        2048,
+        982
+      ]
+    },
+    {
+      "id": "layer_6_8add1c31",
+      "file": "07_middle_left_floating_platform.png",
+      "name": "Middle-Left Floating Platform",
+      "role": "midground",
+      "description": "Small floating mossy grass platform with dripping water streams suspended at middle-left center before the cliff.",
+      "z_index": 6,
+      "bbox": [
+        824,
+        419,
+        1247,
+        722
+      ]
+    },
+    {
+      "id": "layer_7_4fb51c05",
+      "file": "08_middle_right_floating_platform.png",
+      "name": "Middle-Right Floating Platform",
+      "role": "midground",
+      "description": "Small floating mossy grass platform with dripping water streams suspended at middle-right center before the waterfall.",
+      "z_index": 7,
+      "bbox": [
+        1372,
+        429,
+        1603,
+        564
+      ]
+    },
+    {
+      "id": "layer_8_a6695c9b",
+      "file": "09_top_center_floating_platform.png",
+      "name": "Top-Center Floating Platform",
+      "role": "midground",
+      "description": "Small floating mossy grass platform with dripping water streams suspended at top center in front of the waterfall.",
+      "z_index": 8,
+      "bbox": [
+        1186,
+        303,
+        1424,
+        442
+      ]
+    },
+    {
+      "id": "layer_9_55bb65c6",
+      "file": "10_waterfall_and_river.png",
+      "name": "Waterfall and River",
+      "role": "midground",
+      "description": "Cascading blue-white waterfall with splash mist feeding into winding blue river with rocks flowing through lower left and center.",
+      "z_index": 9,
+      "bbox": [
+        0,
+        100,
+        2048,
+        1143
+      ]
+    },
+    {
+      "id": "layer_10_746fef97",
+      "file": "11_distant_forest_and_mountain_cliff.png",
+      "name": "Distant Forest and Mountain Cliff",
+      "role": "background-midground",
+      "description": "Distant blue pine forest silhouettes and rugged brown-gray rocky mountain cliff rising behind the waterfall across the middle background.",
+      "z_index": 10,
+      "bbox": [
+        0,
+        0,
+        2048,
+        911
+      ]
+    },
+    {
+      "id": "layer_11_b6364a35",
+      "file": "12_background.png",
+      "name": "Background",
+      "role": "background",
+      "description": "Dark indigo starry night sky with crescent moon and purple clouds covering the full canvas behind all foreground elements.",
+      "z_index": 11,
+      "bbox": [
+        0,
+        0,
+        2048,
+        1143
+      ]
+    }
+  ]
+}
