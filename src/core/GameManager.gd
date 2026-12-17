@@ -221,6 +221,16 @@ func start_training() -> void:
 	var target = STAGES.get(selected_stage, STAGES["temple_ruin"])
 	load_stage_with_screen(target)
 
+func start_tutorial() -> void:
+	selected_stage = "temple_ruin"
+	active_players = [
+		{"player_id": 1, "device_type": "keyboard_wasd", "device_id": -1, "character": "aron", "color": PLAYER_COLORS[0]},
+		{"player_id": 2, "device_type": "ai_bot", "device_id": -1, "character": "butler", "color": PLAYER_COLORS[1]}
+	]
+	game_mode = "tutorial"
+	var target: String = STAGES.get("temple_ruin", "res://src/stages/TempleRuinStage.tscn")
+	load_stage_with_screen(target)
+
 func go_to_character_select() -> void:
 	get_tree().change_scene_to_file("res://src/ui/CharacterSelect.tscn")
 

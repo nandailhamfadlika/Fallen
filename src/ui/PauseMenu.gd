@@ -56,6 +56,10 @@ func _update_localized_texts() -> void:
 	if restart_button:
 		if GameManager.game_mode == "training":
 			restart_button.text = tr("PAUSE_RESET_POS")
+		elif GameManager.game_mode == "tutorial":
+			var lm := get_node_or_null("/root/LocalizationManager")
+			var is_id: bool = lm != null and lm.has_method("get_locale") and String(lm.call("get_locale")) == "id"
+			restart_button.text = "ULANGI TUTORIAL" if is_id else "RESTART TUTORIAL"
 		else:
 			restart_button.text = tr("UI_REMATCH")
 	if char_select_button:
@@ -136,6 +140,7 @@ func _setup_pause_ui() -> void:
 	var mode = gm.game_mode if gm else "pvp"
 
 	if mode == "campaign":
+		char_select_button.visible = true
 		title_label.text = tr("PAUSE_CAMPAIGN_TITLE")
 		title_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25)) # Campaign Gold
 		var cur_stage = gm.campaign_stage_index if gm else 1
@@ -148,7 +153,21 @@ func _setup_pause_ui() -> void:
 		restart_button.visible = false
 		char_select_button.text = tr("PAUSE_CHANGE_CHAR_BTN")
 		help_label.text = "Campaign: %s | Souls: %d" % [gm.campaign_difficulty.to_upper(), gm.round_stocks]
+	elif mode == "tutorial":
+		var lm := get_node_or_null("/root/LocalizationManager")
+		var is_id: bool = lm != null and lm.has_method("get_locale") and String(lm.call("get_locale")) == "id"
+		title_label.text = "TUTORIAL"
+		title_label.add_theme_color_override("font_color", Color(0.2, 0.85, 1.0))
+		subtitle_label.visible = true
+		subtitle_label.text = "Latihan Dasar bersama Aron & Butler" if is_id else "Guided Basics with Aron & Butler"
+		subtitle_label.add_theme_color_override("font_color", Color(0.65, 0.9, 1.0))
+
+		restart_button.visible = true
+		restart_button.text = "ULANGI TUTORIAL" if is_id else "RESTART TUTORIAL"
+		char_select_button.visible = false
+		help_label.text = "Tekan [R] untuk mengulang tutorial dari awal" if is_id else "Press [R] anytime to restart tutorial"
 	elif mode == "training":
+		char_select_button.visible = true
 		title_label.text = tr("PAUSE_TRAINING_TITLE")
 		title_label.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4)) # Green
 		subtitle_label.visible = true
@@ -161,6 +180,7 @@ func _setup_pause_ui() -> void:
 		help_label.text = "Press [R] anytime to reset training positions"
 	else:
 		# PVP / VS Mode
+		char_select_button.visible = true
 		title_label.text = tr("PAUSE_VS_TITLE")
 		title_label.add_theme_color_override("font_color", Color(0.3, 0.85, 1.0)) # Cyan
 		var num_players = gm.active_players.size() if gm else 2

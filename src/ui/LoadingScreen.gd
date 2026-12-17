@@ -247,7 +247,9 @@ func _setup_stage_visuals() -> void:
 		stage_title_lbl.text = title
 		
 		var players_count = max(2, GameManager.active_players.size())
-		if GameManager.game_mode == "training":
+		if GameManager.game_mode == "tutorial":
+			subtitle_lbl.text = "TUTORIAL DOJO • GUIDED TRAINING"
+		elif GameManager.game_mode == "training":
 			subtitle_lbl.text = "TRAINING DOJO • PRACTICE SESSION"
 		elif players_count == 2:
 			subtitle_lbl.text = "DUEL OF SOULS • 1 ON 1 CLASH"

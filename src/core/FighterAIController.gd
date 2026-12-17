@@ -33,6 +33,11 @@ var idle_pause_timer: float = 0.0
 var stage_center_x: float = 640.0
 var stage_kill_depth: float = 650.0
 
+# Tutorial scripted mode controls
+var tutorial_mode: bool = false
+var tutorial_behavior: String = "idle" # "idle" or "scripted_attack"
+var _tutorial_windup_timer: float = 0.0
+
 func _init(p_fighter: CharacterBody2D = null, diff_str: String = "medium") -> void:
 	fighter = p_fighter
 	set_difficulty(diff_str)
@@ -90,6 +95,10 @@ func update() -> void:
 
 	# 1. CRITICAL: Platform & Abyss Recovery
 	if _handle_recovery():
+		return
+
+	if tutorial_mode:
+		_update_tutorial_behavior(dt)
 		return
 
 	# 2. Strategic Decision Tick
@@ -207,3 +216,51 @@ func _make_combat_decision() -> void:
 		down_just_pressed = true
 		jump_just_pressed = true
 		jump_cooldown = 0.35
+
+func _update_tutorial_behavior(dt: float) -> void:
+	if tutorial_behavior == "idle":
+		move_axis = 0.0
+		if target and is_instance_valid(target) and fighter.has_method("set_facing"):
+			if "current_state" in fighter and fighter.current_state == FighterBase.State.IDLE:
+				var dx_idle: float = target.global_position.x - fighter.global_position.x
+				if absf(dx_idle) > 12.0:
+					fighter.set_facing(1 if dx_idle > 0.0 else -1)
+		return
+
+	if tutorial_behavior == "scripted_attack":
+		if not target or not is_instance_valid(target):
+			move_axis = 0.0
+			return
+
+		var my_pos: Vector2 = fighter.global_position
+		var tgt_pos: Vector2 = target.global_position
+		var dx: float = tgt_pos.x - my_pos.x
+		var dy: float = tgt_pos.y - my_pos.y
+		var dist_x: float = absf(dx)
+		var dist_y: float = absf(dy)
+
+		# Follow vertically if player climbed or dropped to another platform
+		if dy < -65.0 and dist_x < 220.0 and fighter.is_on_floor() and jump_cooldown <= 0.0:
+			jump_just_pressed = true
+			jump_cooldown = 0.5
+		elif dy > 75.0 and dist_x < 140.0 and fighter.is_on_floor() and jump_cooldown <= 0.0:
+			down_just_pressed = true
+			jump_cooldown = 0.4
+
+		if dist_x > 82.0:
+			move_axis = signf(dx)
+			_tutorial_windup_timer = 0.35
+		elif dist_y <= 58.0:
+			move_axis = 0.0
+			if absf(dx) > 4.0 and fighter.has_method("set_facing"):
+				fighter.set_facing(1 if dx > 0.0 else -1)
+			if attack_cooldown <= 0.0:
+				if _tutorial_windup_timer > 0.0:
+					_tutorial_windup_timer -= dt
+				else:
+					attack_just_pressed = true
+					attack_cooldown = 1.65
+					_tutorial_windup_timer = 0.35
+		else:
+			move_axis = signf(dx) * 0.5
+		return

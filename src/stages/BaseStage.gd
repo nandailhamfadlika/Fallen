@@ -1,6 +1,8 @@
 class_name BaseStage
 extends Node2D
 
+signal match_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase)
+
 ## BaseStage - Core match orchestrator for all Fallen battlefields
 ## Handles player spawning, match rules (stocks, timer, sudden death),
 ## camera target tracking, DeathZone wiring, and audio/announcements.
@@ -86,7 +88,7 @@ func _ready() -> void:
 		fighter.player_id = p_info.get("player_id", i + 1)
 		
 		var spawn_pos: Vector2 = Vector2.ZERO
-		if GameManager.game_mode == "training":
+		if GameManager.game_mode in ["training", "tutorial"]:
 			var main_plat = _get_main_platform()
 			if not main_plat.is_empty():
 				if i == 0:
@@ -149,7 +151,7 @@ func _ready() -> void:
 	hud.setup_multiplayer(fighters, players_data)
 
 	# Setup Round Timer
-	if GameManager.game_mode == "training" or GameManager.round_time_limit <= 0:
+	if GameManager.game_mode in ["training", "tutorial"] or GameManager.round_time_limit <= 0:
 		timer_enabled = false
 		hud.update_timer(-1)
 	else:
@@ -167,6 +169,8 @@ func _ready() -> void:
 			mode_text = "FINAL TRIAL - THE FIRST FALLEN!"
 	elif GameManager.game_mode == "pvp":
 		mode_text = "%d PLAYERS BATTLE!" % fighters.size()
+	elif GameManager.game_mode == "tutorial":
+		mode_text = "Guided Tutorial"
 	else:
 		mode_text = "Training Mode"
 
@@ -175,7 +179,10 @@ func _ready() -> void:
 		am.play_stage_bgm(_resolve_stage_id(), 0.5)
 
 	_on_stage_ready()
-	_start_match_intro_sequence(mode_text)
+	if GameManager.game_mode == "tutorial":
+		_setup_tutorial_mode()
+	else:
+		_start_match_intro_sequence(mode_text)
 
 ## Virtual method: Dapat di-override map turunan untuk inisialisasi visual/gimmick khusus.
 func _on_stage_ready() -> void:
@@ -366,6 +373,7 @@ func _on_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase) -> 
 	if target_hurtbox and target_hurtbox.is_invulnerable:
 		return
 	hud.register_hit()
+	match_hit_landed.emit(target, data, attacker)
 
 	var impact_position := _get_hit_impact_position(attacker, target)
 	var attack_direction: Vector2 = data.knockback_direction
@@ -426,6 +434,14 @@ func _on_entity_fallen(entity: Node2D) -> void:
 
 func _on_fighter_died(victim: FighterBase, _cause: String) -> void:
 	if match_over:
+		return
+
+	if GameManager.game_mode == "tutorial":
+		fighter_stocks[victim.player_id] = max_stocks
+		hud.update_fighter_stocks(victim.player_id, max_stocks, max_stocks)
+		await get_tree().create_timer(0.45).timeout
+		if not match_over and is_instance_valid(victim):
+			_respawn_tutorial_fighter(victim)
 		return
 
 	var p_id = victim.player_id
@@ -494,6 +510,30 @@ func _respawn_fighter(victim: FighterBase) -> void:
 		victim.set_facing(-1)
 		
 	victim.grant_spawn_invulnerability(1.5)
+
+func _setup_tutorial_mode() -> void:
+	match_started = true
+	if p2 and "ai_controller" in p2 and p2.ai_controller:
+		p2.ai_controller.tutorial_mode = true
+		p2.ai_controller.tutorial_behavior = "idle"
+	var overlay_script: GDScript = load("res://src/ui/TutorialOverlay.gd")
+	if overlay_script:
+		var overlay: CanvasLayer = overlay_script.new()
+		add_child(overlay)
+		if overlay.has_method("setup"):
+			overlay.call("setup", self, p1, p2)
+
+func _respawn_tutorial_fighter(victim: FighterBase) -> void:
+	if not is_instance_valid(victim):
+		return
+	var main_plat: Dictionary = _get_main_platform()
+	var spawn_pos: Vector2 = Vector2(500.0 if victim.player_id == 1 else 780.0, 340.0)
+	if not main_plat.is_empty():
+		var ratio: float = 0.35 if victim.player_id == 1 else 0.65
+		spawn_pos = Vector2(main_plat.left_x + main_plat.width * ratio, main_plat.top_y - 60.0)
+	victim.respawn_to(spawn_pos)
+	victim.set_facing(1 if spawn_pos.x < 640.0 else -1)
+	victim.grant_spawn_invulnerability(1.0)
 
 # --- Dynamic Platform Detection & Randomized Safe Spawning ---
 

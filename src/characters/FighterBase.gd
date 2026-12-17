@@ -5,6 +5,9 @@ signal hp_changed(current_hp: float, max_hp: float)
 signal state_changed(old_state: int, new_state: int)
 signal fallen_out_of_bounds()
 signal died(cause: String)
+signal jumped(is_double_jump: bool)
+signal platform_dropped_through()
+signal attack_blocked(data: CombatData)
 
 enum State {
 	IDLE,
@@ -295,6 +298,7 @@ func take_damage(data: CombatData) -> void:
 		hitstop_timer = data.hitstop_duration * 0.5
 		_block_impact_timer = 0.24
 		_is_block_hit = true
+		attack_blocked.emit(data)
 		if anim_player:
 			anim_player.play("block_impact")
 
@@ -422,5 +426,6 @@ func try_drop_through_platform() -> bool:
 				position.y += 3.0
 				velocity.y = max(velocity.y, 140.0)
 				change_state(State.FALL)
+				platform_dropped_through.emit()
 				return true
 	return false

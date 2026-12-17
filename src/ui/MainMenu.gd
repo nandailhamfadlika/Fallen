@@ -68,6 +68,13 @@ const ANIMATION_DURATION := 0.3
 
 var _in_vs_submenu: bool = false
 
+# First-time onboarding prompt modal nodes
+var _first_time_backdrop: ColorRect = null
+var _first_time_title_lbl: Label = null
+var _first_time_msg_lbl: Label = null
+var _btn_first_time_yes: Button = null
+var _btn_first_time_no: Button = null
+
 
 func _ready() -> void:
 	var am := get_node_or_null("/root/AudioManager")
@@ -240,7 +247,10 @@ func _ready() -> void:
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed"):
 		lm.locale_changed.connect(func(_l: String): _update_localized_texts())
+	_build_first_time_modal()
 	_update_localized_texts()
+	if lm and lm.has_method("has_completed_onboarding_prompt") and not bool(lm.call("has_completed_onboarding_prompt")):
+		_open_first_time_modal()
 
 func _update_localized_texts() -> void:
 	if settings_modal:
@@ -290,6 +300,7 @@ func _update_localized_texts() -> void:
 		if exit_msg: exit_msg.text = tr("UI_QUIT_GAME_CONFIRM")
 		if btn_exit_confirm: btn_exit_confirm.text = tr("UI_YES")
 		if btn_exit_cancel: btn_exit_cancel.text = tr("UI_NO")
+	_refresh_first_time_modal_texts()
 
 
 # ====================================
@@ -690,7 +701,11 @@ func _on_close_difficulty() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		var am := get_node_or_null("/root/AudioManager")
-		if exit_confirm_modal and exit_confirm_modal.visible:
+		if _first_time_backdrop and _first_time_backdrop.visible:
+			if am: am.play_sfx("back")
+			_on_first_time_no_pressed()
+			get_viewport().set_input_as_handled()
+		elif exit_confirm_modal and exit_confirm_modal.visible:
 			if am: am.play_sfx("back")
 			_on_exit_cancelled()
 			get_viewport().set_input_as_handled()
@@ -764,14 +779,10 @@ func _on_training_pressed() -> void:
 
 
 func _on_tutorial_pressed() -> void:
-	_set_menu_root_visible(false)
-	if tutorial_modal:
-		tutorial_modal.show()
-	var am := get_node_or_null("/root/AudioManager")
-	if am:
-		am.suppress_select_for(80)
-	if btn_close_tutorial:
-		btn_close_tutorial.grab_focus()
+	var lm := get_node_or_null("/root/LocalizationManager")
+	if lm and lm.has_method("set_onboarding_prompt_completed"):
+		lm.call("set_onboarding_prompt_completed", true)
+	GameManager.start_tutorial()
 
 
 func _on_close_tutorial() -> void:
@@ -845,3 +856,172 @@ func _on_exit_cancelled() -> void:
 		am.suppress_select_for(80)
 	if btn_exit:
 		btn_exit.grab_focus()
+
+
+# ====================================
+# FIRST-TIME PLAYER ONBOARDING MODAL
+# ====================================
+
+func _build_first_time_modal() -> void:
+	_first_time_backdrop = ColorRect.new()
+	_first_time_backdrop.name = "FirstTimeModalBackdrop"
+	_first_time_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_first_time_backdrop.color = Color(0.02, 0.03, 0.06, 0.80)
+	_first_time_backdrop.visible = false
+	_first_time_backdrop.z_index = 40
+	add_child(_first_time_backdrop)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_first_time_backdrop.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(540.0, 270.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.06, 0.11, 0.97)
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = Color(0.95, 0.78, 0.28, 0.95)
+	style.corner_radius_top_left = 10
+	style.corner_radius_top_right = 10
+	style.corner_radius_bottom_left = 10
+	style.corner_radius_bottom_right = 10
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
+	style.shadow_size = 12
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 18)
+	margin.add_child(vbox)
+
+	_first_time_title_lbl = Label.new()
+	_first_time_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if ResourceLoader.exists("res://assets/fonts/MetalMania-Regular.ttf"):
+		_first_time_title_lbl.add_theme_font_override("font", load("res://assets/fonts/MetalMania-Regular.ttf") as FontFile)
+	_first_time_title_lbl.add_theme_font_size_override("font_size", 32)
+	_first_time_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.28))
+	vbox.add_child(_first_time_title_lbl)
+
+	_first_time_msg_lbl = Label.new()
+	_first_time_msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_first_time_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_first_time_msg_lbl.add_theme_font_size_override("font_size", 17)
+	_first_time_msg_lbl.add_theme_color_override("font_color", Color(0.90, 0.93, 0.98))
+	vbox.add_child(_first_time_msg_lbl)
+
+	var btn_box := HBoxContainer.new()
+	btn_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_box.add_theme_constant_override("separation", 16)
+	vbox.add_child(btn_box)
+
+	_btn_first_time_yes = _create_onboarding_button(Color(0.14, 0.44, 0.66), Color(0.22, 0.85, 1.0))
+	_btn_first_time_yes.pressed.connect(_on_first_time_yes_pressed)
+	btn_box.add_child(_btn_first_time_yes)
+
+	_btn_first_time_no = _create_onboarding_button(Color(0.14, 0.16, 0.24), Color(0.68, 0.60, 0.32))
+	_btn_first_time_no.pressed.connect(_on_first_time_no_pressed)
+	btn_box.add_child(_btn_first_time_no)
+
+	_btn_first_time_yes.focus_neighbor_right = _btn_first_time_no.get_path()
+	_btn_first_time_no.focus_neighbor_left = _btn_first_time_yes.get_path()
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.wire_button_sfx(_btn_first_time_yes, "confirm")
+		am.wire_button_sfx(_btn_first_time_no, "back")
+
+
+func _create_onboarding_button(bg_col: Color, border_col: Color) -> Button:
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(215.0, 46.0)
+	btn.focus_mode = Control.FOCUS_ALL
+	btn.add_theme_font_size_override("font_size", 15)
+	btn.add_theme_color_override("font_color", Color(0.97, 0.98, 1.0))
+
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = bg_col
+	normal.border_width_left = 2
+	normal.border_width_top = 2
+	normal.border_width_right = 2
+	normal.border_width_bottom = 2
+	normal.border_color = border_col
+	normal.corner_radius_top_left = 6
+	normal.corner_radius_top_right = 6
+	normal.corner_radius_bottom_left = 6
+	normal.corner_radius_bottom_right = 6
+
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = bg_col.lightened(0.18)
+	hover.border_color = border_col.lightened(0.25)
+
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_stylebox_override("pressed", normal)
+	return btn
+
+
+func _refresh_first_time_modal_texts() -> void:
+	if not _first_time_backdrop:
+		return
+	var lm := get_node_or_null("/root/LocalizationManager")
+	var is_id: bool = lm and lm.has_method("get_locale") and String(lm.call("get_locale")) == "id"
+	if _first_time_title_lbl:
+		_first_time_title_lbl.text = "SELAMAT DATANG DI FALLEN" if is_id else "WELCOME TO FALLEN"
+	if _first_time_msg_lbl:
+		_first_time_msg_lbl.text = (
+			"Apakah ini pertama kalinya kamu bermain FALLEN?\nAron siap memandumu mempelajari gerakan dasar di arena latihan."
+			if is_id
+			else "Is this your first time playing FALLEN?\nAron can guide you through the core combat moves in the training arena."
+		)
+	if _btn_first_time_yes:
+		_btn_first_time_yes.text = "YA, MULAI TUTORIAL" if is_id else "YES, START TUTORIAL"
+	if _btn_first_time_no:
+		_btn_first_time_no.text = "SUDAH PERNAH, KE MENU" if is_id else "ALREADY PLAYED, TO MENU"
+
+
+func _open_first_time_modal() -> void:
+	if not _first_time_backdrop:
+		return
+	_set_menu_root_visible(false)
+	_refresh_first_time_modal_texts()
+	_first_time_backdrop.visible = true
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.suppress_select_for(100)
+	if _btn_first_time_yes:
+		_btn_first_time_yes.grab_focus()
+
+
+func _on_first_time_yes_pressed() -> void:
+	var lm := get_node_or_null("/root/LocalizationManager")
+	if lm and lm.has_method("set_onboarding_prompt_completed"):
+		lm.call("set_onboarding_prompt_completed", true)
+	GameManager.start_tutorial()
+
+
+func _on_first_time_no_pressed() -> void:
+	var lm := get_node_or_null("/root/LocalizationManager")
+	if lm and lm.has_method("set_onboarding_prompt_completed"):
+		lm.call("set_onboarding_prompt_completed", true)
+	if _first_time_backdrop:
+		_first_time_backdrop.visible = false
+	_set_menu_root_visible(true)
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.suppress_select_for(80)
+	if btn_campaign:
+		btn_campaign.grab_focus()
+	elif btn_vs:
+		btn_vs.grab_focus()

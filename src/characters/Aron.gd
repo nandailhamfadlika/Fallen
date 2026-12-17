@@ -165,11 +165,13 @@ func _handle_state_physics(delta: float) -> void:
 		if is_on_floor():
 			velocity.y = jump_velocity
 			change_state(State.JUMP)
+			jumped.emit(false)
 			return
 		elif air_jumps_left > 0:
 			velocity.y = jump_velocity * 0.95
 			air_jumps_left -= 1
 			change_state(State.JUMP)
+			jumped.emit(true)
 			return
 
 	# -------------------------------------------------------------------------
@@ -355,6 +357,7 @@ func take_damage(data: CombatData) -> void:
 		hitstop_timer = data.hitstop_duration * 0.5
 		block_impact_timer = 0.24
 		is_block_hit = true
+		attack_blocked.emit(data)
 		if anim_player:
 			anim_player.play("block_impact")
 

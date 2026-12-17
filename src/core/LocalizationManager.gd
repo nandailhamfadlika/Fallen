@@ -164,3 +164,18 @@ func _save_locale(locale_code: String) -> void:
 	var _err := config.load(SETTINGS_PATH)
 	config.set_value("localization", "language", locale_code)
 	config.save(SETTINGS_PATH)
+
+## Checks whether the first-time tutorial onboarding prompt has already been answered.
+func has_completed_onboarding_prompt() -> bool:
+	var config := ConfigFile.new()
+	var err := config.load(SETTINGS_PATH)
+	if err == OK:
+		return bool(config.get_value("onboarding", "prompted", false))
+	return false
+
+## Persists that the first-time tutorial onboarding prompt has been answered.
+func set_onboarding_prompt_completed(done: bool = true) -> void:
+	var config := ConfigFile.new()
+	var _err := config.load(SETTINGS_PATH)
+	config.set_value("onboarding", "prompted", done)
+	config.save(SETTINGS_PATH)
