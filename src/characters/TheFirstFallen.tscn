@@ -589,7 +589,7 @@ preprocess = 0.5
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -96)
+position = Vector2(0, -73)
 scale = Vector2(0.35, 0.35)
 texture = ExtResource("4_p1_idle_01")
 

@@ -31,6 +31,7 @@ func _ready() -> void:
 	_setup_living_lights_and_particles()
 
 func _process(delta: float) -> void:
+	super._process(delta)
 	_anim_time += delta
 	_update_parallax(delta)
 	_update_flicker_lights()

@@ -105,6 +105,79 @@ const STAGES = {
 
 func _ready() -> void:
 	_setup_app_icon()
+	_register_universal_ui_inputs()
+
+func _register_universal_ui_inputs() -> void:
+	# Directions: WASD, IJKL, Arrows (built-in), D-Pad, Left Stick
+	_ensure_ui_key("ui_up", KEY_W)
+	_ensure_ui_key("ui_up", KEY_I)
+	_ensure_ui_joy_button("ui_up", JOY_BUTTON_DPAD_UP)
+	_ensure_ui_joy_axis("ui_up", JOY_AXIS_LEFT_Y, -1.0)
+
+	_ensure_ui_key("ui_down", KEY_S)
+	_ensure_ui_key("ui_down", KEY_K)
+	_ensure_ui_joy_button("ui_down", JOY_BUTTON_DPAD_DOWN)
+	_ensure_ui_joy_axis("ui_down", JOY_AXIS_LEFT_Y, 1.0)
+
+	_ensure_ui_key("ui_left", KEY_A)
+	_ensure_ui_key("ui_left", KEY_J)
+	_ensure_ui_joy_button("ui_left", JOY_BUTTON_DPAD_LEFT)
+	_ensure_ui_joy_axis("ui_left", JOY_AXIS_LEFT_X, -1.0)
+
+	_ensure_ui_key("ui_right", KEY_D)
+	_ensure_ui_key("ui_right", KEY_L)
+	_ensure_ui_joy_button("ui_right", JOY_BUTTON_DPAD_RIGHT)
+	_ensure_ui_joy_axis("ui_right", JOY_AXIS_LEFT_X, 1.0)
+
+	# Confirm: Enter/Space (built-in) + F (WASD) + H (IJKL) + ONLY bottom gamepad button (PS Cross / Xbox A)
+	_ensure_ui_key("ui_accept", KEY_F)
+	_ensure_ui_key("ui_accept", KEY_H)
+	_strip_other_joypad_buttons("ui_accept", JOY_BUTTON_A)
+	_ensure_ui_joy_button("ui_accept", JOY_BUTTON_A)
+
+	# Cancel / Back: Escape (built-in) + right gamepad button (PS Circle / Xbox B)
+	_ensure_ui_joy_button("ui_cancel", JOY_BUTTON_B)
+
+func _ensure_ui_key(action: StringName, physical_key: Key) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey and (ev.physical_keycode == physical_key or ev.keycode == physical_key):
+			return
+	var key_ev := InputEventKey.new()
+	key_ev.physical_keycode = physical_key
+	InputMap.action_add_event(action, key_ev)
+
+func _ensure_ui_joy_button(action: StringName, btn_idx: JoyButton) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton and ev.button_index == btn_idx and ev.device == -1:
+			return
+	var joy_ev := InputEventJoypadButton.new()
+	joy_ev.device = -1
+	joy_ev.button_index = btn_idx
+	InputMap.action_add_event(action, joy_ev)
+
+func _ensure_ui_joy_axis(action: StringName, axis: JoyAxis, axis_val: float) -> void:
+	if not InputMap.has_action(action):
+		return
+	InputMap.action_set_deadzone(action, 0.5)
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadMotion and ev.axis == axis and signf(ev.axis_value) == signf(axis_val):
+			return
+	var motion_ev := InputEventJoypadMotion.new()
+	motion_ev.device = -1
+	motion_ev.axis = axis
+	motion_ev.axis_value = axis_val
+	InputMap.action_add_event(action, motion_ev)
+
+func _strip_other_joypad_buttons(action: StringName, keep_btn: JoyButton) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev in InputMap.action_get_events(action).duplicate():
+		if ev is InputEventJoypadButton and ev.button_index != keep_btn:
+			InputMap.action_erase_event(action, ev)
 
 func _setup_app_icon() -> void:
 	var img: Image = null
@@ -387,9 +460,25 @@ func advance_campaign_stage() -> void:
 	var next_idx = campaign_stage_index + 1
 	if next_idx <= CAMPAIGN_TOTAL_STAGES:
 		if next_idx == CAMPAIGN_TOTAL_STAGES:
-			# Final Boss: Facing The Fallen pre-boss cutscene
+			# Final Boss: Facing The Fallen pre-boss cutscene (show Hero VS ??? on LoadingScreen!)
 			campaign_stage_index = next_idx
 			campaign_story_mode = "facing_the_fallen"
+			active_players = [
+				{
+					"player_id": 1,
+					"device_type": campaign_player_device_type,
+					"device_id": campaign_player_device_id,
+					"character": p1_character,
+					"color": PLAYER_COLORS[0]
+				},
+				{
+					"player_id": 2,
+					"device_type": "ai_bot",
+					"device_id": -1,
+					"character": "mystery_challenger",
+					"color": Color(0.72, 0.24, 0.92)
+				}
+			]
 			load_stage_with_screen("res://src/ui/cutscenes/CampaignStoryScene.tscn")
 		else:
 			start_campaign_stage(next_idx)
@@ -405,4 +494,13 @@ func go_to_campaign_victory() -> void:
 	if sm:
 		sm.clear_campaign_save()
 	campaign_story_mode = "epilogue"
+	active_players = [
+		{
+			"player_id": 1,
+			"device_type": campaign_player_device_type,
+			"device_id": campaign_player_device_id,
+			"character": p1_character,
+			"color": PLAYER_COLORS[0]
+		}
+	]
 	load_stage_with_screen("res://src/ui/cutscenes/CampaignStoryScene.tscn")

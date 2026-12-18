@@ -71,8 +71,10 @@ func _ready() -> void:
 	if loc_mgr and not loc_mgr.locale_changed.is_connected(_on_locale_changed):
 		loc_mgr.locale_changed.connect(_on_locale_changed)
 
-	if btn_skip and not btn_skip.pressed.is_connected(_on_skip_pressed):
-		btn_skip.pressed.connect(_on_skip_pressed)
+	if btn_skip:
+		btn_skip.focus_mode = Control.FOCUS_NONE
+		if not btn_skip.pressed.is_connected(_on_skip_pressed):
+			btn_skip.pressed.connect(_on_skip_pressed)
 
 	if auto_start:
 		match default_sequence:
@@ -137,6 +139,36 @@ func _trigger_typing_sfx(current_visible: int) -> void:
 		_last_blip_char_idx += 1
 
 func _unhandled_input(event: InputEvent) -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	var is_campaign: bool = gm != null and gm.game_mode == "campaign"
+
+	if is_campaign:
+		var dev_type: String = gm.campaign_player_device_type
+		var dev_id: int = gm.campaign_player_device_id
+
+		# Skip cutscene: ESC / TAB on keyboard, or Circle (JOY_BUTTON_B) on locked controller
+		if (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_TAB, KEY_ESCAPE]) or (
+			dev_type == "joypad" and event is InputEventJoypadButton and event.pressed and event.device == dev_id and event.button_index == JOY_BUTTON_B
+		):
+			_on_skip_pressed()
+			get_viewport().set_input_as_handled()
+			return
+
+		var advance_ok: bool = false
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			advance_ok = true
+		elif dev_type == "keyboard_wasd" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
+			advance_ok = true
+		elif dev_type == "keyboard_arrows" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H:
+			advance_ok = true
+		elif dev_type == "joypad" and event is InputEventJoypadButton and event.pressed and event.device == dev_id and event.button_index == JOY_BUTTON_A:
+			advance_ok = true
+
+		if advance_ok:
+			_handle_advance_input()
+			get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode in [KEY_TAB, KEY_ESCAPE]):
 		_on_skip_pressed()
 		get_viewport().set_input_as_handled()
@@ -288,7 +320,17 @@ func _apply_slide_content(slide: Dictionary, mode: String) -> void:
 func _update_advance_indicator(ready_to_advance: bool) -> void:
 	if advance_indicator:
 		if ready_to_advance:
-			advance_indicator.text = tr("VN_ADVANCE_PROMPT")
+			var gm := get_node_or_null("/root/GameManager")
+			if gm and gm.game_mode == "campaign":
+				var is_id: bool = _get_current_locale() == "id"
+				var key_badge: String = "F"
+				if gm.campaign_player_device_type == "keyboard_arrows":
+					key_badge = "H"
+				elif gm.campaign_player_device_type == "joypad":
+					key_badge = "X"
+				advance_indicator.text = ("Tekan [%s] untuk lanjut ▶" if is_id else "Press [%s] to continue ▶") % key_badge
+			else:
+				advance_indicator.text = tr("VN_ADVANCE_PROMPT")
 			advance_indicator.modulate = Color.WHITE
 		else:
 			advance_indicator.text = "..."

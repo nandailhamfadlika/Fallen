@@ -221,6 +221,8 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 	slot.input_reader.attack_just_pressed = false
 	slot.input_reader.jump_just_pressed = false
 	slot.input_reader.dodge_just_pressed = false
+	slot.input_reader.confirm_just_pressed = false
+	slot.input_reader.cancel_just_pressed = false
 
 	# Tentukan nama device untuk kartu
 	var dev_name = "KEYBOARD WASD"
@@ -359,8 +361,8 @@ func _process(_delta: float) -> void:
 				if am:
 					am.play_sfx("select")
 
-			# Konfirmasi Pilihan (Attack Button / Enter / F)
-			if slot.input_reader.attack_just_pressed:
+			# Konfirmasi Pilihan (F / H / Gamepad Cross [A])
+			if slot.input_reader.confirm_just_pressed:
 				var char_data = CHARACTERS[slot.cursor_idx]
 				if char_data.get("locked", false):
 					var am := get_node_or_null("/root/AudioManager")
@@ -375,12 +377,12 @@ func _process(_delta: float) -> void:
 					slot.card.set_ready_state(true)
 					_check_all_ready()
 
-			# Keluar dari Slot (Dodge Button / Shift / L)
-			elif slot.input_reader.dodge_just_pressed:
+			# Keluar dari Slot (Cancel / Dodge Button / Shift / U / Circle [B])
+			elif slot.input_reader.cancel_just_pressed or slot.input_reader.dodge_just_pressed:
 				_leave_player(i)
 		else:
-			# Batalkan status READY (Dodge atau Down)
-			if slot.input_reader.dodge_just_pressed or slot.input_reader.down_just_pressed:
+			# Batalkan status READY (Cancel / Dodge atau Down)
+			if slot.input_reader.cancel_just_pressed or slot.input_reader.dodge_just_pressed or slot.input_reader.down_just_pressed:
 				var am := get_node_or_null("/root/AudioManager")
 				if am:
 					am.play_sfx("back")

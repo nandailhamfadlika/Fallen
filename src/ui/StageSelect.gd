@@ -262,7 +262,7 @@ func _process(_delta: float) -> void:
 		if move_delta != 0:
 			_move_selection(move_delta)
 			return
-		if reader.attack_just_pressed:
+		if reader.confirm_just_pressed:
 			_confirm_selection()
 			return
 
@@ -430,7 +430,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_locked_in:
 		return
 
-	if event.is_action_pressed("pause"):
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_LEFT:
+				_move_selection(-1)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_RIGHT:
+				_move_selection(1)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_UP:
+				_move_selection(-7)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_DOWN:
+				_move_selection(7)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				_confirm_selection()
+				get_viewport().set_input_as_handled()
+				return
+
+	if event.is_action_pressed("pause") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B):
 		var am := get_node_or_null("/root/AudioManager")
 		if am:
 			am.play_sfx("back")

@@ -231,6 +231,25 @@ func change_state(new_state: State) -> void:
 		return
 	var old_state = current_state
 	current_state = new_state
+
+	# Prevent ghost/phantom hitboxes: always turn off AttackHitbox whenever leaving State.ATTACK
+	if new_state != State.ATTACK:
+		var attack_hb := get_node_or_null("AttackHitbox") as Area2D
+		if attack_hb:
+			if attack_hb.has_method("disable_hitbox"):
+				attack_hb.call("disable_hitbox")
+			else:
+				attack_hb.monitoring = false
+
+	# Brawlhalla-style dynamic layer priority so active attackers always render in front of stacked defenders
+	match new_state:
+		State.ATTACK:
+			z_index = 3
+		State.BLOCK, State.HURT, State.DEAD:
+			z_index = 0
+		_:
+			z_index = 1
+
 	state_changed.emit(old_state, new_state)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
@@ -283,7 +302,10 @@ func set_facing(dir: int) -> void:
 		sprite.flip_h = (facing_direction < 0)
 	var attack_hb = get_node_or_null("AttackHitbox")
 	if attack_hb:
-		attack_hb.position.x = abs(attack_hb.position.x) * facing_direction
+		if attack_hb.has_method("set_facing_dir"):
+			attack_hb.call("set_facing_dir", facing_direction)
+		else:
+			attack_hb.position.x = abs(attack_hb.position.x) * facing_direction
 
 func take_damage(data: CombatData) -> void:
 	if current_state == State.DEAD or is_invulnerable:

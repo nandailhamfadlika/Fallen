@@ -8,6 +8,7 @@ signal match_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase)
 ## camera target tracking, DeathZone wiring, and audio/announcements.
 
 const HitImpactEffectScript = preload("res://src/combat/HitImpactEffect.gd")
+const FighterOverheadTagScript = preload("res://src/ui/FighterOverheadTag.gd")
 
 const FIGHTER_SCENES = {
 	"aron": "res://src/characters/Aron.tscn",
@@ -54,9 +55,18 @@ var timer_enabled: bool = false
 
 var max_stocks: int = 3
 var fighter_stocks: Dictionary = {}
+var _fighter_colors: Dictionary = {}
 var is_sudden_death: bool = false
 var p1_won_campaign: bool = false
 var campaign_advancing: bool = false
+
+const CAMPAIGN_VICTORY_DURATION: float = 5.0
+const CAMPAIGN_SKIP_LOCK_DURATION: float = 2.0
+var _campaign_victory_timer: float = 0.0
+var _campaign_victory_elapsed: float = 0.0
+var _campaign_victory_title: String = ""
+var _campaign_last_banner_sec: int = -1
+var _boss_cutscene_paused: bool = false
 
 func _ready() -> void:
 	fighters.clear()
@@ -109,11 +119,25 @@ func _ready() -> void:
 		
 		assigned_positions.append(spawn_pos)
 		fighter.position = spawn_pos
+		add_child(fighter)
 		fighter.set_device(p_info.get("device_type", "keyboard_wasd"), p_info.get("device_id", -1))
 		fighter.input_enabled = false
 		fighter.velocity = Vector2.ZERO
-		add_child(fighter)
 		fighters.append(fighter)
+
+		var f_color: Color = p_info.get("color", HUD.PLAYER_COLORS[i % HUD.PLAYER_COLORS.size()])
+		_fighter_colors[fighter.player_id] = f_color
+		var tag_str: String = "P%d" % fighter.player_id
+		if char_key == "the_first_fallen":
+			tag_str = "BOSS"
+		elif char_key == "dummy":
+			tag_str = "DUMMY"
+		elif str(p_info.get("device_type", "")) == "ai_bot":
+			tag_str = "CPU"
+		var overhead_tag := Node2D.new()
+		overhead_tag.set_script(FighterOverheadTagScript)
+		add_child(overhead_tag)
+		overhead_tag.call("setup", fighter, tag_str, f_color)
 
 		# Menghadap ke arah tengah arena
 		if spawn_pos.x < 640.0:
@@ -246,7 +270,16 @@ func _on_match_intro_finished() -> void:
 	pass
 
 func _process(delta: float) -> void:
-	if match_over or not timer_enabled or not match_started:
+	if match_over and GameManager.game_mode == "campaign" and p1_won_campaign and not campaign_advancing:
+		_campaign_victory_elapsed += delta
+		_campaign_victory_timer = maxf(0.0, CAMPAIGN_VICTORY_DURATION - _campaign_victory_elapsed)
+		_update_campaign_victory_banner()
+		if _campaign_victory_timer <= 0.0:
+			campaign_advancing = true
+			GameManager.advance_campaign_stage()
+		return
+
+	if match_over or _boss_cutscene_paused or not timer_enabled or not match_started:
 		return
 
 	match_timer -= delta
@@ -334,8 +367,10 @@ func _trigger_sudden_death() -> void:
 func _input(event: InputEvent) -> void:
 	if match_over and GameManager.game_mode == "campaign":
 		if p1_won_campaign:
-			# Skip / advance cepat dengan tombol serang / Space / Enter
-			if event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_attack") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_F]):
+			# First 2 seconds are locked so final attack mash never skips the Victory banner!
+			if _campaign_victory_elapsed < CAMPAIGN_SKIP_LOCK_DURATION:
+				return
+			if _is_campaign_confirm_event(event):
 				if not campaign_advancing:
 					campaign_advancing = true
 					GameManager.advance_campaign_stage()
@@ -391,10 +426,12 @@ func _on_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase) -> 
 
 	if get_tree().get_nodes_in_group("hit_impact_effect").size() >= 12:
 		return
+	var attacker_col: Color = _fighter_colors.get(attacker.player_id, Color(1.0, 0.78, 0.31))
+	var target_blocking: bool = target is FighterBase and target.current_state == FighterBase.State.BLOCK
 	var effect := Node2D.new()
 	effect.set_script(HitImpactEffectScript)
 	add_child(effect)
-	effect.call("setup", impact_position, attack_direction, strong_impact)
+	effect.call("setup", impact_position, attack_direction, strong_impact, attacker_col, target_blocking)
 
 func _get_hit_impact_position(attacker: FighterBase, target: Node2D) -> Vector2:
 	var attack_shape := attacker.attack_hitbox.get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -684,12 +721,67 @@ func _end_match(title: String, subtitle: String) -> void:
 					f.change_state(FighterBase.State.IDLE)
 
 	if GameManager.game_mode == "campaign" and p1_won_campaign:
-		_trigger_campaign_advance_timer(2.6)
+		_campaign_victory_title = title
+		_campaign_victory_elapsed = 0.0
+		_campaign_victory_timer = CAMPAIGN_VICTORY_DURATION
+		_campaign_last_banner_sec = -1
+		_update_campaign_victory_banner()
 
-func _trigger_campaign_advance_timer(delay_sec: float) -> void:
-	if campaign_advancing:
+func _is_campaign_confirm_event(event: InputEvent) -> bool:
+	var dev_type: String = GameManager.campaign_player_device_type
+	var dev_id: int = GameManager.campaign_player_device_id
+	if dev_type == "keyboard_wasd":
+		return event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F, KEY_ENTER, KEY_SPACE]
+	elif dev_type == "keyboard_arrows":
+		return event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_H, KEY_ENTER, KEY_SPACE]
+	elif dev_type == "joypad":
+		return event is InputEventJoypadButton and event.pressed and event.device == dev_id and event.button_index == JOY_BUTTON_A
+	return event.is_action_pressed("ui_accept")
+
+func _update_campaign_victory_banner() -> void:
+	var secs_left: int = maxi(1, int(ceil(_campaign_victory_timer)))
+	var can_skip: bool = _campaign_victory_elapsed >= CAMPAIGN_SKIP_LOCK_DURATION
+	var state_token: int = secs_left * 10 + (1 if can_skip else 0)
+	if state_token == _campaign_last_banner_sec:
 		return
-	await get_tree().create_timer(delay_sec).timeout
-	if GameManager.game_mode == "campaign" and p1_won_campaign and not campaign_advancing:
-		campaign_advancing = true
-		GameManager.advance_campaign_stage()
+	_campaign_last_banner_sec = state_token
+
+	var cur_st: int = GameManager.campaign_stage_index
+	var base_msg: String = ""
+	if cur_st < GameManager.CAMPAIGN_TOTAL_STAGES:
+		base_msg = "NEXT TRIAL (%d/%d) IN %ds..." % [cur_st + 1, GameManager.CAMPAIGN_TOTAL_STAGES, secs_left]
+	else:
+		base_msg = "ENTERING VICTORY EPILOGUE IN %ds..." % secs_left
+
+	if can_skip:
+		var badge: String = "F"
+		if GameManager.campaign_player_device_type == "keyboard_arrows":
+			badge = "H"
+		elif GameManager.campaign_player_device_type == "joypad":
+			badge = "X"
+		base_msg += "  [PRESS %s TO SKIP]" % badge
+
+	hud.show_banner(_campaign_victory_title, base_msg)
+
+func get_fighter_stocks(p_id: int) -> int:
+	return int(fighter_stocks.get(p_id, 1))
+
+func set_boss_cutscene_paused(paused: bool) -> void:
+	_boss_cutscene_paused = paused
+	for f in fighters:
+		if is_instance_valid(f):
+			f.input_enabled = not paused
+			if paused:
+				f.velocity = Vector2.ZERO
+
+func reset_boss_for_phase_2(boss: FighterBase) -> void:
+	_boss_cutscene_paused = false
+	if is_instance_valid(boss):
+		fighter_stocks[boss.player_id] = max_stocks
+		hud.update_fighter_stocks(boss.player_id, max_stocks, max_stocks)
+		hud.update_fighter_hp(boss.player_id, boss.current_hp, boss.max_hp)
+	match_timer = float(GameManager.CAMPAIGN_TIME_LIMIT)
+	hud.update_timer(int(match_timer))
+	for f in fighters:
+		if is_instance_valid(f) and f.current_state != FighterBase.State.DEAD:
+			f.input_enabled = true

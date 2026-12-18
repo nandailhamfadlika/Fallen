@@ -45,7 +45,9 @@ const STAGE_TITLES = {
 	"magic_waterfall": "MAGIC WATERFALL",
 	"wild_west": "WILD WEST",
 	"heaven_secret": "HEAVEN'S SECRET",
-	"rooftop": "ROOFTOP BRAWL"
+	"rooftop": "ROOFTOP BRAWL",
+	"throne_room": "THRONE ROOM",
+	"grand_velvet_lounge": "GRAND VELVET LOUNGE"
 }
 
 const STAGE_PREVIEWS = {
@@ -55,7 +57,9 @@ const STAGE_PREVIEWS = {
 	"magic_waterfall": "res://assets/stages/Magic Waterfall.jpg",
 	"wild_west": "res://assets/stages/Wild West.jpg",
 	"heaven_secret": "res://assets/stages/Heaven secret.jpg",
-	"rooftop": "res://assets/stages/Rooftop.jpg"
+	"rooftop": "res://assets/stages/Rooftop.jpg",
+	"throne_room": "res://assets/stages/Throne Room.png",
+	"grand_velvet_lounge": "res://assets/stages/Grand Velvet Louge.png"
 }
 
 const CHARACTER_INFO = {
@@ -130,6 +134,12 @@ const CHARACTER_INFO = {
 		"title": "Combat Target",
 		"portrait": "res://assets/ui/portraits/portrait_locked.png",
 		"color": Color(0.6, 0.6, 0.6)
+	},
+	"mystery_challenger": {
+		"name": "???",
+		"title": "Sovereign in the Shadows",
+		"portrait": "",
+		"color": Color(0.72, 0.24, 0.92)
 	}
 }
 
@@ -378,8 +388,12 @@ func _create_fighter_card(p_data: Dictionary, idx: int, total_players: int) -> C
 	
 	var tag_lbl = Label.new()
 	var tag_text = "PLAYER %d" % actual_p_id
-	if target_scene_path.contains("CampaignStoryScene"):
+	if char_id == "mystery_challenger":
+		tag_text = "UNKNOWN ENTITY"
+	elif target_scene_path.contains("CampaignStoryScene"):
 		tag_text = "CHOSEN CLAIMANT"
+	elif GameManager.game_mode == "campaign" and idx == 1:
+		tag_text = "FINAL BOSS" if char_id == "the_first_fallen" else "RIVAL CLAIMANT"
 	elif GameManager.game_mode == "training" and idx == 0:
 		tag_text = "TRAINEE"
 	elif GameManager.game_mode == "training" and idx == 1:
@@ -411,19 +425,38 @@ func _create_fighter_card(p_data: Dictionary, idx: int, total_players: int) -> C
 	style_box.shadow_size = 14
 	frame_panel.add_theme_stylebox_override("panel", style_box)
 	
-	var portrait_tex = TextureRect.new()
-	portrait_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var port_path = info.get("portrait", "")
-	if ResourceLoader.exists(port_path):
-		portrait_tex.texture = load(port_path)
-	elif FileAccess.file_exists(port_path):
-		var img = Image.load_from_file(port_path)
-		if img:
-			portrait_tex.texture = ImageTexture.create_from_image(img)
-	elif ResourceLoader.exists("res://assets/ui/portraits/portrait_first_fallen.png"):
-		portrait_tex.texture = load("res://assets/ui/portraits/portrait_first_fallen.png")
-	frame_panel.add_child(portrait_tex)
+	if char_id == "mystery_challenger":
+		var void_bg := ColorRect.new()
+		void_bg.color = Color(0.04, 0.02, 0.08, 0.96)
+		frame_panel.add_child(void_bg)
+
+		var q_center := CenterContainer.new()
+		q_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var q_lbl := Label.new()
+		q_lbl.text = "?"
+		if ResourceLoader.exists("res://assets/fonts/MetalMania-Regular.ttf"):
+			q_lbl.add_theme_font_override("font", load("res://assets/fonts/MetalMania-Regular.ttf") as FontFile)
+		q_lbl.add_theme_font_size_override("font_size", 104)
+		q_lbl.add_theme_color_override("font_color", Color(0.86, 0.36, 1.0))
+		q_lbl.add_theme_color_override("font_shadow_color", Color(0.32, 0.04, 0.48, 0.95))
+		q_lbl.add_theme_constant_override("shadow_offset_x", 3)
+		q_lbl.add_theme_constant_override("shadow_offset_y", 4)
+		q_center.add_child(q_lbl)
+		frame_panel.add_child(q_center)
+	else:
+		var portrait_tex = TextureRect.new()
+		portrait_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var port_path = info.get("portrait", "")
+		if ResourceLoader.exists(port_path):
+			portrait_tex.texture = load(port_path)
+		elif FileAccess.file_exists(port_path):
+			var img = Image.load_from_file(port_path)
+			if img:
+				portrait_tex.texture = ImageTexture.create_from_image(img)
+		elif ResourceLoader.exists("res://assets/ui/portraits/portrait_first_fallen.png"):
+			portrait_tex.texture = load("res://assets/ui/portraits/portrait_first_fallen.png")
+		frame_panel.add_child(portrait_tex)
 	card_vbox.add_child(frame_panel)
 	
 	# 3. Character Name

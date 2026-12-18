@@ -132,6 +132,11 @@ var transition_started: bool = false
 var button_nodes: Array[Button] = []
 var current_device_type: String = "keyboard_wasd"
 var current_device_id: int = -1
+var _awaiting_control_bind: bool = true
+var _gate_backdrop: ColorRect = null
+var _gate_title_lbl: Label = null
+var _gate_sub_lbl: Label = null
+var _gate_hint_lbl: Label = null
 
 # Node References
 @onready var showcase_panel: PanelContainer = $MainHBox/LeftShowcase
@@ -175,6 +180,7 @@ func _ready() -> void:
 		am.wire_button_sfx(btn_start, "", true)
 
 	_setup_roster_buttons()
+	_build_control_gate_overlay()
 
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed"):
@@ -182,10 +188,7 @@ func _ready() -> void:
 	_update_locale_ui()
 
 	_select_character(0)
-
-	# Berikan fokus pada tombol karakter pertama agar gamepad & keyboard langsung aktif
-	if button_nodes.size() > 0:
-		button_nodes[0].grab_focus()
+	_open_control_gate()
 
 func _setup_roster_buttons() -> void:
 	button_nodes.clear()
@@ -237,6 +240,8 @@ func _update_locale_ui() -> void:
 		header_lbl.text = tr("CS_HEADER")
 	if btn_back:
 		btn_back.text = "◀ " + tr("UI_BACK") + " [ESC]"
+	_refresh_control_gate_texts()
+	_update_device_status_prompts()
 	_select_character(selected_index)
 
 func _select_character(idx: int) -> void:
@@ -274,7 +279,7 @@ func _select_character(idx: int) -> void:
 		portrait_texture.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		lock_badge.visible = false
 		btn_start.disabled = false
-		btn_start.text = tr("CS_START_CAMPAIGN") + " ▶ [ENTER/F]"
+		btn_start.text = tr("CS_START_CAMPAIGN") + " ▶ [%s]" % _get_confirm_key_badge()
 		btn_start.modulate = Color(1.0, 0.85, 0.35)
 
 	# Update frame border color
@@ -306,43 +311,101 @@ func _animate_button(btn: Button, is_active: bool) -> void:
 	var target_scale = Vector2(1.06, 1.06) if is_active else Vector2.ONE
 	tween.tween_property(btn, "scale", target_scale, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if transition_started:
 		return
 
-	# ESC: Kembali ke Menu Utama
-	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE):
+	# Phase 1: Gate "Press Your Control to Start" before unlocking character selection
+	if _awaiting_control_bind:
+		if event is InputEventMouseMotion:
+			return
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.physical_keycode == KEY_ESCAPE:
+				get_viewport().set_input_as_handled()
+				_on_back_pressed()
+				return
+			if event.physical_keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F, KEY_SHIFT]:
+				get_viewport().set_input_as_handled()
+				_lock_campaign_control("keyboard_wasd", -1)
+				return
+			if event.physical_keycode in [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H, KEY_U]:
+				get_viewport().set_input_as_handled()
+				_lock_campaign_control("keyboard_arrows", -1)
+				return
+			# Any other key (including Arrow keys / Enter / Space): remind user of the 3 presets
+			get_viewport().set_input_as_handled()
+			_flash_gate_preset_reminder()
+			return
+
+		if event is InputEventJoypadButton and event.pressed:
+			get_viewport().set_input_as_handled()
+			if event.button_index == JOY_BUTTON_B:
+				_on_back_pressed()
+				return
+			if event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+				_lock_campaign_control("joypad", event.device)
+			else:
+				_flash_gate_preset_reminder()
+			return
+
+		if event is InputEventJoypadMotion and absf(event.axis_value) > 0.6 and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+			get_viewport().set_input_as_handled()
+			_lock_campaign_control("joypad", event.device)
+			return
+
+		if event is InputEventMouseButton and event.pressed:
+			get_viewport().set_input_as_handled()
+			_flash_gate_preset_reminder()
+			return
+		return
+
+	# Phase 2: Enforce ONLY the locked control device (plus Esc & Mouse) during Campaign Character Select
+	if event is InputEventKey and event.pressed:
+		if event.physical_keycode == KEY_ESCAPE:
+			return
+		if current_device_type == "keyboard_wasd":
+			if not (event.physical_keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F]):
+				get_viewport().set_input_as_handled()
+				return
+		elif current_device_type == "keyboard_arrows":
+			if not (event.physical_keycode in [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H]):
+				get_viewport().set_input_as_handled()
+				return
+		elif current_device_type == "joypad":
+			# Block keyboard navigation/confirm when controller was chosen
+			get_viewport().set_input_as_handled()
+			return
+
+	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if current_device_type != "joypad" or event.device != current_device_id:
+			get_viewport().set_input_as_handled()
+			return
+
+func _unhandled_input(event: InputEvent) -> void:
+	if transition_started or _awaiting_control_bind:
+		return
+
+	# ESC / Controller Circle (B): Kembali ke Menu Utama
+	if (event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE) or (
+		current_device_type == "joypad" and event is InputEventJoypadButton and event.pressed and event.device == current_device_id and event.button_index == JOY_BUTTON_B
+	):
 		_on_back_pressed()
 		get_viewport().set_input_as_handled()
 		return
 
-	if event is InputEventKey and event.pressed:
-		if event.physical_keycode in [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H, KEY_U, KEY_ENTER, KEY_KP_ENTER]:
-			current_device_type = "keyboard_arrows"
-		else:
-			current_device_type = "keyboard_wasd"
-
-	# Konfirmasi (Enter / Space / F / H / Gamepad A / Start)
-	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and (
-		event.physical_keycode == KEY_ENTER or 
-		event.physical_keycode == KEY_KP_ENTER or 
-		event.physical_keycode == KEY_SPACE or 
-		event.physical_keycode == KEY_F or
-		event.physical_keycode == KEY_H)):
+	# Konfirmasi sesuai perangkat yang dikunci
+	if current_device_type == "keyboard_wasd" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
 		_on_start_pressed()
 		get_viewport().set_input_as_handled()
 		return
-
-	# Gamepad buttons
-	if event is InputEventJoypadButton and event.pressed:
-		current_device_type = "joypad"
-		current_device_id = event.device
-		if event.button_index == JOY_BUTTON_A or event.button_index == JOY_BUTTON_START or event.button_index == JOY_BUTTON_X:
-			_on_start_pressed()
-			get_viewport().set_input_as_handled()
-		elif event.button_index == JOY_BUTTON_B:
-			_on_back_pressed()
-			get_viewport().set_input_as_handled()
+	elif current_device_type == "keyboard_arrows" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H:
+		_on_start_pressed()
+		get_viewport().set_input_as_handled()
+		return
+	elif current_device_type == "joypad" and event is InputEventJoypadButton and event.pressed and event.device == current_device_id and event.button_index == JOY_BUTTON_A:
+		_on_start_pressed()
+		get_viewport().set_input_as_handled()
+		return
 
 func _on_back_pressed() -> void:
 	if transition_started:
@@ -405,6 +468,212 @@ func _show_warning(msg: String) -> void:
 	warning_tween.tween_property(status_hint, "scale", Vector2.ONE, 0.1)
 	warning_tween.tween_interval(1.5)
 	warning_tween.tween_callback(func():
-		status_hint.text = "[WASD / ARROWS] Select Hero  •  [F / ENTER / SPACE] Start Campaign  •  [ESC] Back"
-		status_hint.modulate = Color(0.7, 0.75, 0.85)
+		_update_device_status_prompts()
 	)
+
+
+# ==============================================================================
+# STORY MODE CONTROL BINDING GATE ("PRESS YOUR CONTROL TO START")
+# ==============================================================================
+
+func _is_indonesian() -> bool:
+	var lm := get_node_or_null("/root/LocalizationManager")
+	if lm and lm.has_method("get_locale"):
+		return String(lm.call("get_locale")) == "id"
+	return false
+
+func _get_confirm_key_badge() -> String:
+	match current_device_type:
+		"keyboard_arrows":
+			return "H"
+		"joypad":
+			return "X"
+		_:
+			return "F"
+
+func _update_device_status_prompts() -> void:
+	if not status_hint:
+		return
+	var is_id := _is_indonesian()
+	match current_device_type:
+		"keyboard_arrows":
+			status_hint.text = "[IJKL] Pilih Hero  •  [H] Mulai Story  •  [ESC] Kembali" if is_id else "[IJKL] Select Hero  •  [H] Start Story  •  [ESC] Back"
+		"joypad":
+			status_hint.text = "[STICK / D-PAD] Pilih Hero  •  [X] Mulai Story  •  [O] Kembali" if is_id else "[STICK / D-PAD] Select Hero  •  [X] Start Story  •  [O] Back"
+		_:
+			status_hint.text = "[WASD] Pilih Hero  •  [F] Mulai Story  •  [ESC] Kembali" if is_id else "[WASD] Select Hero  •  [F] Start Story  •  [ESC] Back"
+	status_hint.modulate = Color(0.75, 0.82, 0.92)
+
+func _build_control_gate_overlay() -> void:
+	_gate_backdrop = ColorRect.new()
+	_gate_backdrop.name = "ControlBindGate"
+	_gate_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gate_backdrop.color = Color(0.02, 0.03, 0.07, 0.88)
+	_gate_backdrop.z_index = 60
+	add_child(_gate_backdrop)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gate_backdrop.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640.0, 320.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.07, 0.12, 0.97)
+	sb.border_width_left = 3
+	sb.border_width_top = 3
+	sb.border_width_right = 3
+	sb.border_width_bottom = 3
+	sb.border_color = Color(0.95, 0.78, 0.28, 0.95)
+	sb.corner_radius_top_left = 12
+	sb.corner_radius_top_right = 12
+	sb.corner_radius_bottom_left = 12
+	sb.corner_radius_bottom_right = 12
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.7)
+	sb.shadow_size = 14
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 32)
+	margin.add_theme_constant_override("margin_right", 32)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 18)
+	margin.add_child(vbox)
+
+	_gate_title_lbl = Label.new()
+	_gate_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if ResourceLoader.exists("res://assets/fonts/MetalMania-Regular.ttf"):
+		_gate_title_lbl.add_theme_font_override("font", load("res://assets/fonts/MetalMania-Regular.ttf") as FontFile)
+	_gate_title_lbl.add_theme_font_size_override("font_size", 34)
+	_gate_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.30))
+	vbox.add_child(_gate_title_lbl)
+
+	_gate_sub_lbl = Label.new()
+	_gate_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gate_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_gate_sub_lbl.add_theme_font_size_override("font_size", 16)
+	_gate_sub_lbl.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98))
+	vbox.add_child(_gate_sub_lbl)
+
+	var cards_row := HBoxContainer.new()
+	cards_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cards_row.add_theme_constant_override("separation", 14)
+	vbox.add_child(cards_row)
+
+	cards_row.add_child(_create_preset_badge("KEYBOARD 1", "WASD + [F]", Color(0.20, 0.85, 1.0)))
+	cards_row.add_child(_create_preset_badge("KEYBOARD 2", "IJKL + [H]", Color(1.0, 0.65, 0.25)))
+	cards_row.add_child(_create_preset_badge("CONTROLLER", "STICK + [X]", Color(0.40, 0.92, 0.55)))
+
+	_gate_hint_lbl = Label.new()
+	_gate_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gate_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_gate_hint_lbl.add_theme_font_size_override("font_size", 14)
+	_gate_hint_lbl.add_theme_color_override("font_color", Color(0.72, 0.78, 0.88))
+	vbox.add_child(_gate_hint_lbl)
+
+func _create_preset_badge(hdr_text: String, keys_text: String, accent: Color) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.custom_minimum_size = Vector2(178.0, 82.0)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.10, 0.16, 0.95)
+	st.border_width_left = 2
+	st.border_width_top = 2
+	st.border_width_right = 2
+	st.border_width_bottom = 2
+	st.border_color = accent
+	st.corner_radius_top_left = 8
+	st.corner_radius_top_right = 8
+	st.corner_radius_bottom_left = 8
+	st.corner_radius_bottom_right = 8
+	box.add_theme_stylebox_override("panel", st)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 10)
+	m.add_theme_constant_override("margin_right", 10)
+	m.add_theme_constant_override("margin_top", 10)
+	m.add_theme_constant_override("margin_bottom", 10)
+	box.add_child(m)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 4)
+	m.add_child(vb)
+
+	var l1 := Label.new()
+	l1.text = hdr_text
+	l1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l1.add_theme_font_size_override("font_size", 12)
+	l1.add_theme_color_override("font_color", accent)
+	vb.add_child(l1)
+
+	var l2 := Label.new()
+	l2.text = keys_text
+	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l2.add_theme_font_size_override("font_size", 18)
+	l2.add_theme_color_override("font_color", Color.WHITE)
+	vb.add_child(l2)
+	return box
+
+func _refresh_control_gate_texts() -> void:
+	if not _gate_backdrop:
+		return
+	var is_id := _is_indonesian()
+	if _gate_title_lbl:
+		_gate_title_lbl.text = "PILIH KENDALI STORY MODE" if is_id else "CHOOSE STORY MODE CONTROLS"
+	if _gate_sub_lbl:
+		_gate_sub_lbl.text = (
+			"Tekan tombol dari skema kendali yang ingin kamu gunakan dari awal cerita hingga tamat:"
+			if is_id
+			else "Press a button on the control preset you want to use from start to finish:"
+		)
+	if _gate_hint_lbl:
+		_gate_hint_lbl.text = (
+			"Tekan [F], [H], atau tombol [X] pada Controller untuk memulai  •  [ESC] Kembali"
+			if is_id
+			else "Press [F], [H], or Controller [X] to begin  •  [ESC] Back"
+		)
+		_gate_hint_lbl.add_theme_color_override("font_color", Color(0.72, 0.78, 0.88))
+
+func _open_control_gate() -> void:
+	_awaiting_control_bind = true
+	get_viewport().gui_release_focus()
+	_refresh_control_gate_texts()
+	if _gate_backdrop:
+		_gate_backdrop.visible = true
+
+func _lock_campaign_control(dev_type: String, dev_id: int) -> void:
+	current_device_type = dev_type
+	current_device_id = dev_id
+	GameManager.campaign_player_device_type = dev_type
+	GameManager.campaign_player_device_id = dev_id
+	_awaiting_control_bind = false
+	if _gate_backdrop:
+		_gate_backdrop.visible = false
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("confirm")
+		am.suppress_select_for(80)
+	_update_device_status_prompts()
+	_select_character(selected_index)
+	if button_nodes.size() > selected_index:
+		button_nodes[selected_index].grab_focus()
+
+func _flash_gate_preset_reminder() -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("back")
+	if not _gate_hint_lbl:
+		return
+	var is_id := _is_indonesian()
+	_gate_hint_lbl.text = (
+		"Gunakan salah satu dari 3 kendali di atas: tekan [WASD / F], [IJKL / H], atau [Controller Stick / X]!"
+		if is_id
+		else "Please pick one of the 3 presets above: press [WASD / F], [IJKL / H], or [Controller Stick / X]!"
+	)
+	_gate_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.28))

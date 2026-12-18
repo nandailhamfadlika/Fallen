@@ -31,5 +31,6 @@ func _ready() -> void:
 	)
 
 func _process(delta: float) -> void:
+	super._process(delta)
 	if _fx:
 		_fx.update(delta)

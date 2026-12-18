@@ -32,6 +32,11 @@ var up_just_pressed: bool = false
 var left_just_pressed: bool = false
 var right_just_pressed: bool = false
 var start_just_pressed: bool = false
+var confirm_just_pressed: bool = false
+var cancel_just_pressed: bool = false
+
+var _prev_confirm: bool = false
+var _prev_cancel: bool = false
 
 var jump_held: bool = false
 var attack_held: bool = false
@@ -47,6 +52,8 @@ func update() -> void:
 	var cur_left = false
 	var cur_right = false
 	var cur_start = false
+	var cur_confirm = false
+	var cur_cancel = false
 	var cur_axis = 0.0
 
 	match device_type:
@@ -66,6 +73,8 @@ func update() -> void:
 			# Aksi (F = Serang / Konfirmasi, Shift = Dodge / Batal)
 			cur_attack = Input.is_physical_key_pressed(KEY_F)
 			cur_dodge = Input.is_physical_key_pressed(KEY_SHIFT)
+			cur_confirm = cur_attack
+			cur_cancel = cur_dodge
 			cur_start = Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_F)
 
 		DeviceType.KEYBOARD_ARROWS:
@@ -84,6 +93,8 @@ func update() -> void:
 			# Aksi (H = Serang / Konfirmasi, U = Block / Dash / Batal)
 			cur_attack = Input.is_physical_key_pressed(KEY_H)
 			cur_dodge = Input.is_physical_key_pressed(KEY_U)
+			cur_confirm = cur_attack
+			cur_cancel = cur_dodge
 			cur_start = Input.is_physical_key_pressed(KEY_H) or Input.is_physical_key_pressed(KEY_ENTER)
 
 		DeviceType.JOYPAD:
@@ -124,8 +135,10 @@ func update() -> void:
 					Input.get_joy_axis(joypad_id, JOY_AXIS_TRIGGER_RIGHT) > 0.4
 				)
 
-				# Tombol Start / Menu
+				# Tombol Start / Menu & Menu Confirm (PS Cross / Xbox A) / Cancel (PS Circle / Xbox B)
 				cur_start = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_START)
+				cur_confirm = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_A)
+				cur_cancel = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_B)
 
 	# Update "just pressed"
 	jump_just_pressed = cur_jump and not _prev_jump
@@ -136,6 +149,8 @@ func update() -> void:
 	left_just_pressed = cur_left and not _prev_left
 	right_just_pressed = cur_right and not _prev_right
 	start_just_pressed = cur_start and not _prev_start
+	confirm_just_pressed = cur_confirm and not _prev_confirm
+	cancel_just_pressed = cur_cancel and not _prev_cancel
 
 	move_axis = cur_axis
 	jump_held = cur_jump
@@ -152,3 +167,5 @@ func update() -> void:
 	_prev_left = cur_left
 	_prev_right = cur_right
 	_prev_start = cur_start
+	_prev_confirm = cur_confirm
+	_prev_cancel = cur_cancel
