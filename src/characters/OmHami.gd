@@ -12,6 +12,9 @@ var has_buffered_attack: bool = false
 @onready var attack_hitbox: Hitbox = $AttackHitbox
 @onready var smoke_particles: GPUParticles2D = get_node_or_null("SmokeParticles")
 
+func get_sfx_char_id() -> String:
+	return "hami"
+
 func _ready() -> void:
 	fighter_name = "Om Hami"
 	max_hp = 275.0
@@ -200,6 +203,7 @@ func _advance_combo() -> void:
 func _play_combo_step(step: int) -> void:
 	if not attack_hitbox:
 		return
+	_play_attack_sfx(step)
 
 	var forward_x = float(facing_direction)
 
@@ -258,6 +262,7 @@ func finish_combo_animation() -> void:
 func _play_air_combo_step(step: int) -> void:
 	if not attack_hitbox:
 		return
+	_play_attack_sfx(step)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 100.0
 	var forward_x = float(facing_direction)

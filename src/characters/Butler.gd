@@ -23,6 +23,9 @@ func _ready() -> void:
 	if cloth_particles:
 		cloth_particles.emitting = true
 
+func get_sfx_char_id() -> String:
+	return "butler"
+
 func _handle_state_physics(delta: float) -> void:
 	if current_state == State.DEAD:
 		return
@@ -180,6 +183,7 @@ func _advance_combo() -> void:
 		_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	velocity.x = facing_direction * (130.0 if step < 3 else 190.0)
 
 	match step:
@@ -238,6 +242,7 @@ func finish_combo_animation() -> void:
 	change_state(State.IDLE if is_on_floor() else State.FALL)
 
 func _play_air_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 120.0
 	match step:

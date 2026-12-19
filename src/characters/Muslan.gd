@@ -9,6 +9,9 @@ var is_air_combo: bool = false
 var has_buffered_attack: bool = false
 var can_chain_combo: bool = false
 
+func get_sfx_char_id() -> String:
+	return "muslan"
+
 func _ready() -> void:
 	fighter_name = "Muslan"
 	max_hp = 250.0
@@ -171,6 +174,7 @@ func _advance_combo() -> void:
 		_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	# Momentum forward step with each guitar case swing
 	velocity.x = facing_direction * (130.0 if step < 3 else 200.0)
 
@@ -219,6 +223,7 @@ func finish_combo_animation() -> void:
 	change_state(State.IDLE if is_on_floor() else State.FALL)
 
 func _play_air_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 115.0
 	match step:

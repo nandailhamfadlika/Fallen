@@ -44,6 +44,11 @@ func _on_enter_state(new_state: State) -> void:
 func _on_hp_changed(_cur: float, _max: float) -> void:
 	_update_labels()
 
+func _play_hurt_sfx(_data: CombatData) -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("dummy_hit", 0.08)
+
 func _update_labels() -> void:
 	if hp_label:
 		var pct = int(ceil((current_hp / max_hp) * 100.0))

@@ -30,6 +30,9 @@ func _ready() -> void:
 		attack_hitbox.attacker_node = self
 		attack_hitbox.monitoring = false
 
+func get_sfx_char_id() -> String:
+	return "aron"
+
 func _physics_process(delta: float) -> void:
 	# Always tick dash cooldown
 	if dash_cooldown_timer > 0.0:
@@ -226,6 +229,7 @@ func _advance_combo() -> void:
 		_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	match step:
 		1:
 			# Hit 1: Left Jab
@@ -254,6 +258,7 @@ func _play_combo_step(step: int) -> void:
 			anim_player.play("combo_uppercut")
 
 func _play_air_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	# Air combos halt vertical drop slightly for crisp fighting feel
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 110.0
@@ -339,6 +344,9 @@ func start_dash(direction: float) -> void:
 func start_block() -> void:
 	if current_state != State.BLOCK:
 		is_block_hit = false
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("block", 0.05)
 		change_state(State.BLOCK)
 
 # Overridden Damage Handling for Block State
@@ -358,6 +366,9 @@ func take_damage(data: CombatData) -> void:
 		block_impact_timer = 0.24
 		is_block_hit = true
 		attack_blocked.emit(data)
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("block_hit", 0.06)
 		if anim_player:
 			anim_player.play("block_impact")
 

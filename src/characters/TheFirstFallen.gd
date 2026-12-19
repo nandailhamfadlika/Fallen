@@ -358,6 +358,13 @@ func _play_combo_step(step: int) -> void:
 		step_speed = 0.0
 	velocity.x = facing_direction * step_speed
 
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		if current_phase == BossPhase.PHASE_1_ARMORED:
+			am.play_sfx("fallen_greatsword", 0.06)
+		else:
+			am.play_sfx("fallen_void_claw", 0.06)
+
 	match step:
 		1:
 			# Hit 1
@@ -515,6 +522,9 @@ func _execute_phase_2_shockwave() -> void:
 	var cam = get_viewport().get_camera_2d() if get_viewport() else null
 	if cam and cam.has_method("request_event_shake"):
 		cam.request_event_shake(26.0, 0.12)
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("fallen_phase2_roar")
 
 	# Show Phase 2 Banner on HUD if available
 	var tree = get_tree()
@@ -553,6 +563,7 @@ func take_damage(data: CombatData) -> void:
 	current_hp = maxf(0.0, current_hp - data.damage)
 	hp_changed.emit(current_hp, max_hp)
 	_trigger_hit_flash()
+	_play_hurt_sfx(data)
 
 	# Moderate Poise: Receives scaled knockback & hitstun so boss feels responsive
 	var hp_loss_ratio: float = 1.0 - (current_hp / max_hp)

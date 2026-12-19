@@ -367,7 +367,7 @@ func _process(_delta: float) -> void:
 				if char_data.get("locked", false):
 					var am := get_node_or_null("/root/AudioManager")
 					if am:
-						am.play_sfx("back")
+						am.play_sfx("error")
 					_show_warning(tr("CS_WARN_LOCKED") % slot.player_num)
 				else:
 					var am := get_node_or_null("/root/AudioManager")

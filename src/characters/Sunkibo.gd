@@ -11,6 +11,9 @@ var is_air_combo: bool = false
 var has_buffered_attack: bool = false
 var can_chain_combo: bool = false
 
+func get_sfx_char_id() -> String:
+	return "sunkibo"
+
 func _ready() -> void:
 	fighter_name = "Sunkibo"
 	max_hp = 240.0
@@ -181,6 +184,7 @@ func _advance_combo() -> void:
 		_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	# Forward momentum step on staff strikes
 	velocity.x = facing_direction * (160.0 if step < 3 else 230.0)
 
@@ -239,6 +243,7 @@ func finish_combo_animation() -> void:
 	change_state(State.IDLE if is_on_floor() else State.FALL)
 
 func _play_air_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 135.0
 	if celestial_aura:

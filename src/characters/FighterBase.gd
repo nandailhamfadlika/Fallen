@@ -321,6 +321,9 @@ func take_damage(data: CombatData) -> void:
 		_block_impact_timer = 0.24
 		_is_block_hit = true
 		attack_blocked.emit(data)
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("block_hit", 0.06)
 		if anim_player:
 			anim_player.play("block_impact")
 
@@ -348,12 +351,34 @@ func take_damage(data: CombatData) -> void:
 
 	# Hit flash effect
 	_trigger_hit_flash()
+	_play_hurt_sfx(data)
 
 	if current_hp <= 0.0:
 		change_state(State.DEAD)
 		died.emit("KO")
 	else:
 		change_state(State.HURT)
+
+func get_sfx_char_id() -> String:
+	return ""
+
+func _play_attack_sfx(step: int) -> void:
+	var sfx_id := get_sfx_char_id()
+	if sfx_id.is_empty():
+		return
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_char_attack(sfx_id, step)
+
+func _play_hurt_sfx(data: CombatData) -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if not am:
+		return
+	var is_heavy: bool = data.damage >= 14.0 or data.base_knockback >= 400.0
+	am.play_sfx("hit_heavy" if is_heavy else "hit_light", 0.06)
+	var sfx_id := get_sfx_char_id()
+	if not sfx_id.is_empty():
+		am.play_char_hurt(sfx_id)
 
 func _trigger_hit_flash() -> void:
 	if sprite:
@@ -382,6 +407,9 @@ func start_block_stance() -> void:
 	if current_state != State.BLOCK:
 		_is_block_hit = false
 		_block_impact_timer = 0.0
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("block", 0.05)
 		change_state(State.BLOCK)
 
 func process_dash_state(delta: float, move_input: float) -> bool:

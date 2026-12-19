@@ -66,6 +66,7 @@ var _campaign_victory_timer: float = 0.0
 var _campaign_victory_elapsed: float = 0.0
 var _campaign_victory_title: String = ""
 var _campaign_last_banner_sec: int = -1
+var _last_countdown_tick_sec: int = -1
 var _boss_cutscene_paused: bool = false
 
 func _ready() -> void:
@@ -245,6 +246,9 @@ func _start_match_intro_sequence(mode_text: String) -> void:
 
 	# Show MATCH START banner
 	hud.show_banner(tr("ANN_MATCH_START"), mode_text)
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("match_start")
 
 	# 2-second delay before characters can move and battle commences
 	await get_tree().create_timer(2.0, false).timeout
@@ -260,6 +264,8 @@ func _start_match_intro_sequence(mode_text: String) -> void:
 
 	# Flash FIGHT! banner briefly
 	hud.show_banner(tr("ANN_FIGHT"), "")
+	if am:
+		am.play_sfx("fight")
 	await get_tree().create_timer(0.6, false).timeout
 	if not match_over and is_inside_tree():
 		hud.hide_banner()
@@ -285,6 +291,11 @@ func _process(delta: float) -> void:
 	match_timer -= delta
 	var display_sec: int = max(0, int(ceil(match_timer)))
 	hud.update_timer(display_sec)
+	if display_sec > 0 and display_sec <= 10 and display_sec != _last_countdown_tick_sec:
+		_last_countdown_tick_sec = display_sec
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("timer_tick")
 
 	if match_timer <= 0.0:
 		_on_time_over()
@@ -480,6 +491,10 @@ func _on_fighter_died(victim: FighterBase, _cause: String) -> void:
 		if not match_over and is_instance_valid(victim):
 			_respawn_tutorial_fighter(victim)
 		return
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("ko_blast", 0.05)
 
 	var p_id = victim.player_id
 	var current_st = fighter_stocks.get(p_id, 1)
@@ -708,8 +723,11 @@ func _end_match(title: String, subtitle: String) -> void:
 		is_victory = not title.contains("DRAW")
 	
 	var am := get_node_or_null("/root/AudioManager")
-	if am and is_victory:
-		am.play_sfx("victory")
+	if am:
+		if is_victory:
+			am.play_sfx("victory")
+		elif not title.contains("DRAW"):
+			am.play_sfx("defeat")
 
 	# Disable fighter movement after win so characters can't move unless pressing R or pausing
 	for f in fighters:
@@ -781,6 +799,7 @@ func reset_boss_for_phase_2(boss: FighterBase) -> void:
 		hud.update_fighter_stocks(boss.player_id, max_stocks, max_stocks)
 		hud.update_fighter_hp(boss.player_id, boss.current_hp, boss.max_hp)
 	match_timer = float(GameManager.CAMPAIGN_TIME_LIMIT)
+	_last_countdown_tick_sec = -1
 	hud.update_timer(int(match_timer))
 	for f in fighters:
 		if is_instance_valid(f) and f.current_state != FighterBase.State.DEAD:

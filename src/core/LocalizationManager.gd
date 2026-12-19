@@ -8,6 +8,10 @@ signal locale_changed(new_locale: String)
 
 const SETTINGS_PATH: String = "user://game_settings.cfg"
 const CSV_TRANSLATIONS_PATH: String = "res://assets/localization/translations.csv"
+const COMPILED_TRANSLATIONS_PATHS: Array[String] = [
+	"res://assets/localization/translations.en.translation",
+	"res://assets/localization/translations.id.translation"
+]
 const DEFAULT_LOCALE: String = "en"
 
 const SUPPORTED_LOCALES: Array[Dictionary] = [
@@ -121,6 +125,22 @@ func get_stage_desc(stage_id: String) -> String:
 # ==============================================================================
 
 func _load_translations() -> void:
+	# Prefer compiled .translation resources (bundled in exported PCK/EXE builds where raw CSV is omitted).
+	var loaded_count := 0
+	for res_path in COMPILED_TRANSLATIONS_PATHS:
+		if ResourceLoader.exists(res_path):
+			var loaded := load(res_path)
+			if loaded is Translation:
+				var tr_res := loaded as Translation
+				TranslationServer.add_translation(tr_res)
+				if tr_res.locale == "en":
+					_en_translation = tr_res
+				elif tr_res.locale == "id":
+					_id_translation = tr_res
+				loaded_count += 1
+	if loaded_count == COMPILED_TRANSLATIONS_PATHS.size():
+		return
+
 	if not FileAccess.file_exists(CSV_TRANSLATIONS_PATH):
 		push_warning("LocalizationManager: CSV translations file not found at '%s'" % CSV_TRANSLATIONS_PATH)
 		return

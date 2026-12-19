@@ -230,6 +230,9 @@ func _on_button_clicked(idx: int) -> void:
 	_select_character(idx)
 	var data = CHARACTERS[idx]
 	if data.get("locked", false):
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("error")
 		_show_warning("Karakter %s masih terkunci!" % data["name"])
 	else:
 		_confirm_and_start()
@@ -423,6 +426,9 @@ func _on_back_pressed() -> void:
 func _on_start_pressed() -> void:
 	var data = CHARACTERS[selected_index]
 	if data.get("locked", false):
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("error")
 		_show_warning("Karakter %s masih terkunci!" % data["name"])
 		return
 

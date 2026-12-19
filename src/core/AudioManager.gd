@@ -56,7 +56,69 @@ const SFX_PATHS: Dictionary = {
 	"land": "res://assets/musics/sfx/sfx_land.wav",
 	"respawn": "res://assets/musics/sfx/sfx_respawn.wav",
 	"victory": "res://assets/musics/sfx/sfx_victory.wav",
-	"wall_slide": "res://assets/musics/sfx/sfx_wall_slide.wav"
+	"wall_slide": "res://assets/musics/sfx/sfx_wall_slide.wav",
+	"error": "res://assets/musics/sfx/sfx_error.wav",
+	"match_start": "res://assets/musics/sfx/sfx_match_start.wav",
+	"fight": "res://assets/musics/sfx/sfx_fight.wav",
+	"ko_blast": "res://assets/musics/sfx/sfx_ko_blast.wav",
+	"timer_tick": "res://assets/musics/sfx/sfx_timer_tick.wav",
+	"defeat": "res://assets/musics/sfx/sfx_defeat.wav",
+	"block": "res://assets/musics/sfx/sfx_block.wav",
+	"block_hit": "res://assets/musics/sfx/sfx_block_hit.wav",
+	"hit_light": "res://assets/musics/sfx/sfx_hit_light.wav",
+	"hit_heavy": "res://assets/musics/sfx/sfx_hit_heavy.wav",
+	"fallen_greatsword": "res://assets/musics/sfx/chars/fallen_greatsword.wav",
+	"fallen_phase2_roar": "res://assets/musics/sfx/chars/fallen_phase2_roar.wav",
+	"fallen_void_claw": "res://assets/musics/sfx/chars/fallen_void_claw.wav",
+	"dummy_hit": "res://assets/musics/sfx/chars/dummy_hit.wav",
+	"aron_hurt_1": "res://assets/musics/sfx/chars/aron_hurt_1.wav",
+	"aron_hurt_2": "res://assets/musics/sfx/chars/aron_hurt_2.wav",
+	"aron_hurt_3": "res://assets/musics/sfx/chars/aron_hurt_3.wav",
+	"aron_atk_1": "res://assets/musics/sfx/chars/aron_atk_1.wav",
+	"aron_atk_2": "res://assets/musics/sfx/chars/aron_atk_2.wav",
+	"aron_atk_3": "res://assets/musics/sfx/chars/aron_atk_3.wav",
+	"butler_hurt_1": "res://assets/musics/sfx/chars/butler_hurt_1.wav",
+	"butler_hurt_2": "res://assets/musics/sfx/chars/butler_hurt_2.wav",
+	"butler_hurt_3": "res://assets/musics/sfx/chars/butler_hurt_3.wav",
+	"butler_atk_1": "res://assets/musics/sfx/chars/butler_atk_1.wav",
+	"butler_atk_2": "res://assets/musics/sfx/chars/butler_atk_2.wav",
+	"butler_atk_3": "res://assets/musics/sfx/chars/butler_atk_3.wav",
+	"hami_hurt_1": "res://assets/musics/sfx/chars/hami_hurt_1.wav",
+	"hami_hurt_2": "res://assets/musics/sfx/chars/hami_hurt_2.wav",
+	"hami_hurt_3": "res://assets/musics/sfx/chars/hami_hurt_3.wav",
+	"hami_atk_1": "res://assets/musics/sfx/chars/hami_atk_1.wav",
+	"hami_atk_2": "res://assets/musics/sfx/chars/hami_atk_2.wav",
+	"hami_atk_3": "res://assets/musics/sfx/chars/hami_atk_3.wav",
+	"kemet_hurt_1": "res://assets/musics/sfx/chars/kemet_hurt_1.wav",
+	"kemet_hurt_2": "res://assets/musics/sfx/chars/kemet_hurt_2.wav",
+	"kemet_hurt_3": "res://assets/musics/sfx/chars/kemet_hurt_3.wav",
+	"kemet_atk_1": "res://assets/musics/sfx/chars/kemet_atk_1.wav",
+	"kemet_atk_2": "res://assets/musics/sfx/chars/kemet_atk_2.wav",
+	"kemet_atk_3": "res://assets/musics/sfx/chars/kemet_atk_3.wav",
+	"mike_hurt_1": "res://assets/musics/sfx/chars/mike_hurt_1.wav",
+	"mike_hurt_2": "res://assets/musics/sfx/chars/mike_hurt_2.wav",
+	"mike_hurt_3": "res://assets/musics/sfx/chars/mike_hurt_3.wav",
+	"mike_atk_1": "res://assets/musics/sfx/chars/mike_atk_1.wav",
+	"mike_atk_2": "res://assets/musics/sfx/chars/mike_atk_2.wav",
+	"mike_atk_3": "res://assets/musics/sfx/chars/mike_atk_3.wav",
+	"muslan_hurt_1": "res://assets/musics/sfx/chars/muslan_hurt_1.wav",
+	"muslan_hurt_2": "res://assets/musics/sfx/chars/muslan_hurt_2.wav",
+	"muslan_hurt_3": "res://assets/musics/sfx/chars/muslan_hurt_3.wav",
+	"muslan_atk_1": "res://assets/musics/sfx/chars/muslan_atk_1.wav",
+	"muslan_atk_2": "res://assets/musics/sfx/chars/muslan_atk_2.wav",
+	"muslan_atk_3": "res://assets/musics/sfx/chars/muslan_atk_3.wav",
+	"rin_hurt_1": "res://assets/musics/sfx/chars/rin_hurt_1.wav",
+	"rin_hurt_2": "res://assets/musics/sfx/chars/rin_hurt_2.wav",
+	"rin_hurt_3": "res://assets/musics/sfx/chars/rin_hurt_3.wav",
+	"rin_atk_1": "res://assets/musics/sfx/chars/rin_atk_1.wav",
+	"rin_atk_2": "res://assets/musics/sfx/chars/rin_atk_2.wav",
+	"rin_atk_3": "res://assets/musics/sfx/chars/rin_atk_3.wav",
+	"sunkibo_hurt_1": "res://assets/musics/sfx/chars/sunkibo_hurt_1.wav",
+	"sunkibo_hurt_2": "res://assets/musics/sfx/chars/sunkibo_hurt_2.wav",
+	"sunkibo_hurt_3": "res://assets/musics/sfx/chars/sunkibo_hurt_3.wav",
+	"sunkibo_atk_1": "res://assets/musics/sfx/chars/sunkibo_atk_1.wav",
+	"sunkibo_atk_2": "res://assets/musics/sfx/chars/sunkibo_atk_2.wav",
+	"sunkibo_atk_3": "res://assets/musics/sfx/chars/sunkibo_atk_3.wav"
 }
 
 var _bgm_player: AudioStreamPlayer
@@ -71,6 +133,7 @@ var _bgm_tween: Tween
 var _is_ducked: bool = false
 var _last_select_msec: int = 0
 var _select_suppress_until_msec: int = 0
+var _last_char_hurt_variant: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -261,6 +324,24 @@ func play_sfx(sfx_key: String, pitch_variance: float = 0.0, volume_db: float = 0
 	player.pitch_scale = randf_range(1.0 - pitch_variance, 1.0 + pitch_variance) if pitch_variance > 0.0 else 1.0
 	player.play()
 	sfx_played.emit(sfx_key)
+
+## Plays a random hurt variation (1..3) for a playable character, avoiding back-to-back repeats.
+func play_char_hurt(char_id: String, volume_offset_db: float = 0.0, pitch_variance: float = 0.06) -> void:
+	if char_id.is_empty():
+		return
+	var last_idx: int = int(_last_char_hurt_variant.get(char_id, 0))
+	var chosen: int = randi_range(1, 3)
+	if last_idx > 0 and chosen == last_idx:
+		chosen = (chosen % 3) + 1
+	_last_char_hurt_variant[char_id] = chosen
+	play_sfx("%s_hurt_%d" % [char_id, chosen], pitch_variance, volume_offset_db)
+
+## Plays the attack variation SFX (clamped to step 1..3) for a playable character.
+func play_char_attack(char_id: String, step: int, volume_offset_db: float = 0.0, pitch_variance: float = 0.05) -> void:
+	if char_id.is_empty():
+		return
+	var clamped_step: int = clampi(step, 1, 3)
+	play_sfx("%s_atk_%d" % [char_id, clamped_step], pitch_variance, volume_offset_db)
 
 func _acquire_sfx_player() -> AudioStreamPlayer:
 	for p in _sfx_players:

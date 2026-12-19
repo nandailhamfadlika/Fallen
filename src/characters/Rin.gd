@@ -11,6 +11,9 @@ var is_air_combo: bool = false
 var has_buffered_attack: bool = false
 var can_chain_combo: bool = false
 
+func get_sfx_char_id() -> String:
+	return "rin"
+
 func _ready() -> void:
 	fighter_name = "Rin"
 	max_hp = 235.0
@@ -181,6 +184,7 @@ func _advance_combo() -> void:
 		_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	# Forward hovering momentum glide on ribbon attacks
 	velocity.x = facing_direction * (140.0 if step < 3 else 210.0)
 
@@ -239,6 +243,7 @@ func finish_combo_animation() -> void:
 	change_state(State.IDLE if is_on_floor() else State.FALL)
 
 func _play_air_combo_step(step: int) -> void:
+	_play_attack_sfx(step)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 120.0
 	if astral_aura:

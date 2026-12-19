@@ -29,6 +29,9 @@ func _ready() -> void:
 	if anim_player:
 		anim_player.animation_finished.connect(_on_animation_finished)
 
+func get_sfx_char_id() -> String:
+	return "kemet"
+
 func _on_animation_finished(anim_name: StringName) -> void:
 	if (anim_name.begins_with("combo_") or anim_name.begins_with("air_combo_")) and current_state == State.ATTACK:
 		finish_combo_animation()
@@ -189,6 +192,7 @@ func _advance_combo() -> void:
 func _play_combo_step(step: int) -> void:
 	if not attack_hitbox:
 		return
+	_play_attack_sfx(step)
 
 	var forward_x = float(facing_direction)
 
@@ -246,6 +250,7 @@ func finish_combo_animation() -> void:
 func _play_air_combo_step(step: int) -> void:
 	if not attack_hitbox:
 		return
+	_play_attack_sfx(step)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 125.0
 	var forward_x = float(facing_direction)
