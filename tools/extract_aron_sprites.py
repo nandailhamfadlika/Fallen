@@ -9,8 +9,9 @@ CANVAS_H = 480
 BASELINE_Y = 408
 X_CENTER = 280
 
-ZIP_PATH = r"A:\Game\Fallen\assets\characters\aron\Aron.zip"
-OUT_BASE = r"A:\Game\Fallen\assets\characters\aron"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ZIP_PATH = os.path.join(REPO_ROOT, "assets", "characters", "aron", "Aron.zip")
+OUT_BASE = os.path.join(REPO_ROOT, "assets", "characters", "aron")
 
 def clean_alpha_border(img: Image.Image, min_alpha=15) -> Image.Image:
     """Trims stray semi-transparent edge artifacts and returns tight cropped RGBA image."""
@@ -78,7 +79,7 @@ def main():
                 "run/run_01.png", "run/run_02.png", "run/run_03.png",
                 "run/run_04.png", "run/run_05.png", "run/run_06.png"
             ],
-            scale=0.395,
+            scale=0.515,
             y_bottoms=[BASELINE_Y, BASELINE_Y, BASELINE_Y - 6, BASELINE_Y, BASELINE_Y, BASELINE_Y - 6]
         )
 
@@ -93,7 +94,7 @@ def main():
                 "jump/jump_01_takeoff.png", "jump/jump_02_rise.png", "jump/jump_03_apex.png",
                 "jump/jump_04_fall_start.png", "jump/jump_05_fast_fall.png", "jump/jump_06_land_prep.png"
             ],
-            scale=0.470,
+            scale=0.530,
             y_bottoms=[BASELINE_Y, BASELINE_Y, BASELINE_Y - 20, BASELINE_Y - 8, BASELINE_Y, BASELINE_Y]
         )
 
@@ -102,7 +103,7 @@ def main():
             z, "Aron wall.png",
             [(114, 218, 612, 1126), (714, 312, 1196, 1166), (1289, 218, 1671, 1151), (1874, 298, 2241, 1011)],
             ["wall/wall_01_grab.png", "wall/wall_02_slide.png", "wall/wall_03_cling.png", "wall/wall_04_prep.png"],
-            scale=0.32,
+            scale=0.345,
             center_ys=[240, 248, 240, 235],
             x_centers=[265, 265, 265, 265]
         )
@@ -115,7 +116,7 @@ def main():
                 (432, 645, 800, 1145), (1665, 650, 1987, 1149)
             ],
             ["hurt/hurt_01.png", "hurt/hurt_02.png", "hurt/hurt_03.png", "hurt/hurt_04.png"],
-            scale=0.360,
+            scale=0.610,
             y_bottoms=[BASELINE_Y, BASELINE_Y, BASELINE_Y, BASELINE_Y]
         )
 
@@ -139,7 +140,7 @@ def main():
                 "dash/dash_01.png", "dash/dash_02.png", "dash/dash_03.png",
                 "dash/dash_04.png", "dash/dash_05.png", "dash/dash_06.png"
             ],
-            scale=0.385,
+            scale=0.510,
             y_bottoms=[BASELINE_Y, BASELINE_Y, BASELINE_Y, BASELINE_Y, BASELINE_Y, BASELINE_Y]
         )
 
