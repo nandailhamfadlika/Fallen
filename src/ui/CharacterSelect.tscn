@@ -120,9 +120,9 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -260.0
+offset_left = -240.0
 offset_top = -1.0
-offset_right = 220.0
+offset_right = 240.0
 offset_bottom = 159.0
 grow_horizontal = 2
 texture = ExtResource("8_6f1by")
@@ -134,10 +134,10 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -215.0
-offset_top = 22.0
-offset_right = 175.0
-offset_bottom = 68.0
+offset_left = -195.0
+offset_top = 56.0
+offset_right = 195.0
+offset_bottom = 102.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.96, 0.84, 0.43, 1)
 theme_override_colors/font_shadow_color = Color(0.58, 0, 0, 1)
@@ -167,7 +167,7 @@ offset_right = 346.0
 offset_bottom = 655.0
 player_num = 3
 player_color = Color(0.27, 0.88, 0.36, 1)
-default_join_text = "PRESS [START]"
+default_join_text = "PRESS START TO JOIN"
 
 [node name="PlayerCard2" parent="." instance=ExtResource("9_card")]
 layout_mode = 1
@@ -195,7 +195,7 @@ offset_bottom = 655.0
 grow_horizontal = 0
 player_num = 4
 player_color = Color(0.82, 0.38, 0.98, 1)
-default_join_text = "PRESS [START]"
+default_join_text = "PRESS START TO JOIN"
 
 [node name="GridCenter" type="Panel" parent="."]
 layout_mode = 1
@@ -361,3 +361,41 @@ theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 1)
 theme_override_font_sizes/font_size = 16
 text = "[ATTACK] Confirm | [DODGE] Cancel/Leave | [ESC] Main Menu"
 horizontal_alignment = 1
+
+[node name="P3JoinPrompt" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -1260.0
+offset_top = -238.0
+offset_right = -934.0
+offset_bottom = -150.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.45, 1, 0.55, 1)
+theme_override_font_sizes/font_size = 18
+text = "PLAYER 3\nPRESS START TO JOIN"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P4JoinPrompt" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -346.0
+offset_top = -238.0
+offset_right = -20.0
+offset_bottom = -150.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.88, 0.58, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "PLAYER 4\nPRESS START TO JOIN"
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -66,6 +66,10 @@ const COLOR_SUNKIBO := Color(1.0, 0.78, 0.17)  # Sunburst Gold
 
 func _ready() -> void:
 	_ensure_nodes()
+	# Keep the long-form story dialogue on Godot's original default font while
+	# the project-wide fallback is Metal Mania for all other interface text.
+	if dialogue_label:
+		dialogue_label.add_theme_font_override("normal_font", ThemeDB.get_default_theme().default_font)
 	_apply_localization()
 	var loc_mgr = get_node_or_null("/root/LocalizationManager")
 	if loc_mgr and not loc_mgr.locale_changed.is_connected(_on_locale_changed):

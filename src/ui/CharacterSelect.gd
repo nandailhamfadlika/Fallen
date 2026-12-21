@@ -108,6 +108,7 @@ var transition_generation: int = 0
 @onready var header_title: Label = $HeaderTitle
 @onready var grid_container: GridContainer = $GridCenter/GridContainer
 @onready var match_status_lbl: Label = $MatchStatusLabel
+@onready var join_prompts: Array[Label] = [$P3JoinPrompt, $P4JoinPrompt]
 
 @onready var player_cards: Array[Control] = [
 	$PlayerCard1,
@@ -125,8 +126,12 @@ var transition_generation: int = 0
 
 var slot_nodes: Array[Control] = []
 var warning_tween: Tween
+var player_layout_tween: Tween
+var _top_card_offsets: Array[Vector2] = []
 
 func _ready() -> void:
+	for card_index in range(2):
+		_top_card_offsets.append(Vector2(player_cards[card_index].offset_top, player_cards[card_index].offset_bottom))
 	GameManager.game_mode = "pvp"
 	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.connect(_on_joy_connection_changed)
@@ -164,9 +169,13 @@ func _ready() -> void:
 
 		player_cards[i].visible = i < 2
 		player_cards[i].set_unjoined()
+		if i >= 2:
+			join_prompts[i - 2].visible = true
+			join_prompts[i - 2].modulate.a = 1.0
 
 	_join_player(0, "keyboard_wasd", -1)
 	_join_player(1, "keyboard_arrows", -1)
+	_update_player_panel_layout()
 
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed"):
@@ -234,6 +243,7 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 	slot.card.set_joined(dev_name, CHARACTERS[slot.cursor_idx])
 	slot.card.visible = true
 	if slot_idx >= 2:
+		join_prompts[slot_idx - 2].visible = false
 		slot.card.play_join_transition()
 	slot.cursor.visible = true
 
@@ -243,6 +253,7 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 
 	call_deferred("_update_cursor_position", slot_idx)
 	_update_status_banner()
+	_update_player_panel_layout()
 
 func _leave_player(slot_idx: int) -> void:
 	if slot_idx < 2 or slot_idx >= slots.size():
@@ -265,7 +276,30 @@ func _leave_player(slot_idx: int) -> void:
 
 	slot.card.set_unjoined()
 	slot.card.play_leave_transition()
+	var prompt := join_prompts[slot_idx - 2]
+	prompt.visible = true
+	prompt.modulate.a = 0.0
+	var prompt_tween := create_tween()
+	prompt_tween.tween_property(prompt, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE)
 	_update_status_banner()
+	_update_player_panel_layout()
+
+func _update_player_panel_layout() -> void:
+	if slots.is_empty() or _top_card_offsets.size() != 2:
+		return
+	var joined_count: int = 0
+	for slot in slots:
+		if slot.is_joined:
+			joined_count += 1
+	var target_shift: float = -30.0 if joined_count >= 3 else 0.0
+	if player_layout_tween and player_layout_tween.is_valid():
+		player_layout_tween.kill()
+	player_layout_tween = create_tween().set_parallel(true)
+	player_layout_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for card_index in range(2):
+		var card := player_cards[card_index]
+		player_layout_tween.tween_property(card, "offset_top", _top_card_offsets[card_index].x + target_shift, 0.24)
+		player_layout_tween.tween_property(card, "offset_bottom", _top_card_offsets[card_index].y + target_shift, 0.24)
 
 func _is_device_already_joined(dev_type: String, dev_id: int) -> bool:
 	for slot in slots:

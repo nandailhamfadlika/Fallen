@@ -9,6 +9,8 @@ signal jumped(is_double_jump: bool)
 signal platform_dropped_through()
 signal attack_blocked(data: CombatData)
 
+const DoubleJumpEffectScript = preload("res://src/combat/DoubleJumpEffect.gd")
+
 enum State {
 	IDLE,
 	RUN,
@@ -158,6 +160,8 @@ func is_down_just_pressed() -> bool:
 	return false
 
 func _ready() -> void:
+	if not jumped.is_connected(_on_jump_visual_requested):
+		jumped.connect(_on_jump_visual_requested)
 	add_to_group("fighters")
 	current_hp = max_hp
 	collision_layer = 2 # Characters
@@ -165,6 +169,14 @@ func _ready() -> void:
 	if sprite:
 		base_modulate = sprite.modulate
 	set_facing(facing_direction)
+
+func _on_jump_visual_requested(is_double_jump: bool) -> void:
+	if not is_double_jump or not is_inside_tree():
+		return
+	var effect := Node2D.new()
+	effect.set_script(DoubleJumpEffectScript)
+	get_tree().current_scene.add_child(effect)
+	effect.call("setup", global_position + Vector2(0.0, -28.0), facing_direction)
 
 func _physics_process(delta: float) -> void:
 	if player_input:
