@@ -50,6 +50,7 @@ var p2: FighterBase
 var fighters: Array[FighterBase] = []
 var match_over: bool = false
 var match_started: bool = false
+var _match_intro_sequence_started: bool = false
 var match_timer: float = 99.0
 var timer_enabled: bool = false
 
@@ -236,6 +237,9 @@ func _get_marker_spawns() -> Array[Vector2]:
 	return result
 
 func _start_match_intro_sequence(mode_text: String) -> void:
+	if _match_intro_sequence_started:
+		return
+	_match_intro_sequence_started = true
 	match_started = false
 
 	# Ensure all fighters are frozen
@@ -244,18 +248,35 @@ func _start_match_intro_sequence(mode_text: String) -> void:
 			f.input_enabled = false
 			f.velocity.x = 0.0
 
-	# Show MATCH START banner
+	# MATCH START cue and banner.
 	hud.show_banner(tr("ANN_MATCH_START"), mode_text)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
-		am.play_sfx("match_start")
+		am.play_sfx("match_start", 0.0, -2.5)
 
-	# 2-second delay before characters can move and battle commences
-	await get_tree().create_timer(2.0, false).timeout
+	await get_tree().create_timer(1.15, false).timeout
 	if match_over or not is_inside_tree():
 		return
 
-	# Allow all fighters to move and start AI / player inputs
+	# READY cue and announcer are deliberately started together.
+	hud.show_banner("READY", "")
+	if am:
+		am.play_sfx("match_ready", 0.0, -8.0)
+		am.play_sfx("voice_ready", 0.0, 1.0)
+	await get_tree().create_timer(0.82, false).timeout
+	if match_over or not is_inside_tree():
+		return
+
+	# Keep each countdown number visible longer than the short tick sample.
+	for countdown_number in [3, 2, 1]:
+		hud.show_banner(str(countdown_number), "")
+		if am:
+			am.play_sfx("match_countdown_tick", 0.0, -2.0)
+		await get_tree().create_timer(0.55, false).timeout
+		if match_over or not is_inside_tree():
+			return
+
+	# FIGHT is the existing point where fighters become controllable.
 	for f in fighters:
 		if is_instance_valid(f):
 			f.input_enabled = true
@@ -265,8 +286,9 @@ func _start_match_intro_sequence(mode_text: String) -> void:
 	# Flash FIGHT! banner briefly
 	hud.show_banner(tr("ANN_FIGHT"), "")
 	if am:
-		am.play_sfx("fight")
-	await get_tree().create_timer(0.6, false).timeout
+		am.play_sfx("fight", 0.0, -4.5)
+		am.play_sfx("voice_fight", 0.0, 1.0)
+	await get_tree().create_timer(1.0, false).timeout
 	if not match_over and is_inside_tree():
 		hud.hide_banner()
 	_on_match_intro_finished()
