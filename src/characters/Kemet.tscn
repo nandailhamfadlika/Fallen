@@ -42,6 +42,15 @@
 [ext_resource type="Texture2D" path="res://assets/characters/kemet/combo_air/air3_02_slam.png" id="918_a3_02"]
 [ext_resource type="Texture2D" path="res://assets/characters/kemet/combo_air/air3_03_recover.png" id="919_a3_03"]
 
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/death/death_01.png" id="dv01_death01"]
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/death/death_02.png" id="dv02_death02"]
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/death/death_03.png" id="dv03_death03"]
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/death/death_04.png" id="dv04_death04"]
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/victory/victory_01.png" id="dv05_vic01"]
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/victory/victory_02.png" id="dv06_vic02"]
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/victory/victory_03.png" id="dv07_vic03"]
+[ext_resource type="Texture2D" path="res://assets/characters/kemet/victory/victory_04.png" id="dv08_vic04"]
+
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
 radius = 16.0
 height = 70.0
@@ -435,8 +444,44 @@ tracks/1/keys = {
 }]
 }
 
+[sub_resource type="Animation" id="Animation_death"]
+resource_name = "death"
+length = 0.64
+step = 0.02
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.0, 0.14, 0.3, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [ExtResource("dv01_death01"), ExtResource("dv02_death02"), ExtResource("dv03_death03"), ExtResource("dv04_death04")]
+}
+
+[sub_resource type="Animation" id="Animation_victory"]
+resource_name = "victory"
+length = 0.8
+step = 0.02
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Sprite2D:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.0, 0.2, 0.4, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [ExtResource("dv05_vic01"), ExtResource("dv06_vic02"), ExtResource("dv07_vic03"), ExtResource("dv08_vic04")]
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_kemet"]
 _data = {
+"death": SubResource("Animation_death"),
+"victory": SubResource("Animation_victory"),
 "air_combo_1": SubResource("Animation_air_combo_1"),
 "air_combo_2": SubResource("Animation_air_combo_2"),
 "air_combo_3": SubResource("Animation_air_combo_3"),

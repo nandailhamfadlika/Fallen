@@ -21,7 +21,8 @@ enum State {
 	HURT,
 	DEAD,
 	BLOCK,
-	DASH
+	DASH,
+	VICTORY
 }
 
 @export var fighter_name: String = "Fighter"
@@ -182,7 +183,7 @@ func _physics_process(delta: float) -> void:
 	if player_input:
 		player_input.update()
 
-	if current_state != State.DEAD:
+	if current_state != State.DEAD and current_state != State.VICTORY:
 		if global_position.y < -380.0 or global_position.y > 850.0 or global_position.x < -280.0 or global_position.x > 1560.0:
 			trigger_ring_out()
 			return
@@ -191,6 +192,21 @@ func _physics_process(delta: float) -> void:
 		_dash_cooldown_timer = max(0.0, _dash_cooldown_timer - delta)
 	if _block_impact_timer > 0.0:
 		_block_impact_timer = max(0.0, _block_impact_timer - delta)
+
+	if current_state == State.DEAD:
+		hitstun_timer = 0.0
+		_apply_gravity(delta)
+		var brake: float = 1600.0 if is_on_floor() else 700.0
+		velocity.x = move_toward(velocity.x, 0.0, brake * delta)
+		move_and_slide()
+		return
+
+	if current_state == State.VICTORY:
+		hitstun_timer = 0.0
+		_apply_gravity(delta)
+		velocity.x = move_toward(velocity.x, 0.0, 1800.0 * delta)
+		move_and_slide()
+		return
 
 	if hitstop_timer > 0.0:
 		hitstop_timer -= delta
@@ -223,6 +239,8 @@ func _handle_state_physics(_delta: float) -> void:
 	pass
 
 func _post_physics_checks() -> void:
+	if current_state == State.DEAD or current_state == State.VICTORY:
+		return
 	if is_on_floor():
 		air_jumps_left = 1
 		if current_state == State.FALL or current_state == State.WALL_SLIDE or current_state == State.JUMP:
@@ -239,7 +257,7 @@ func _post_physics_checks() -> void:
 		change_state(State.FALL)
 
 func change_state(new_state: State) -> void:
-	if current_state == State.DEAD and new_state != State.IDLE and new_state != State.FALL:
+	if (current_state == State.DEAD or current_state == State.VICTORY) and new_state != State.IDLE and new_state != State.FALL:
 		return
 	var old_state = current_state
 	current_state = new_state
@@ -255,6 +273,8 @@ func change_state(new_state: State) -> void:
 
 	# Brawlhalla-style dynamic layer priority so active attackers always render in front of stacked defenders
 	match new_state:
+		State.VICTORY:
+			z_index = 4
 		State.ATTACK:
 			z_index = 3
 		State.BLOCK, State.HURT, State.DEAD:
@@ -319,8 +339,21 @@ func set_facing(dir: int) -> void:
 		else:
 			attack_hb.position.x = abs(attack_hb.position.x) * facing_direction
 
+func play_victory_pose() -> void:
+	if current_state == State.DEAD:
+		return
+	input_enabled = false
+	hitstun_timer = 0.0
+	hitstop_timer = 0.0
+	is_invulnerable = true
+	velocity.x = 0.0
+	if sprite:
+		sprite.modulate = base_modulate
+	if current_state != State.VICTORY:
+		change_state(State.VICTORY)
+
 func take_damage(data: CombatData) -> void:
-	if current_state == State.DEAD or is_invulnerable:
+	if current_state == State.DEAD or current_state == State.VICTORY or is_invulnerable:
 		return
 
 	if supports_block and current_state == State.BLOCK:
@@ -345,6 +378,8 @@ func take_damage(data: CombatData) -> void:
 			tween.tween_property(sprite, "modulate", base_modulate, 0.12)
 
 		if current_hp <= 0.0:
+			velocity = Vector2(clampf(velocity.x, -150.0, 150.0), clampf(velocity.y, -110.0, 0.0))
+			hitstun_timer = 0.0
 			change_state(State.DEAD)
 			died.emit("KO")
 		return
@@ -366,6 +401,8 @@ func take_damage(data: CombatData) -> void:
 	_play_hurt_sfx(data)
 
 	if current_hp <= 0.0:
+		velocity = Vector2(clampf(velocity.x, -150.0, 150.0), clampf(velocity.y, -110.0, 0.0))
+		hitstun_timer = 0.0
 		change_state(State.DEAD)
 		died.emit("KO")
 	else:

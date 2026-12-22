@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 func _handle_state_physics(delta: float) -> void:
-	if current_state == State.DEAD:
+	if current_state == State.DEAD or current_state == State.VICTORY:
 		return
 
 	var move_input := get_move_input()
@@ -321,7 +321,8 @@ func finish_combo_animation() -> void:
 	has_buffered_attack = false
 	combo_step = 0
 	is_air_combo = false
-	change_state(State.IDLE if is_on_floor() else State.FALL)
+	if current_state == State.ATTACK:
+		change_state(State.IDLE if is_on_floor() else State.FALL)
 
 func finish_air_combo_animation() -> void:
 	disable_hitbox()
@@ -329,7 +330,8 @@ func finish_air_combo_animation() -> void:
 	has_buffered_attack = false
 	combo_step = 0
 	is_air_combo = false
-	change_state(State.IDLE if is_on_floor() else State.FALL)
+	if current_state == State.ATTACK:
+		change_state(State.IDLE if is_on_floor() else State.FALL)
 
 # =============================================================================
 # BLOCK & DASH IMPLEMENTATION
@@ -351,7 +353,7 @@ func start_block() -> void:
 
 # Overridden Damage Handling for Block State
 func take_damage(data: CombatData) -> void:
-	if current_state == State.DEAD or is_invulnerable:
+	if current_state == State.DEAD or current_state == State.VICTORY or is_invulnerable:
 		return
 
 	if current_state == State.BLOCK:
@@ -379,6 +381,8 @@ func take_damage(data: CombatData) -> void:
 			tween.tween_property(sprite, "modulate", base_modulate, 0.12)
 
 		if current_hp <= 0.0:
+			velocity = Vector2(clampf(velocity.x, -150.0, 150.0), clampf(velocity.y, -110.0, 0.0))
+			hitstun_timer = 0.0
 			change_state(State.DEAD)
 			died.emit("KO")
 		return
@@ -418,4 +422,6 @@ func _on_enter_state(new_state: State) -> void:
 		State.DASH:
 			anim_player.play("dash")
 		State.DEAD:
-			anim_player.play("hurt")
+			anim_player.play("death")
+		State.VICTORY:
+			anim_player.play("victory")

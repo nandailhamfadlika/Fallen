@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://d3d0rvjd4it8u"
+path="res://.godot/imported/VFX_AronDash.efkefc-3c31ecc9229ebc58180183410e9d9b44.res"
+
+[deps]
+
+source_file="res://assets/vfx/aron/VFX_AronDash.efkefc"
+dest_files=["res://.godot/imported/VFX_AronDash.efkefc-3c31ecc9229ebc58180183410e9d9b44.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

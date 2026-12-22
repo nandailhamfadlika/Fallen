@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_AronLift",
+  "role": "Aron air jump",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Two delayed mint air ripples spread below the shoes as turquoise star dust falls.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      241
+    ],
+    "body": [
+      42,
+      238,
+      192
+    ],
+    "dark": [
+      9,
+      16,
+      44
+    ],
+    "matter": [
+      42,
+      238,
+      192
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Seed",
+      "expect": "Mint light under the feet"
+    },
+    {
+      "frame": 2,
+      "name": "Wave",
+      "expect": "A flat ripple opens"
+    },
+    {
+      "frame": 6,
+      "name": "Echo",
+      "expect": "The second band chases it"
+    },
+    {
+      "frame": 23,
+      "name": "Residue",
+      "expect": "Teal drops fall"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Seed",
+      "role": "anticipation",
+      "primitive": "glow",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "1:Kick",
+      "role": "contact",
+      "primitive": "flash",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "2:Wave",
+      "role": "body",
+      "primitive": "tilted_ring",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "3:Echo",
+      "role": "body",
+      "primitive": "tilted_ring",
+      "exit": "Gone by frame 21"
+    },
+    {
+      "name": "4:Dust",
+      "role": "secondary",
+      "primitive": "radial_sparks",
+      "exit": "Gone by frame 20"
+    },
+    {
+      "name": "5:Residue",
+      "role": "residue",
+      "primitive": "motes",
+      "exit": "Gone by frame 26"
+    }
+  ],
+  "acceptance": [
+    "Two delayed mint air ripples spread below the shoes as turquoise star dust falls.",
+    "The core clears within five frames and the fighter is visible behind the tail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen flash"
+  ]
+}

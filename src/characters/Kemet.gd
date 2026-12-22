@@ -42,7 +42,7 @@ func set_facing(dir: int) -> void:
 		attack_hitbox.position.x = abs(attack_hitbox.position.x) * facing_direction
 
 func _handle_state_physics(delta: float) -> void:
-	if current_state == State.DEAD:
+	if current_state == State.DEAD or current_state == State.VICTORY:
 		return
 
 	var move_input = get_move_input()
@@ -162,7 +162,9 @@ func _on_enter_state(new_state: State) -> void:
 		State.DASH:
 			anim_player.play("dash")
 		State.DEAD:
-			anim_player.play("hurt")
+			anim_player.play("death")
+		State.VICTORY:
+			anim_player.play("victory")
 
 func start_combo() -> void:
 	is_air_combo = false

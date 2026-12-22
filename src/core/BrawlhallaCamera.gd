@@ -1,6 +1,8 @@
 class_name BrawlhallaCamera
 extends Camera2D
 
+signal winner_zoom_finished
+
 ## Dynamic Bounding Box Camera ala Brawlhalla / Super Smash Bros
 ## Mendukung tracking multi-target, aspect-ratio dynamic zoom, stage anchor, 
 ## strict stage boundary clamping (tidak tembus ke area hitam void), dan anti-jitter.
@@ -39,6 +41,13 @@ var _event_shake_intensity: float = 0.0
 var _event_shake_remaining: float = 0.0
 var _event_shake_duration: float = 0.0
 var _base_offset: Vector2 = Vector2.ZERO
+
+# Winner victory focus zoom state
+var _winner_focus_target: Node2D = null
+var _winner_focus_zoom: float = 1.95
+var _winner_focus_offset: Vector2 = Vector2(0.0, -52.0)
+var _winner_zoom_notified: bool = false
+var _winner_zoom_elapsed: float = 0.0
 
 @onready var screen_size: Vector2 = get_viewport_rect().size
 
@@ -90,6 +99,10 @@ func request_shake(intensity: float, duration: float = 0.12) -> void:
 	request_hit_shake(intensity, duration)
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(_winner_focus_target) and _winner_focus_target.is_inside_tree():
+		_update_winner_focus(delta)
+		return
+
 	# Kumpulkan target aktif (baik dari player1/player2 maupun array targets)
 	var active_targets: Array[Node2D] = []
 	
@@ -200,3 +213,52 @@ func add_target(target: Node2D) -> void:
 
 func remove_target(target: Node2D) -> void:
 	targets.erase(target)
+
+func focus_on_winner(winner: Node2D, target_zoom: float = 1.95, vertical_offset: float = -52.0) -> void:
+	_winner_focus_target = winner
+	_winner_focus_zoom = maxf(1.0, target_zoom)
+	_winner_focus_offset = Vector2(0.0, vertical_offset)
+	_winner_zoom_notified = false
+	_winner_zoom_elapsed = 0.0
+
+func clear_winner_focus() -> void:
+	_winner_focus_target = null
+	_winner_zoom_notified = false
+	_winner_zoom_elapsed = 0.0
+
+func _update_winner_focus(delta: float) -> void:
+	var target_zoom_vec := Vector2(_winner_focus_zoom, _winner_focus_zoom)
+	zoom = zoom.lerp(target_zoom_vec, zoom_speed * 1.15 * delta)
+
+	var desired_pos: Vector2 = _winner_focus_target.global_position + _winner_focus_offset
+	var cur_zoom: float = maxf(zoom.x, 1.0)
+	var vp_size: Vector2 = get_viewport_rect().size
+	if vp_size == Vector2.ZERO:
+		vp_size = screen_size
+
+	var half_w: float = (vp_size.x / cur_zoom) / 2.0
+	var half_h: float = (vp_size.y / cur_zoom) / 2.0
+	var min_x: float = stage_bounds.position.x + half_w
+	var max_x: float = stage_bounds.end.x - half_w
+	var min_y: float = stage_bounds.position.y + half_h
+	var max_y: float = stage_bounds.end.y - half_h
+
+	if min_x > max_x:
+		desired_pos.x = stage_center.x
+	else:
+		desired_pos.x = clampf(desired_pos.x, min_x, max_x)
+
+	if min_y > max_y:
+		desired_pos.y = stage_center.y
+	else:
+		desired_pos.y = clampf(desired_pos.y, min_y, max_y)
+
+	global_position = global_position.lerp(desired_pos, smooth_speed * 1.25 * delta)
+	_winner_zoom_elapsed += delta
+
+	if not _winner_zoom_notified:
+		var zoom_ready: bool = absf(zoom.x - _winner_focus_zoom) <= 0.06
+		var pos_ready: bool = global_position.distance_to(desired_pos) <= 16.0
+		if (zoom_ready and pos_ready) or _winner_zoom_elapsed >= 0.85:
+			_winner_zoom_notified = true
+			winner_zoom_finished.emit()

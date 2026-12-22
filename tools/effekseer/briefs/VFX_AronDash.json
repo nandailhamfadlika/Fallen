@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_AronDash",
+  "role": "Aron dash takeoff",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "A vertical blue pressure front opens into three staggered horizontal cyan speed lines.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      241
+    ],
+    "body": [
+      46,
+      164,
+      255
+    ],
+    "dark": [
+      9,
+      16,
+      44
+    ],
+    "matter": [
+      46,
+      164,
+      255
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Gather",
+      "expect": "A blue wake at the origin"
+    },
+    {
+      "frame": 2,
+      "name": "Front",
+      "expect": "Blue arc spreads and thins"
+    },
+    {
+      "frame": 6,
+      "name": "High",
+      "expect": "Thin upper streak"
+    },
+    {
+      "frame": 16,
+      "name": "Spray",
+      "expect": "Faint blue droplets hang"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Gather",
+      "role": "anticipation",
+      "primitive": "glow",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "1:Break",
+      "role": "contact",
+      "primitive": "flash",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Front",
+      "role": "body",
+      "primitive": "tilted_ring",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "3:High",
+      "role": "body",
+      "primitive": "slice_line",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "4:Wake",
+      "role": "body",
+      "primitive": "slice_line",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "5:Low",
+      "role": "secondary",
+      "primitive": "slice_line",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "6:Spray",
+      "role": "residue",
+      "primitive": "motes",
+      "exit": "Gone by frame 19"
+    }
+  ],
+  "acceptance": [
+    "A vertical blue pressure front opens into three staggered horizontal cyan speed lines.",
+    "The core clears within five frames and the fighter is visible behind the tail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen flash"
+  ]
+}

@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0Godot_editor.exe" --path "%~dp0." "res://src/characters/AronPreview.tscn"
+call "%~dp0Play_Fallen.bat" "res://src/characters/AronPreview.tscn"

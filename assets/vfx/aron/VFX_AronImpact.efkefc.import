@@ -1,0 +1,17 @@
+[remap]
+
+importer="effekseer.effect"
+type="Resource"
+uid="uid://cwsslsok5v0gt"
+path="res://.godot/imported/VFX_AronImpact.efkefc-321a7b1951b18070aae59fa8df50128d.res"
+
+[deps]
+
+source_file="res://assets/vfx/aron/VFX_AronImpact.efkefc"
+dest_files=["res://.godot/imported/VFX_AronImpact.efkefc-321a7b1951b18070aae59fa8df50128d.res"]
+
+[params]
+
+scale=1.0
+data_type=0
+compress=true

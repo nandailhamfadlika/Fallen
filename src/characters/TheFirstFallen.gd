@@ -118,7 +118,18 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if current_state == State.DEAD:
-		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
+		hitstun_timer = 0.0
+		var brake: float = 1600.0 if is_on_floor() else 700.0
+		velocity.x = move_toward(velocity.x, 0.0, brake * delta)
+		if not is_on_floor():
+			velocity.y += gravity * delta
+			velocity.y = minf(velocity.y, 900.0)
+		move_and_slide()
+		return
+
+	if current_state == State.VICTORY:
+		hitstun_timer = 0.0
+		velocity.x = move_toward(velocity.x, 0.0, 1800.0 * delta)
 		if not is_on_floor():
 			velocity.y += gravity * delta
 			velocity.y = minf(velocity.y, 900.0)
@@ -176,7 +187,7 @@ func _physics_process(delta: float) -> void:
 		air_jumps_left = 1
 
 	# State transitions based on velocity
-	if current_state != State.ATTACK and current_state != State.HURT and current_state != State.DEAD:
+	if current_state != State.ATTACK and current_state != State.HURT and current_state != State.DEAD and current_state != State.VICTORY:
 		if is_on_floor():
 			if absf(velocity.x) > 15.0:
 				if current_state != State.RUN:
@@ -446,7 +457,8 @@ func finish_combo_animation() -> void:
 	can_chain_combo = false
 	has_buffered_attack = false
 	combo_step = 0
-	change_state(State.IDLE if is_on_floor() else State.FALL)
+	if current_state == State.ATTACK:
+		change_state(State.IDLE if is_on_floor() else State.FALL)
 
 func trigger_phase_2_transformation() -> void:
 	phase_transformed = true
@@ -557,7 +569,7 @@ func _execute_phase_2_shockwave() -> void:
 	)
 
 func take_damage(data: CombatData) -> void:
-	if current_state == State.DEAD or is_invulnerable or _is_transforming_phase_2:
+	if current_state == State.DEAD or current_state == State.VICTORY or is_invulnerable or _is_transforming_phase_2:
 		return
 
 	current_hp = maxf(0.0, current_hp - data.damage)
@@ -586,6 +598,8 @@ func take_damage(data: CombatData) -> void:
 			return
 		else:
 			disable_hitbox()
+			velocity = Vector2(clampf(velocity.x, -130.0, 130.0), clampf(velocity.y, -80.0, 0.0))
+			hitstun_timer = 0.0
 			change_state(State.DEAD)
 			died.emit("KO")
 			return
@@ -660,13 +674,12 @@ func _on_enter_state(new_state: State) -> void:
 		State.HURT:
 			play_phase_anim("hurt")
 		State.DEAD:
-			play_phase_anim("hurt")
-			var stage := _get_stage()
-			var remaining_stocks: int = stage.get_fighter_stocks(player_id) if stage else 1
-			if remaining_stocks <= 1 and sprite:
-				# Final death in Phase 2: dissolve into void ash without freeing the node prematurely!
-				var tw = create_tween()
-				tw.tween_property(sprite, "modulate", Color(0.1, 0.0, 0.05, 0.0), 1.1)
+			if current_phase == BossPhase.PHASE_2_BEAST and anim_player and anim_player.has_animation("p2_death"):
+				play_phase_anim("death")
+			else:
+				play_phase_anim("hurt")
+		State.VICTORY:
+			play_phase_anim("victory")
 
 # Anti-Ring-Out Override: Boss CANNOT be rung out or die from falling out of bounds
 func trigger_ring_out() -> void:

@@ -8,6 +8,8 @@ signal match_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase)
 ## camera target tracking, DeathZone wiring, and audio/announcements.
 
 const HitImpactEffectScript = preload("res://src/combat/HitImpactEffect.gd")
+const AronEffects = preload("res://src/combat/AronEffects.gd")
+var _aron_effects: AronEffects
 const FighterOverheadTagScript = preload("res://src/ui/FighterOverheadTag.gd")
 
 const FIGHTER_SCENES = {
@@ -67,6 +69,7 @@ var _campaign_victory_timer: float = 0.0
 var _campaign_victory_elapsed: float = 0.0
 var _campaign_victory_title: String = ""
 var _campaign_last_banner_sec: int = -1
+var _campaign_victory_ready: bool = false
 var _last_countdown_tick_sec: int = -1
 var _boss_cutscene_paused: bool = false
 
@@ -150,6 +153,13 @@ func _ready() -> void:
 		var f_id = fighter.player_id
 		fighter.hp_changed.connect(func(cur, max_hp): _on_fighter_hp_changed(f_id, cur, max_hp))
 		fighter.died.connect(func(cause): _on_fighter_died(fighter, cause))
+		if fighter is Aron:
+			if not _aron_effects:
+				_aron_effects = AronEffects.new()
+				_aron_effects.name = "AronEffects"
+				add_child(_aron_effects)
+				move_child(_aron_effects, hud.get_index())
+			_aron_effects.track(fighter)
 		if "attack_hitbox" in fighter and fighter.attack_hitbox:
 			fighter.attack_hitbox.hit_landed.connect(_on_hit_landed.bind(fighter))
 
@@ -298,7 +308,7 @@ func _on_match_intro_finished() -> void:
 	pass
 
 func _process(delta: float) -> void:
-	if match_over and GameManager.game_mode == "campaign" and p1_won_campaign and not campaign_advancing:
+	if match_over and GameManager.game_mode == "campaign" and p1_won_campaign and _campaign_victory_ready and not campaign_advancing:
 		_campaign_victory_elapsed += delta
 		_campaign_victory_timer = maxf(0.0, CAMPAIGN_VICTORY_DURATION - _campaign_victory_elapsed)
 		_update_campaign_victory_banner()
@@ -362,14 +372,14 @@ func _on_time_over() -> void:
 				p1_won_campaign = true
 				var cur_st = GameManager.campaign_stage_index
 				if cur_st < GameManager.CAMPAIGN_TOTAL_STAGES:
-					_end_match("[ STAGE %d CLEARED! ]" % cur_st, "TIME OVER - SOULS ADVANTAGE! ADVANCING TO TRIAL %d/6... [SPACE/ATTACK]" % (cur_st + 1))
+					_end_match("[ STAGE %d CLEARED! ]" % cur_st, "TIME OVER - SOULS ADVANTAGE! ADVANCING TO TRIAL %d/6... [SPACE/ATTACK]" % (cur_st + 1), winner, "TIME_OVER")
 				else:
-					_end_match("THE FIRST FALLEN HAS FALLEN!", "CONGRATULATIONS! THE ANCIENT THRONE IS YOURS!")
+					_end_match("THE FIRST FALLEN HAS FALLEN!", "CONGRATULATIONS! THE ANCIENT THRONE IS YOURS!", winner, "TIME_OVER")
 			else:
 				p1_won_campaign = false
-				_end_match("TRIAL FAILED!", "TIME OVER - DEFEATED IN STAGE %d. Press [R] to Retry or [Esc] for Menu" % GameManager.campaign_stage_index)
+				_end_match("TRIAL FAILED!", "TIME OVER - DEFEATED IN STAGE %d. Press [R] to Retry or [Esc] for Menu" % GameManager.campaign_stage_index, winner, "TIME_OVER")
 		else:
-			_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], "TIME OVER - HIGHEST SOUL STOCKS! Press [R] to Rematch")
+			_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], "TIME OVER - HIGHEST SOUL STOCKS! Press [R] to Rematch", winner, "TIME_OVER")
 	else:
 		# Stock sama -> Masuk ke SUDDEN DEATH!
 		_trigger_sudden_death()
@@ -400,6 +410,8 @@ func _trigger_sudden_death() -> void:
 func _input(event: InputEvent) -> void:
 	if match_over and GameManager.game_mode == "campaign":
 		if p1_won_campaign:
+			if not _campaign_victory_ready:
+				return
 			# First 2 seconds are locked so final attack mash never skips the Victory banner!
 			if _campaign_victory_elapsed < CAMPAIGN_SKIP_LOCK_DURATION:
 				return
@@ -461,6 +473,9 @@ func _on_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase) -> 
 		return
 	var attacker_col: Color = _fighter_colors.get(attacker.player_id, Color(1.0, 0.78, 0.31))
 	var target_blocking: bool = target is FighterBase and target.current_state == FighterBase.State.BLOCK
+	if not target_blocking and attacker is Aron and _aron_effects:
+		if _aron_effects.impact(impact_position, attacker.combo_step, attack_direction):
+			return
 	var effect := Node2D.new()
 	effect.set_script(HitImpactEffectScript)
 	add_child(effect)
@@ -502,7 +517,7 @@ func _on_entity_fallen(entity: Node2D) -> void:
 	if entity is FighterBase and entity.current_state != FighterBase.State.DEAD:
 		entity.trigger_ring_out()
 
-func _on_fighter_died(victim: FighterBase, _cause: String) -> void:
+func _on_fighter_died(victim: FighterBase, cause: String) -> void:
 	if match_over:
 		return
 
@@ -526,8 +541,9 @@ func _on_fighter_died(victim: FighterBase, _cause: String) -> void:
 		fighter_stocks[p_id] = current_st
 		hud.update_fighter_stocks(p_id, current_st, max_stocks)
 		
-		# Respawn petarung setelah jeda singkat
-		await get_tree().create_timer(0.6).timeout
+		# Wait longer on KO so the 0.64s death collapse finishes visibly before respawning
+		var respawn_delay: float = 0.95 if cause == "KO" else 0.6
+		await get_tree().create_timer(respawn_delay).timeout
 		if not match_over and is_instance_valid(victim):
 			_respawn_fighter(victim)
 	else:
@@ -549,15 +565,15 @@ func _on_fighter_died(victim: FighterBase, _cause: String) -> void:
 						p1_won_campaign = true
 						var cur_st = GameManager.campaign_stage_index
 						if cur_st < GameManager.CAMPAIGN_TOTAL_STAGES:
-							_end_match("[ STAGE %d CLEARED! ]" % cur_st, "CLAIMANT DEFEATED! ADVANCING TO TRIAL %d/6... [PRESS ATTACK / SPACE]" % (cur_st + 1))
+							_end_match("[ STAGE %d CLEARED! ]" % cur_st, "CLAIMANT DEFEATED! ADVANCING TO TRIAL %d/6... [PRESS ATTACK / SPACE]" % (cur_st + 1), winner, cause)
 						else:
-							_end_match("THE FIRST FALLEN HAS FALLEN!", "CONGRATULATIONS! THE ANCIENT THRONE IS YOURS!")
+							_end_match("THE FIRST FALLEN HAS FALLEN!", "CONGRATULATIONS! THE ANCIENT THRONE IS YOURS!", winner, cause)
 					else:
 						p1_won_campaign = false
-						_end_match("TRIAL FAILED!", "DEFEATED IN STAGE %d. Press [R] to Retry or [Esc] for Menu" % GameManager.campaign_stage_index)
+						_end_match("TRIAL FAILED!", "DEFEATED IN STAGE %d. Press [R] to Retry or [Esc] for Menu" % GameManager.campaign_stage_index, winner, cause)
 				else:
 					var win_sub = "SUDDEN DEATH VICTORY! Press [R] to Rematch" if is_sudden_death else "SOUL SURVIVAL CHAMPION! Press [R] to Rematch"
-					_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], win_sub)
+					_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], win_sub, winner, cause)
 			else:
 				if GameManager.game_mode == "campaign":
 					p1_won_campaign = false
@@ -733,17 +749,70 @@ func get_random_platform_spawn_pos(avoid_positions: Array = [], airborne_height:
 	var p0 = valid_platforms[0]
 	return Vector2(randf_range(p0.safe_left, p0.safe_right), p0.top_y - airborne_height)
 
-func _end_match(title: String, subtitle: String) -> void:
+func _end_match(title: String, subtitle: String, winner: FighterBase = null, end_cause: String = "") -> void:
 	match_over = true
 	timer_enabled = false
+	_campaign_victory_ready = false
+
+	# Disable fighter movement after win so characters can't move unless pressing R or pausing
+	for f in fighters:
+		if is_instance_valid(f):
+			f.input_enabled = false
+			if f.current_state != FighterBase.State.DEAD:
+				f.velocity.x = 0.0
+				if f.is_on_floor():
+					f.change_state(FighterBase.State.IDLE)
+
+	if is_instance_valid(winner) and winner.current_state != FighterBase.State.DEAD:
+		_run_winner_victory_sequence(winner, title, subtitle, end_cause)
+		return
+
 	hud.show_banner(title, subtitle)
-	
+	var am := get_node_or_null("/root/AudioManager")
+	if am and not title.contains("DRAW"):
+		am.play_sfx("defeat")
+
+func _run_winner_victory_sequence(winner: FighterBase, title: String, subtitle: String, end_cause: String) -> void:
+	var ko_beat: float = 0.45 if end_cause == "KO" else 0.15
+	await get_tree().create_timer(ko_beat, false).timeout
+	if not is_inside_tree() or not is_instance_valid(winner):
+		return
+
+	# Let an airborne winner land cleanly before locking the zoom & pose
+	var air_wait: float = 0.0
+	while air_wait < 0.45 and is_instance_valid(winner) and not winner.is_on_floor():
+		winner.velocity.x = 0.0
+		await get_tree().create_timer(0.05, false).timeout
+		air_wait += 0.05
+		if not is_inside_tree():
+			return
+
+	if not is_instance_valid(winner):
+		return
+	winner.velocity.x = 0.0
+
+	# Zoom camera in on the winner first
+	var cam := get_node_or_null("Camera2D")
+	if cam and cam.has_method("focus_on_winner"):
+		var y_off: float = -76.0 if winner is TheFirstFallen else -52.0
+		var z_val: float = 1.65 if winner is TheFirstFallen else 1.95
+		cam.focus_on_winner(winner, z_val, y_off)
+		await cam.winner_zoom_finished
+	else:
+		await get_tree().create_timer(0.5, false).timeout
+
+	if not is_inside_tree() or not is_instance_valid(winner):
+		return
+
+	# Play the winner's victory pose AFTER the camera finishes zooming in
+	winner.play_victory_pose()
+
 	var is_victory: bool = false
 	if GameManager.game_mode == "campaign":
 		is_victory = p1_won_campaign
 	else:
 		is_victory = not title.contains("DRAW")
-	
+
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		if is_victory:
@@ -751,20 +820,19 @@ func _end_match(title: String, subtitle: String) -> void:
 		elif not title.contains("DRAW"):
 			am.play_sfx("defeat")
 
-	# Disable fighter movement after win so characters can't move unless pressing R or pausing
-	for f in fighters:
-		if is_instance_valid(f):
-			f.input_enabled = false
-			if f.current_state != FighterBase.State.DEAD:
-				f.velocity.x = 0
-				if f.is_on_floor():
-					f.change_state(FighterBase.State.IDLE)
+	# Brief beat so the victory pose registers clearly before the banner pops
+	await get_tree().create_timer(0.2, false).timeout
+	if not is_inside_tree():
+		return
+
+	hud.show_banner(title, subtitle)
 
 	if GameManager.game_mode == "campaign" and p1_won_campaign:
 		_campaign_victory_title = title
 		_campaign_victory_elapsed = 0.0
 		_campaign_victory_timer = CAMPAIGN_VICTORY_DURATION
 		_campaign_last_banner_sec = -1
+		_campaign_victory_ready = true
 		_update_campaign_victory_banner()
 
 func _is_campaign_confirm_event(event: InputEvent) -> bool:

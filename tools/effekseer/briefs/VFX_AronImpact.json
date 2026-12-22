@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_AronImpact",
+  "role": "Aron confirmed contact",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "An amber impact star breaks into a short spray of falling gold needles.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      241
+    ],
+    "body": [
+      255,
+      143,
+      31
+    ],
+    "dark": [
+      9,
+      16,
+      44
+    ],
+    "matter": [
+      255,
+      143,
+      31
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Glint",
+      "expect": "A pin of gold on the target"
+    },
+    {
+      "frame": 2,
+      "name": "Core",
+      "expect": "A compact hot white point"
+    },
+    {
+      "frame": 6,
+      "name": "Star",
+      "expect": "A jagged amber star breaks apart"
+    },
+    {
+      "frame": 18,
+      "name": "Cinders",
+      "expect": "A few orange flecks"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Glint",
+      "role": "anticipation",
+      "primitive": "glow",
+      "exit": "Gone by frame 2"
+    },
+    {
+      "name": "1:Ink",
+      "role": "contrast",
+      "primitive": "shadow",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "2:Core",
+      "role": "contact",
+      "primitive": "flash",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "3:Star",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "4:Splinters",
+      "role": "secondary",
+      "primitive": "radial_sparks",
+      "exit": "Gone by frame 17"
+    },
+    {
+      "name": "5:Cinders",
+      "role": "residue",
+      "primitive": "motes",
+      "exit": "Gone by frame 21"
+    }
+  ],
+  "acceptance": [
+    "An amber impact star breaks into a short spray of falling gold needles.",
+    "The core clears within five frames and the fighter is visible behind the tail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen flash"
+  ]
+}

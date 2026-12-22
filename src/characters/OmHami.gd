@@ -47,7 +47,7 @@ func set_facing(dir: int) -> void:
 			(smoke_particles.process_material as ParticleProcessMaterial).direction.x = 0.5 * facing_direction
 
 func _handle_state_physics(delta: float) -> void:
-	if current_state == State.DEAD:
+	if current_state == State.DEAD or current_state == State.VICTORY:
 		return
 
 	var move_dir = get_move_input()
@@ -173,7 +173,9 @@ func _on_enter_state(new_state: State) -> void:
 		State.DASH:
 			anim_player.play("dash")
 		State.DEAD:
-			anim_player.play("hurt")
+			anim_player.play("death")
+		State.VICTORY:
+			anim_player.play("victory")
 
 func start_combo() -> void:
 	is_air_combo = false
