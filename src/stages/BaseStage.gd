@@ -11,6 +11,8 @@ const HitImpactEffectScript = preload("res://src/combat/HitImpactEffect.gd")
 const AronEffects = preload("res://src/combat/AronEffects.gd")
 var _aron_effects: AronEffects
 const FighterOverheadTagScript = preload("res://src/ui/FighterOverheadTag.gd")
+const CampaignDefeatOverlayScene = preload("res://src/ui/CampaignDefeatOverlay.tscn")
+var _defeat_overlay: CampaignDefeatOverlay = null
 
 const FIGHTER_SCENES = {
 	"aron": "res://src/characters/Aron.tscn",
@@ -377,7 +379,7 @@ func _on_time_over() -> void:
 					_end_match("THE FIRST FALLEN HAS FALLEN!", "CONGRATULATIONS! THE ANCIENT THRONE IS YOURS!", winner, "TIME_OVER")
 			else:
 				p1_won_campaign = false
-				_end_match("TRIAL FAILED!", "TIME OVER - DEFEATED IN STAGE %d. Press [R] to Retry or [Esc] for Menu" % GameManager.campaign_stage_index, winner, "TIME_OVER")
+				_end_match("TRIAL FAILED!", "TIME OVER - DEFEATED IN STAGE %d" % GameManager.campaign_stage_index, winner, "TIME_OVER")
 		else:
 			_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], "TIME OVER - HIGHEST SOUL STOCKS! Press [R] to Rematch", winner, "TIME_OVER")
 	else:
@@ -421,13 +423,8 @@ func _input(event: InputEvent) -> void:
 					GameManager.advance_campaign_stage()
 					return
 		else:
-			# Jika kalah di campaign
-			if event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
-				GameManager.retry_campaign_stage()
-				return
-			elif event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE):
-				GameManager.go_to_main_menu()
-				return
+			# Campaign defeat inputs are handled exclusively by CampaignDefeatOverlay (2s lock + leave confirm)
+			return
 
 	if event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
 		if GameManager.game_mode != "campaign":
@@ -570,14 +567,14 @@ func _on_fighter_died(victim: FighterBase, cause: String) -> void:
 							_end_match("THE FIRST FALLEN HAS FALLEN!", "CONGRATULATIONS! THE ANCIENT THRONE IS YOURS!", winner, cause)
 					else:
 						p1_won_campaign = false
-						_end_match("TRIAL FAILED!", "DEFEATED IN STAGE %d. Press [R] to Retry or [Esc] for Menu" % GameManager.campaign_stage_index, winner, cause)
+						_end_match("TRIAL FAILED!", "DEFEATED IN STAGE %d" % GameManager.campaign_stage_index, winner, cause)
 				else:
 					var win_sub = "SUDDEN DEATH VICTORY! Press [R] to Rematch" if is_sudden_death else "SOUL SURVIVAL CHAMPION! Press [R] to Rematch"
 					_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], win_sub, winner, cause)
 			else:
 				if GameManager.game_mode == "campaign":
 					p1_won_campaign = false
-					_end_match("TRIAL FAILED!", "DRAW - SOULS EXTINGUISHED! Press [R] to Retry or [Esc] for Menu")
+					_end_match("TRIAL FAILED!", "DRAW - SOULS EXTINGUISHED")
 				else:
 					_end_match("DRAW GAME!", "ALL SOULS EXTINGUISHED! Press [R] to Rematch")
 
@@ -771,6 +768,8 @@ func _end_match(title: String, subtitle: String, winner: FighterBase = null, end
 	var am := get_node_or_null("/root/AudioManager")
 	if am and not title.contains("DRAW"):
 		am.play_sfx("defeat")
+	if GameManager.game_mode == "campaign" and not p1_won_campaign:
+		_open_campaign_defeat_overlay()
 
 func _run_winner_victory_sequence(winner: FighterBase, title: String, subtitle: String, end_cause: String) -> void:
 	var ko_beat: float = 0.45 if end_cause == "KO" else 0.15
@@ -827,13 +826,45 @@ func _run_winner_victory_sequence(winner: FighterBase, title: String, subtitle: 
 
 	hud.show_banner(title, subtitle)
 
-	if GameManager.game_mode == "campaign" and p1_won_campaign:
-		_campaign_victory_title = title
-		_campaign_victory_elapsed = 0.0
-		_campaign_victory_timer = CAMPAIGN_VICTORY_DURATION
-		_campaign_last_banner_sec = -1
-		_campaign_victory_ready = true
-		_update_campaign_victory_banner()
+	if GameManager.game_mode == "campaign":
+		if p1_won_campaign:
+			_campaign_victory_title = title
+			_campaign_victory_elapsed = 0.0
+			_campaign_victory_timer = CAMPAIGN_VICTORY_DURATION
+			_campaign_last_banner_sec = -1
+			_campaign_victory_ready = true
+			_update_campaign_victory_banner()
+		else:
+			_open_campaign_defeat_overlay()
+
+func _open_campaign_defeat_overlay() -> void:
+	if pause_menu:
+		pause_menu.set_process_input(false)
+	if not _defeat_overlay or not is_instance_valid(_defeat_overlay):
+		_defeat_overlay = CampaignDefeatOverlayScene.instantiate() as CampaignDefeatOverlay
+		add_child(_defeat_overlay)
+		_defeat_overlay.retry_requested.connect(_on_campaign_defeat_retry)
+		_defeat_overlay.main_menu_confirmed.connect(_on_campaign_defeat_main_menu)
+	var stage_idx: int = GameManager.campaign_stage_index
+	var is_boss: bool = (stage_idx >= GameManager.CAMPAIGN_TOTAL_STAGES or GameManager.p2_character == "the_first_fallen")
+	_defeat_overlay.open_defeat(stage_idx, is_boss)
+
+func _on_campaign_defeat_retry() -> void:
+	GameManager.retry_campaign_stage()
+
+func _on_campaign_defeat_main_menu() -> void:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm and GameManager.campaign_stage_index >= 1:
+		sm.save_campaign_progress(
+			GameManager.p1_character,
+			GameManager.campaign_difficulty,
+			GameManager.campaign_stage_index,
+			GameManager.campaign_claimants,
+			GameManager.campaign_stages,
+			GameManager.campaign_player_device_type,
+			GameManager.campaign_player_device_id
+		)
+	GameManager.go_to_main_menu()
 
 func _is_campaign_confirm_event(event: InputEvent) -> bool:
 	var dev_type: String = GameManager.campaign_player_device_type
@@ -876,6 +907,8 @@ func get_fighter_stocks(p_id: int) -> int:
 
 func set_boss_cutscene_paused(paused: bool) -> void:
 	_boss_cutscene_paused = paused
+	if pause_menu:
+		pause_menu.set_process_input(not paused)
 	for f in fighters:
 		if is_instance_valid(f):
 			f.input_enabled = not paused
@@ -883,7 +916,7 @@ func set_boss_cutscene_paused(paused: bool) -> void:
 				f.velocity = Vector2.ZERO
 
 func reset_boss_for_phase_2(boss: FighterBase) -> void:
-	_boss_cutscene_paused = false
+	set_boss_cutscene_paused(false)
 	if is_instance_valid(boss):
 		fighter_stocks[boss.player_id] = max_stocks
 		hud.update_fighter_stocks(boss.player_id, max_stocks, max_stocks)

@@ -1,0 +1,261 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/ui/CampaignDefeatOverlay.gd" id="1_defeat_script"]
+[ext_resource type="FontFile" path="res://assets/fonts/MetalMania-Regular.ttf" id="2_metal_font"]
+
+[sub_resource type="StyleBoxFlat" id="DefeatPanelStyle"]
+bg_color = Color(0.045, 0.035, 0.05, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.48, 0.18, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.68)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="DefeatButtonNormal"]
+bg_color = Color(0.12, 0.055, 0.07, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.48, 0.22, 0.18, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 14.0
+content_margin_right = 14.0
+
+[sub_resource type="StyleBoxFlat" id="DefeatButtonHover"]
+bg_color = Color(0.27, 0.065, 0.075, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.58, 0.24, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 14.0
+content_margin_right = 14.0
+
+[sub_resource type="StyleBoxFlat" id="DefeatButtonPressed"]
+bg_color = Color(0.35, 0.075, 0.08, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.78, 0.35, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 14.0
+content_margin_right = 14.0
+
+[sub_resource type="StyleBoxFlat" id="DefeatButtonFocus"]
+bg_color = Color(0.2, 0.075, 0.08, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.42, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 14.0
+content_margin_right = 14.0
+
+[sub_resource type="StyleBoxFlat" id="DefeatButtonDisabled"]
+bg_color = Color(0.08, 0.06, 0.07, 0.65)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.24, 0.22, 0.55)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 14.0
+content_margin_right = 14.0
+
+[node name="CampaignDefeatOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 15
+script = ExtResource("1_defeat_script")
+
+[node name="RootControl" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ActionBarMargin" type="MarginContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -168.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 26
+
+[node name="ActionCenter" type="CenterContainer" parent="RootControl/ActionBarMargin"]
+layout_mode = 2
+
+[node name="ActionPanel" type="PanelContainer" parent="RootControl/ActionBarMargin/ActionCenter"]
+custom_minimum_size = Vector2(520, 122)
+layout_mode = 2
+theme_override_styles/panel = SubResource("DefeatPanelStyle")
+
+[node name="MarginContainer" type="MarginContainer" parent="RootControl/ActionBarMargin/ActionCenter/ActionPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 14
+
+[node name="VBoxContainer" type="VBoxContainer" parent="RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="StatusLabel" type="Label" parent="RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_fonts/font = ExtResource("2_metal_font")
+theme_override_font_sizes/font_size = 17
+text = "PLEASE WAIT 2s..."
+horizontal_alignment = 1
+
+[node name="ActionButtons" type="HBoxContainer" parent="RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="RetryButton" type="Button" parent="RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/ActionButtons"]
+custom_minimum_size = Vector2(215, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.78, 1)
+theme_override_colors/font_disabled_color = Color(0.58, 0.54, 0.48, 0.65)
+theme_override_fonts/font = ExtResource("2_metal_font")
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("DefeatButtonNormal")
+theme_override_styles/hover = SubResource("DefeatButtonHover")
+theme_override_styles/pressed = SubResource("DefeatButtonPressed")
+theme_override_styles/focus = SubResource("DefeatButtonFocus")
+theme_override_styles/disabled = SubResource("DefeatButtonDisabled")
+text = "RETRY STAGE [R]"
+
+[node name="MainMenuButton" type="Button" parent="RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/ActionButtons"]
+custom_minimum_size = Vector2(215, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.78, 1)
+theme_override_colors/font_disabled_color = Color(0.58, 0.54, 0.48, 0.65)
+theme_override_fonts/font = ExtResource("2_metal_font")
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("DefeatButtonNormal")
+theme_override_styles/hover = SubResource("DefeatButtonHover")
+theme_override_styles/pressed = SubResource("DefeatButtonPressed")
+theme_override_styles/focus = SubResource("DefeatButtonFocus")
+theme_override_styles/disabled = SubResource("DefeatButtonDisabled")
+text = "MAIN MENU"
+
+[node name="ConfirmBackdrop" type="ColorRect" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.08, 0.82)
+
+[node name="ConfirmCenterContainer" type="CenterContainer" parent="RootControl/ConfirmBackdrop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ConfirmPanel" type="PanelContainer" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer"]
+custom_minimum_size = Vector2(490, 260)
+layout_mode = 2
+theme_override_styles/panel = SubResource("DefeatPanelStyle")
+
+[node name="MarginContainer" type="MarginContainer" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="VBoxContainer" type="VBoxContainer" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ConfirmTitle" type="Label" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_fonts/font = ExtResource("2_metal_font")
+theme_override_font_sizes/font_size = 24
+text = "LEAVE BOSS BATTLE?"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="ConfirmMessage" type="Label" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(410, 76)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.92, 0.86, 1)
+theme_override_fonts/font = ExtResource("2_metal_font")
+theme_override_font_sizes/font_size = 16
+text = "Are you sure you want to leave?"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ButtonBox" type="HBoxContainer" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="ConfirmYesBtn" type="Button" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer/ButtonBox"]
+custom_minimum_size = Vector2(165, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.78, 1)
+theme_override_fonts/font = ExtResource("2_metal_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("DefeatButtonNormal")
+theme_override_styles/hover = SubResource("DefeatButtonHover")
+theme_override_styles/pressed = SubResource("DefeatButtonPressed")
+theme_override_styles/focus = SubResource("DefeatButtonFocus")
+text = "YES, LEAVE"
+
+[node name="ConfirmNoBtn" type="Button" parent="RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer/ButtonBox"]
+custom_minimum_size = Vector2(165, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.9, 0.78, 1)
+theme_override_fonts/font = ExtResource("2_metal_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("DefeatButtonNormal")
+theme_override_styles/hover = SubResource("DefeatButtonHover")
+theme_override_styles/pressed = SubResource("DefeatButtonPressed")
+theme_override_styles/focus = SubResource("DefeatButtonFocus")
+text = "NO, STAY"

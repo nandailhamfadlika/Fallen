@@ -169,3 +169,21 @@ STAGE_THRONE_ROOM_NAME,Obsidian Throne Room,Singgasana Obsidian
 STAGE_THRONE_ROOM_DESC,Dark gothic cathedral housing the spiked throne of The First Fallen.,Katedral gelap tempat bersemayamnya takhta berduri The First Fallen.
 STAGE_GRAND_VELVET_LOUNGE_NAME,Grand Velvet Lounge,Grand Velvet Lounge
 STAGE_GRAND_VELVET_LOUNGE_DESC,Five-star rooftop sky-bistro above a neon-lit rainy district.,Restoran atap bintang lima di atas distrik malam berhujan neon.
+DEFEAT_RETRY_BTN,RETRY STAGE [R],ULANGI BABAK [R]
+DEFEAT_MAIN_MENU_BTN,MAIN MENU,MENU UTAMA
+DEFEAT_LOCK_WAIT,"PLEASE WAIT %ds...","TUNGGU %d DETIK..."
+DEFEAT_READY_HINT,CHOOSE YOUR NEXT ACTION,PILIH LANGKAH SELANJUTNYA
+DEFEAT_LEAVE_BOSS_TITLE,LEAVE BOSS BATTLE?,TINGGALKAN PERTARUNGAN BOS?
+DEFEAT_LEAVE_BOSS_MSG,"Are you sure you want to leave the battle against The First Fallen?
+
+Your progress at Stage 6 will be saved so you can continue later from the Main Menu.","Apakah kamu yakin ingin meninggalkan pertarungan melawan The First Fallen?
+
+Progresmu di Babak 6 akan disimpan agar bisa dilanjutkan nanti dari Menu Utama."
+DEFEAT_LEAVE_STAGE_TITLE,LEAVE STORY MODE?,KELUAR DARI MODE CERITA?
+DEFEAT_LEAVE_STAGE_MSG,"Are you sure you want to return to the Main Menu?
+
+Your progress at Stage %d/6 will be saved so you can continue later.","Apakah kamu yakin ingin kembali ke Menu Utama?
+
+Progresmu di Babak %d/6 akan disimpan agar bisa dilanjutkan nanti."
+DEFEAT_LEAVE_YES_BTN,"YES, LEAVE","YA, KELUAR"
+DEFEAT_LEAVE_NO_BTN,"NO, STAY","TIDAK, TETAP"

@@ -46,6 +46,8 @@ var current_text: String = ""
 var visible_chars_float: float = 0.0
 var on_complete_callable: Callable
 var is_transitioning: bool = false
+var allow_skip: bool = true
+var _input_lock_timer: float = 0.0
 var current_tween: Tween
 var _last_blip_char_idx: int = 0
 var _chars_since_blip: int = 0
@@ -111,7 +113,18 @@ func _ensure_nodes() -> void:
 	if not btn_skip: btn_skip = get_node_or_null("TopBar/HBoxContainer/BtnSkip")
 	if not fade_overlay: fade_overlay = get_node_or_null("FadeOverlay")
 
+func set_skippable(enabled: bool) -> void:
+	allow_skip = enabled
+	_ensure_nodes()
+	if btn_skip:
+		btn_skip.visible = enabled
+
+func lock_input_for(duration: float) -> void:
+	_input_lock_timer = maxf(_input_lock_timer, duration)
+
 func _process(delta: float) -> void:
+	if _input_lock_timer > 0.0:
+		_input_lock_timer = maxf(0.0, _input_lock_timer - delta)
 	if is_typing:
 		visible_chars_float += typing_speed * delta
 		var total_chars := dialogue_label.get_total_character_count()
@@ -154,7 +167,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_TAB, KEY_ESCAPE]) or (
 			dev_type == "joypad" and event is InputEventJoypadButton and event.pressed and event.device == dev_id and event.button_index == JOY_BUTTON_B
 		):
-			_on_skip_pressed()
+			if allow_skip:
+				_on_skip_pressed()
 			get_viewport().set_input_as_handled()
 			return
 
@@ -169,34 +183,38 @@ func _unhandled_input(event: InputEvent) -> void:
 			advance_ok = true
 
 		if advance_ok:
-			_handle_advance_input()
+			if _input_lock_timer <= 0.0 and not is_transitioning:
+				_handle_advance_input()
 			get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode in [KEY_TAB, KEY_ESCAPE]):
-		_on_skip_pressed()
+		if allow_skip:
+			_on_skip_pressed()
 		get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_attack") or event.is_action_pressed("p1_jump") \
 	or (event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE, KEY_ENTER]) \
 	or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
-		_handle_advance_input()
+		if _input_lock_timer <= 0.0 and not is_transitioning:
+			_handle_advance_input()
 		get_viewport().set_input_as_handled()
 
 func _handle_advance_input() -> void:
-	if slides.is_empty() or is_transitioning:
+	if slides.is_empty() or is_transitioning or _input_lock_timer > 0.0:
 		return
 
 	var current_slide = slides[current_slide_index]
 	var mode = current_slide.get("mode", "dialogue")
 
 	if mode == "dialogue" and is_typing:
-		# Fast finish text
+		# Fast finish text with a short anti-double-tap guard so spamming doesn't skip the slide
 		dialogue_label.visible_characters = -1
 		is_typing = false
 		_last_blip_char_idx = current_text.length()
 		_update_advance_indicator(true)
+		_input_lock_timer = maxf(_input_lock_timer, 0.30 if not allow_skip else 0.12)
 	else:
 		# Advance to next slide with smooth fade transition
 		advance_slide()
@@ -229,7 +247,7 @@ func _finish_cutscene() -> void:
 	)
 
 func _on_skip_pressed() -> void:
-	if is_transitioning:
+	if not allow_skip or is_transitioning:
 		return
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
@@ -273,17 +291,24 @@ func _show_current_slide(with_transition: bool = true) -> void:
 		current_tween.tween_property(fade_overlay, "color:a", 0.0, 0.38)
 		current_tween.tween_callback(func():
 			is_transitioning = false
+			_input_lock_timer = maxf(_input_lock_timer, 0.45 if not allow_skip else 0.15)
 		)
 	else:
 		if bg_tex:
 			background_rect.texture = bg_tex
 		_apply_slide_content(slide, mode)
 		if fade_overlay:
-			var tw = create_tween()
-			tw.set_trans(Tween.TRANS_SINE)
-			tw.set_ease(Tween.EASE_OUT)
-			tw.tween_property(fade_overlay, "color:a", 0.0, 0.35)
-		is_transitioning = false
+			is_transitioning = true
+			_input_lock_timer = maxf(_input_lock_timer, 0.85 if not allow_skip else 0.25)
+			current_tween = create_tween()
+			current_tween.set_trans(Tween.TRANS_SINE)
+			current_tween.set_ease(Tween.EASE_OUT)
+			current_tween.tween_property(fade_overlay, "color:a", 0.0, 0.35)
+			current_tween.tween_callback(func():
+				is_transitioning = false
+			)
+		else:
+			is_transitioning = false
 
 func _apply_slide_content(slide: Dictionary, mode: String) -> void:
 	if mode == "fullscreen_illustration":
@@ -535,9 +560,10 @@ func play_facing_the_fallen_intro(character_id: String = "aron", callback: Calla
 	current_slide_index = 0
 	_show_current_slide(false)
 
-func play_first_fallen_evolve(character_id: String = "aron", callback: Callable = Callable()) -> void:
+func play_first_fallen_evolve(character_id: String = "aron", callback: Callable = Callable(), unskippable: bool = false) -> void:
 	on_complete_callable = callback
 	slides.clear()
+	set_skippable(not unskippable)
 
 	var down_tex = _load_texture_with_fallback([
 		"res://assets/Scene/facing_the_fallen/the_first_fallen_down.jpg",

@@ -35,6 +35,39 @@ var has_buffered_attack: bool = false
 var knockback_resistance: float = 0.45 # Moderate poise: receives 45%-55% knockback
 var _recovery_teleport_cooldown: float = 0.0
 var _ai_jump_cooldown: float = 0.0
+var _post_combo_cooldown: float = 0.0
+var _last_combo_step: int = 0
+
+func _get_difficulty_profile() -> Dictionary:
+	var diff: String = "medium"
+	var gm := get_node_or_null("/root/GameManager")
+	if gm and "campaign_difficulty" in gm:
+		diff = str(gm.campaign_difficulty).to_lower()
+	match diff:
+		"easy":
+			return {
+				"p1_hp": 270.0, "p1_speed": 215.0, "p1_kb_res": 0.52, "p1_dmg_scale": 0.80,
+				"p1_dec_min": 0.34, "p1_dec_max": 0.56, "p1_chain": 0.40, "p1_breather": 0.55, "p1_lunge": 0.32,
+				"p2_hp": 250.0, "p2_speed": 250.0, "p2_kb_res": 0.72, "p2_dmg_scale": 0.70, "p2_kb_scale": 0.88,
+				"p2_dec_min": 0.42, "p2_dec_max": 0.64, "p2_chain": 0.40, "p2_breather": 0.72, "p2_lunge": 0.36,
+				"p2_step_speed": 140.0, "p2_anti_air_cd": 1.25
+			}
+		"hard":
+			return {
+				"p1_hp": 330.0, "p1_speed": 242.0, "p1_kb_res": 0.42, "p1_dmg_scale": 1.00,
+				"p1_dec_min": 0.22, "p1_dec_max": 0.38, "p1_chain": 0.62, "p1_breather": 0.22, "p1_lunge": 0.52,
+				"p2_hp": 335.0, "p2_speed": 296.0, "p2_kb_res": 0.55, "p2_dmg_scale": 1.00, "p2_kb_scale": 1.00,
+				"p2_dec_min": 0.20, "p2_dec_max": 0.34, "p2_chain": 0.68, "p2_breather": 0.28, "p2_lunge": 0.62,
+				"p2_step_speed": 185.0, "p2_anti_air_cd": 0.72
+			}
+		_:
+			return {
+				"p1_hp": 310.0, "p1_speed": 230.0, "p1_kb_res": 0.46, "p1_dmg_scale": 0.95,
+				"p1_dec_min": 0.28, "p1_dec_max": 0.48, "p1_chain": 0.52, "p1_breather": 0.36, "p1_lunge": 0.44,
+				"p2_hp": 295.0, "p2_speed": 276.0, "p2_kb_res": 0.62, "p2_dmg_scale": 0.85, "p2_kb_scale": 0.96,
+				"p2_dec_min": 0.28, "p2_dec_max": 0.46, "p2_chain": 0.56, "p2_breather": 0.46, "p2_lunge": 0.50,
+				"p2_step_speed": 165.0, "p2_anti_air_cd": 0.95
+			}
 
 func _ready() -> void:
 	fighter_name = "The First Fallen"
@@ -62,12 +95,13 @@ func apply_phase(phase: BossPhase) -> void:
 	if not attack_hitbox:
 		attack_hitbox = get_node_or_null("AttackHitbox")
 
+	var prof := _get_difficulty_profile()
 	if phase == BossPhase.PHASE_1_ARMORED:
-		max_hp = 320.0
+		max_hp = float(prof["p1_hp"])
 		current_hp = max_hp
-		speed = 230.0
+		speed = float(prof["p1_speed"])
 		jump_velocity = -540.0
-		knockback_resistance = 0.45
+		knockback_resistance = float(prof["p1_kb_res"])
 		if sprite:
 			sprite.scale = Vector2(0.35, 0.35)
 			sprite.position = Vector2(0, -73)
@@ -81,11 +115,11 @@ func apply_phase(phase: BossPhase) -> void:
 			hs.shape.radius = 30.0
 			hs.position = Vector2(0, -55)
 	elif phase == BossPhase.PHASE_2_BEAST:
-		max_hp = 350.0
+		max_hp = float(prof["p2_hp"])
 		current_hp = max_hp
-		speed = 305.0
+		speed = float(prof["p2_speed"])
 		jump_velocity = -590.0
-		knockback_resistance = 0.55 # Still heavy, but can be knocked back and juggled
+		knockback_resistance = float(prof["p2_kb_res"])
 		if sprite:
 			sprite.scale = Vector2(0.38, 0.38)
 			sprite.position = Vector2(0, -79)
@@ -143,6 +177,8 @@ func _physics_process(delta: float) -> void:
 		_recovery_teleport_cooldown = maxf(0.0, _recovery_teleport_cooldown - delta)
 	if _ai_jump_cooldown > 0.0:
 		_ai_jump_cooldown = maxf(0.0, _ai_jump_cooldown - delta)
+	if _post_combo_cooldown > 0.0:
+		_post_combo_cooldown = maxf(0.0, _post_combo_cooldown - delta)
 
 	# Handle hitstop
 	if hitstop_timer > 0.0:
@@ -291,34 +327,45 @@ func _process_boss_ai(delta: float) -> void:
 	ai_decision_timer -= delta
 	ai_reaction_timer -= delta
 
+	# Brief post-combo recovery window so players always have a fair punish opening
+	if _post_combo_cooldown > 0.0:
+		_desired_move_dir = 0.0
+		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+		return
+
+	var prof := _get_difficulty_profile()
+	var is_p2 := (current_phase == BossPhase.PHASE_2_BEAST)
+
 	# React to player jumping above (only if safe floor below)
 	if dist_y < -70.0 and abs_dist_x < 130.0 and is_on_floor() and ai_reaction_timer <= 0.0 and _has_floor_ahead(float(face_dir), 40.0):
-		ai_reaction_timer = 0.75
+		ai_reaction_timer = float(prof["p2_anti_air_cd"]) if is_p2 else 0.95
 		velocity.y = jump_velocity
 		change_state(State.JUMP)
 		get_tree().create_timer(0.18).timeout.connect(func():
-			if is_inside_tree() and not _is_transforming_phase_2 and current_state != State.DEAD and current_state != State.HURT:
+			if is_inside_tree() and not _is_transforming_phase_2 and current_state != State.DEAD and current_state != State.VICTORY and current_state != State.HURT:
 				start_combo()
 		)
 		return
 
 	# AI Decision intervals
 	if ai_decision_timer <= 0.0:
-		ai_decision_timer = randf_range(0.26, 0.48) if current_phase == BossPhase.PHASE_1_ARMORED else randf_range(0.16, 0.32)
+		var dec_min: float = float(prof["p2_dec_min"] if is_p2 else prof["p1_dec_min"])
+		var dec_max: float = float(prof["p2_dec_max"] if is_p2 else prof["p1_dec_max"])
+		ai_decision_timer = randf_range(dec_min, dec_max)
 
 		# Range 1: Far (> 240px) -> Close in with sprint / leap
 		if abs_dist_x > 240.0:
 			_desired_move_dir = float(face_dir)
-			if is_on_floor() and _has_floor_ahead(float(face_dir), 90.0) and randf() < (0.20 if current_phase == BossPhase.PHASE_1_ARMORED else 0.35):
+			if is_on_floor() and _has_floor_ahead(float(face_dir), 90.0) and randf() < (0.26 if is_p2 else 0.18):
 				velocity.y = jump_velocity * 0.9
 				change_state(State.JUMP)
 
 		# Range 2: Mid Range (115px to 240px) -> Lunge attack or gap close
 		elif abs_dist_x > 115.0:
-			var aggressive_chance = 0.65 if current_phase == BossPhase.PHASE_2_BEAST else 0.45
+			var aggressive_chance: float = float(prof["p2_lunge"] if is_p2 else prof["p1_lunge"])
 			if randf() < aggressive_chance and _has_floor_ahead(float(face_dir), 75.0):
 				_desired_move_dir = float(face_dir)
-				velocity.x = face_dir * speed * 1.1
+				velocity.x = face_dir * speed * 1.05
 				start_combo()
 				return
 			else:
@@ -361,8 +408,13 @@ func _advance_combo() -> void:
 	_play_combo_step(combo_step)
 
 func _play_combo_step(step: int) -> void:
+	_last_combo_step = step
 	_attack_safety_timer = 0.85
-	var step_speed = 130.0 if current_phase == BossPhase.PHASE_1_ARMORED else 210.0
+	var prof := _get_difficulty_profile()
+	var is_p2 := (current_phase == BossPhase.PHASE_2_BEAST)
+	var dmg_scale: float = float(prof["p2_dmg_scale"] if is_p2 else prof["p1_dmg_scale"])
+	var kb_scale: float = float(prof["p2_kb_scale"]) if is_p2 else 1.0
+	var step_speed: float = float(prof["p2_step_speed"]) if is_p2 else 130.0
 	if step == 3:
 		step_speed *= 1.35
 	if is_on_floor() and not _has_floor_ahead(float(facing_direction), 55.0):
@@ -380,15 +432,15 @@ func _play_combo_step(step: int) -> void:
 		1:
 			# Hit 1
 			if current_phase == BossPhase.PHASE_1_ARMORED:
-				attack_hitbox.damage = 12.0
-				attack_hitbox.base_knockback = 240.0
+				attack_hitbox.damage = 12.0 * dmg_scale
+				attack_hitbox.base_knockback = 240.0 * kb_scale
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.2)
 				attack_hitbox.hitstun_duration = 0.22
 				_configure_hitbox(Vector2(65 * facing_direction, -55), Vector2(100, 60))
 				play_phase_anim("combo_1")
 			else:
-				attack_hitbox.damage = 14.0
-				attack_hitbox.base_knockback = 280.0
+				attack_hitbox.damage = 14.0 * dmg_scale
+				attack_hitbox.base_knockback = 280.0 * kb_scale
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.25)
 				attack_hitbox.hitstun_duration = 0.24
 				_configure_hitbox(Vector2(60 * facing_direction, -60), Vector2(110, 70))
@@ -396,15 +448,15 @@ func _play_combo_step(step: int) -> void:
 		2:
 			# Hit 2
 			if current_phase == BossPhase.PHASE_1_ARMORED:
-				attack_hitbox.damage = 16.0
-				attack_hitbox.base_knockback = 320.0
+				attack_hitbox.damage = 16.0 * dmg_scale
+				attack_hitbox.base_knockback = 320.0 * kb_scale
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.3)
 				attack_hitbox.hitstun_duration = 0.26
 				_configure_hitbox(Vector2(75 * facing_direction, -60), Vector2(120, 75))
 				play_phase_anim("combo_2")
 			else:
-				attack_hitbox.damage = 18.0
-				attack_hitbox.base_knockback = 360.0
+				attack_hitbox.damage = 18.0 * dmg_scale
+				attack_hitbox.base_knockback = 360.0 * kb_scale
 				attack_hitbox.knockback_direction = Vector2(facing_direction, -0.35)
 				attack_hitbox.hitstun_duration = 0.28
 				_configure_hitbox(Vector2(70 * facing_direction, -65), Vector2(125, 80))
@@ -412,15 +464,15 @@ func _play_combo_step(step: int) -> void:
 		3:
 			# Hit 3 - Finisher
 			if current_phase == BossPhase.PHASE_1_ARMORED:
-				attack_hitbox.damage = 24.0
-				attack_hitbox.base_knockback = 500.0
+				attack_hitbox.damage = 24.0 * dmg_scale
+				attack_hitbox.base_knockback = 500.0 * kb_scale
 				attack_hitbox.knockback_direction = Vector2(facing_direction * 0.7, -0.75)
 				attack_hitbox.hitstun_duration = 0.36
 				_configure_hitbox(Vector2(85 * facing_direction, -65), Vector2(140, 95))
 				play_phase_anim("combo_3")
 			else:
-				attack_hitbox.damage = 28.0
-				attack_hitbox.base_knockback = 560.0
+				attack_hitbox.damage = 28.0 * dmg_scale
+				attack_hitbox.base_knockback = 560.0 * kb_scale
 				attack_hitbox.knockback_direction = Vector2(facing_direction * 0.65, -0.85)
 				attack_hitbox.hitstun_duration = 0.40
 				_configure_hitbox(Vector2(90 * facing_direction, -70), Vector2(150, 105))
@@ -447,7 +499,8 @@ func disable_hitbox() -> void:
 func open_combo_window() -> void:
 	can_chain_combo = true
 	if is_boss_ai and combo_step < 3:
-		var chain_prob := 0.55 if current_phase == BossPhase.PHASE_1_ARMORED else 0.70
+		var prof := _get_difficulty_profile()
+		var chain_prob: float = float(prof["p2_chain"] if current_phase == BossPhase.PHASE_2_BEAST else prof["p1_chain"])
 		if is_instance_valid(target_player) and abs(target_player.global_position.x - global_position.x) < 200.0 and target_player.global_position.y < 520.0:
 			if (not is_on_floor() or _has_floor_ahead(float(facing_direction), 55.0)) and randf() < chain_prob:
 				_advance_combo()
@@ -456,7 +509,12 @@ func finish_combo_animation() -> void:
 	disable_hitbox()
 	can_chain_combo = false
 	has_buffered_attack = false
+	var ended_on_finisher: bool = (_last_combo_step >= 3)
 	combo_step = 0
+	_last_combo_step = 0
+	var prof := _get_difficulty_profile()
+	var base_breather: float = float(prof["p2_breather"] if current_phase == BossPhase.PHASE_2_BEAST else prof["p1_breather"])
+	_post_combo_cooldown = base_breather + (0.12 if ended_on_finisher else 0.0)
 	if current_state == State.ATTACK:
 		change_state(State.IDLE if is_on_floor() else State.FALL)
 
@@ -503,13 +561,45 @@ func _play_phase_2_cutscene(p1_char: String, on_complete: Callable) -> void:
 	canvas.layer = 120
 	tree.root.add_child(canvas)
 
-	var vn_inst: VisualNovelPlayer = vn_scene.instantiate()
-	vn_inst.auto_start = false
-	canvas.add_child(vn_inst)
+	# Fullscreen black cover that swallows input and fades out cleanly on Phase 1 death
+	var cover := ColorRect.new()
+	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cover.color = Color(0.0, 0.0, 0.0, 0.0)
+	cover.mouse_filter = Control.MOUSE_FILTER_STOP
+	canvas.add_child(cover)
 
-	vn_inst.play_first_fallen_evolve(p1_char, func():
-		canvas.queue_free()
-		on_complete.call()
+	var fade_out_tw := create_tween()
+	fade_out_tw.set_trans(Tween.TRANS_SINE)
+	fade_out_tw.set_ease(Tween.EASE_IN_OUT)
+	fade_out_tw.tween_property(cover, "color:a", 1.0, 0.45)
+	fade_out_tw.tween_callback(func():
+		if not is_instance_valid(canvas):
+			return
+		var vn_inst: VisualNovelPlayer = vn_scene.instantiate()
+		vn_inst.auto_start = false
+		canvas.add_child(vn_inst)
+		# Handoff seamlessly: VN's own FadeOverlay starts at alpha 1.0
+		cover.visible = false
+
+		vn_inst.play_first_fallen_evolve(p1_char, func():
+			# Re-cover with black while spawning Phase 2 shockwave, then fade back in
+			if is_instance_valid(cover):
+				cover.color = Color(0.0, 0.0, 0.0, 1.0)
+				cover.visible = true
+				canvas.move_child(cover, canvas.get_child_count() - 1)
+			if is_instance_valid(vn_inst):
+				vn_inst.queue_free()
+			on_complete.call()
+			if is_instance_valid(canvas) and is_instance_valid(cover):
+				var fade_in_tw := canvas.create_tween()
+				fade_in_tw.set_trans(Tween.TRANS_SINE)
+				fade_in_tw.set_ease(Tween.EASE_IN_OUT)
+				fade_in_tw.tween_property(cover, "color:a", 0.0, 0.40)
+				fade_in_tw.tween_callback(func():
+					if is_instance_valid(canvas):
+						canvas.queue_free()
+				)
+		, true)
 	)
 
 func _execute_phase_2_shockwave() -> void:
