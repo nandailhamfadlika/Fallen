@@ -1,0 +1,4 @@
+Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 1.5 detik (36 frame @ 24 fps | Timeline 09.0s–10.5s)
+Tahap 1 (Unify 2D Anime Key Art): Lampirkan FIRST.jpg + Design/Model.png + Style_Anchor/2D_Anime_Style_Ref_1.png, tempel 1_KEY_ART_EN.txt untuk membuang black bar atas-bawah & tekstur halftone pixel.
+Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art baru, tempel 2_VIDEO_EN.txt (4 detik).
+Edit: Ambil 36 frame (1.5s) dari santai di dahan hingga awan berubah merah-ungu & tangannya menyambar tongkat emas. Simpan sebagai 07_Life_sunkibo.mp4.

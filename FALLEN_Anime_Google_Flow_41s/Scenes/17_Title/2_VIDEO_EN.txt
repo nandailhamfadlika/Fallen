@@ -1,0 +1,3 @@
+DISUSUN DI VIDEO EDITOR (Bukan di-generate di Veo):
+- Frame 0–2 (3 frame / 0.12s): Full White Impact Flash (#FFFFFF) menyambung tepat dari puncak lompatan slow-mo Scene 16.
+- Frame 3–71 (69 frame / 2.88s): Hard cut ke latar hitam pekat (#000000) dengan partikel bara merah tipis opsional; Logo.png tampil tegas di tengah layar dengan efek scale slam halus (108% -> 100% dalam 4 frame pertama lalu diam stabil), diiringi dentuman orkestra/pedang dan kalimat penutup Narator ("Eight rose. Only one would sit."), lalu fade-to-black di 12 frame terakhir menuju TitleScreen game.

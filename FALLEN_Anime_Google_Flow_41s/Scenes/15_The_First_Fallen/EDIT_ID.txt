@@ -1,0 +1,4 @@
+Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 3.5 detik (84 frame @ 24 fps | Timeline 29.0s–32.5s)
+Tahap 1 (Unify 2D Anime Key Art): Lampirkan FIRST_Ref.png + Design/Model.jpg + Style_Anchor/2D_Anime_Style_Ref_2.png, tempel 1_KEY_ART_EN.txt untuk mengubah tekstur pixel-art pada armor menjadi 2D Anime tajam dengan tetap mempertahankan pose duduk Dr. Doom 100% identik!
+Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art baru, tempel 2_VIDEO_EN.txt (4 detik).
+Edit: Ambil 84 frame (3.5s) penuh saat mata Fallen menyala, jari tangannya mengundang ke-8 petarung, dan ia mengucapkan "Welcome, Claimants. Come. Take my place." (biarkan gema kata terakhir menyambung tipis ke awal Scene 16). Simpan sebagai 15_The_First_Fallen.mp4.

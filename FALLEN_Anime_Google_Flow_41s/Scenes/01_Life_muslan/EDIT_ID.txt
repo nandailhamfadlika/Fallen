@@ -1,0 +1,4 @@
+Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 1.5 detik (36 frame @ 24 fps | Timeline 00.0s–01.5s)
+Tahap 1 (Unify 2D Anime Key Art): Buka Image Generator di Flow. Lampirkan FIRST.jpg + Design/Model.jpeg + Style_Anchor/2D_Anime_Style_Ref_1.png. Tempel 1_KEY_ART_EN.txt untuk menghilangkan garis hitam letterbox & menyeragamkan ke 2D Anime tajam.
+Tahap 2 (Video): Masuk ke Frames to Video (Veo 3.1). Masukkan gambar Key Art baru ke Start Frame, tempel 2_VIDEO_EN.txt (4 detik).
+Edit: Ambil 36 frame (1.5s) terbaik dari momen petikan gitar hangat hingga pantulan cahaya merah pertama muncul. Simpan sebagai 01_Life_muslan.mp4.

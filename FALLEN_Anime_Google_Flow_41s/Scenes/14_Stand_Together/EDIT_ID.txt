@@ -1,0 +1,4 @@
+Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 2.0 detik (48 frame @ 24 fps | Timeline 27.0s–29.0s)
+HEMAT KUOTA: TIDAK PERLU generate gambar Key Art! Gambar FIRST.png sudah 2D Anime final.
+Langsung masuk ke Frames to Video (Veo 3.1): pasang FIRST.png sebagai Start Frame (End Frame dikosongkan!), tempel 2_VIDEO_EN.txt (4 detik).
+Edit: Ambil 48 frame (2.0s) paling stabil saat kamera perlahan push-in di belakang ke-8 karakter yang menatap tahta, dengan pakaian & api handuk berkibar tertiup angin (sebelum mereka melompat). Simpan sebagai 14_Stand_Together.mp4.

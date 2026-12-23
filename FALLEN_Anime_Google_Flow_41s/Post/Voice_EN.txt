@@ -1,0 +1,17 @@
+Record Narrator separately (ElevenLabs / Google AI Studio TTS — deep, weathered dark-fantasy veteran narrator, calm and warm at 0s, ominous by 10s, solemn at 38s).
+The First Fallen's voice at 29.5s can either come directly from Veo 3.1's generated clip (15_The_First_Fallen) OR be recorded cleanly with a deep echoing sovereign baritone for consistent mixing.
+
+[00:00.5 – 00:05.5] NARRATOR (Warm, reflective, building tension):
+"Before the first king... there was an empty throne."
+
+[00:06.2 – 00:11.5] NARRATOR (Darkening as crimson light creeps into their worlds):
+"Across eight quiet lives... it heard eight unspoken wishes."
+
+[00:12.2 – 00:14.8] NARRATOR (Low, urgent over the crashing chained throne):
+"And dragged them into the abyss."
+
+[00:29.3 – 00:32.8] THE FIRST FALLEN (Calm, regal, slightly amused Dr. Doom authority, slight cathedral echo):
+"Welcome, Claimants. Come. Take my place."
+
+[00:38.2 – 00:40.6] NARRATOR (Solemn finality right after the white impact flash & FALLEN title slam):
+"Eight rose. Only one would sit."

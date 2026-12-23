@@ -1,0 +1,4 @@
+Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 3.0 detik (72 frame @ 24 fps | Timeline 21.0s–24.0s)
+Tahap 1 (Wajib Buat Key Art Duo Dulu): Lampirkan Design/Arena.jpg + Design/OmHami_Model.jpeg + Design/Butler_Model.jpeg + Style_Anchor/2D_Anime_Style_Ref_1.png. Tempel 1_KEY_ART_EN.txt untuk mendapatkan frame 2D anime Om Hami & Butler menghadapi 2 siluet hitam.
+Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art Duo 3, tempel 2_VIDEO_EN.txt (4 detik).
+Edit: Ambil 72 frame (3.0s) kombo sapuan bawah pentungan Om Hami yang diselesaikan di udara oleh sabetan handuk api Butler. Simpan sebagai 12_Duo3_OmHami_Butler.mp4.
