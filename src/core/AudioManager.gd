@@ -33,7 +33,10 @@ const BGM_PATHS: Dictionary = {
 	"stage_mad_lab": "res://assets/musics/bgm/stage_mad_lab.ogg",
 	"stage_temple_ruin": "res://assets/musics/bgm/stage_temple_ruin.ogg",
 	"stage_wild_west": "res://assets/musics/bgm/stage_wild_west.ogg",
-	"stage_heaven_secret": "res://assets/musics/bgm/stage_heaven_secret.ogg"
+	"stage_heaven_secret": "res://assets/musics/bgm/stage_heaven_secret.ogg",
+	"stage_ruined_school": "res://assets/musics/bgm/stage_ruined_school.ogg",
+	"stage_grand_velvet_lounge": "res://assets/musics/bgm/stage_grand_velvet_lounge.ogg",
+	"stage_throne_room": "res://assets/musics/bgm/stage_throne_room.ogg"
 }
 
 const STAGE_BGM_MAP: Dictionary = {
@@ -42,7 +45,10 @@ const STAGE_BGM_MAP: Dictionary = {
 	"mad_lab": "stage_mad_lab",
 	"temple_ruin": "stage_temple_ruin",
 	"wild_west": "stage_wild_west",
-	"heaven_secret": "stage_heaven_secret"
+	"heaven_secret": "stage_heaven_secret",
+	"ruined_school": "stage_ruined_school",
+	"grand_velvet_lounge": "stage_grand_velvet_lounge",
+	"throne_room": "stage_throne_room"
 }
 
 const SFX_PATHS: Dictionary = {
