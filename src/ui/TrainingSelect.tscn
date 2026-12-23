@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/ui/CampaignCharacterSelect.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/ui/TrainingSelect.gd" id="2_script"]
+
+[sub_resource type="StyleBoxFlat" id="ArenaFrame"]
+bg_color = Color(0.06, 0.025, 0.04, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.79, 0.59, 0.31, 1)
+shadow_color = Color(0.45, 0.025, 0.08, 0.45)
+shadow_size = 10
+
+[node name="TrainingSelect" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+
+[node name="ArenaPage" type="HBoxContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -580.0
+offset_top = -240.0
+offset_right = 580.0
+offset_bottom = 260.0
+theme_override_constants/separation = 32
+
+[node name="Arenas" type="VBoxContainer" parent="ArenaPage"]
+custom_minimum_size = Vector2(310, 0)
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="Showcase" type="VBoxContainer" parent="ArenaPage"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Frame" type="PanelContainer" parent="ArenaPage/Showcase"]
+custom_minimum_size = Vector2(0, 440)
+theme_override_styles/panel = SubResource("ArenaFrame")
+
+[node name="Preview" type="TextureRect" parent="ArenaPage/Showcase/Frame"]
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ArenaName" type="Label" parent="ArenaPage/Showcase"]
+theme_override_colors/font_color = Color(1, 0.83, 0.46, 1)
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1

@@ -76,6 +76,7 @@ func _ready() -> void:
 	if ResourceLoader.exists(FONT_PATH):
 		_title_font = load(FONT_PATH) as FontFile
 	_build_ui()
+	GameManager.practice_controls.device_changed.connect(_refresh_prompts)
 
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed"):
@@ -440,7 +441,15 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	GameManager.practice_controls.observe(event)
 	if _victory_backdrop and _victory_backdrop.visible:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_on_return_main_menu_pressed()
+		return
+	if _in_dialogue and event.is_action_pressed("ui_cancel") and event is InputEventJoypadButton:
+		get_viewport().set_input_as_handled()
+		_stage.pause_menu.toggle_pause()
 		return
 	if not _in_dialogue or _input_cooldown > 0.0:
 		return
@@ -501,7 +510,7 @@ func _enter_step(new_step: Step) -> void:
 
 	var is_id: bool = _is_indonesian()
 	_speaker_lbl.text = "ARON  •  PEMANDU LATIHAN" if is_id else "ARON  •  COMBAT GUIDE"
-	_advance_lbl.text = "Tekan [F] / [Enter] / [Space] atau Klik untuk lanjut ▶" if is_id else "Press [F] / [Enter] / [Space] or Click to continue ▶"
+	_update_advance_hint()
 
 	match new_step:
 		Step.INTRO:
@@ -584,9 +593,35 @@ func _enter_step(new_step: Step) -> void:
 	_show_dialogue_line(_dialogue_queue[0])
 
 
+func _update_advance_hint() -> void:
+	var controls := GameManager.practice_controls
+	if controls.joypad_id >= 0:
+		_advance_lbl.text = ("[%s] Lanjut   [%s] Menu" if _is_indonesian() else "[%s] Next   [%s] Menu") % [controls.button("ui_accept"), controls.button("ui_cancel")]
+	else:
+		_advance_lbl.text = "Tekan [F] / [Enter] / [Space] atau Klik untuk lanjut ▶" if _is_indonesian() else "Press [F] / [Enter] / [Space] or Click to continue ▶"
+
+func _prompt_text(line: String) -> String:
+	var controls := GameManager.practice_controls
+	if controls.joypad_id < 0:
+		return line
+	if _is_indonesian():
+		line = line.replace("[A]", "[LS Kiri]").replace("[D]", "[LS Kanan]").replace("[S]", "[LS Bawah]")
+	else:
+		line = line.replace("[A]", "[LS Left]").replace("[D]", "[LS Right]").replace("[S]", "[LS Down]")
+	for jump in ["[W] / [Space]", "[W]/[Space]", "[W] or [Space]", "[W] atau [Space]"]:
+		line = line.replace(jump, "[%s]" % controls.button("p1_jump"))
+	return line.replace("[F]", "[%s]" % controls.button("p1_attack")).replace("Shift", controls.button("p1_dodge"))
+
+func _refresh_prompts() -> void:
+	_update_advance_hint()
+	_update_tracker_labels()
+	if _in_dialogue and _dialogue_index < _dialogue_queue.size():
+		_full_dialogue_text = _prompt_text(_dialogue_queue[_dialogue_index])
+		_dialogue_lbl.text = _full_dialogue_text
+
 func _show_dialogue_line(line: String) -> void:
-	_full_dialogue_text = line
-	_dialogue_lbl.text = line
+	_full_dialogue_text = _prompt_text(line)
+	_dialogue_lbl.text = _full_dialogue_text
 	_dialogue_lbl.visible_characters = 0
 	_visible_chars = 0.0
 	_blip_accum = 0
@@ -598,6 +633,8 @@ func _begin_step_practice() -> void:
 	_dialogue_panel.visible = false
 	_tracker_panel.visible = true
 	_update_tracker_labels()
+	# Consume the edge of the dialogue confirm button before it becomes Jump.
+	_p1.player_input.update()
 	_set_fighters_active(true)
 
 	if _current_step == Step.BLOCK:
@@ -710,6 +747,8 @@ func _update_tracker_labels() -> void:
 		Step.DASH:
 			_tracker_title_lbl.text = "Dash Cepat — Tekan [Shift] + [A] atau [D]" if is_id else "Quick Dash — Press [Shift] + [A] or [D]"
 			_tracker_hint_lbl.text = "Tekan Shift bersamaan dengan arah gerak (cooldown 2 detik)." if is_id else "Press Shift together with a movement direction (2s cooldown)."
+	_tracker_title_lbl.text = _prompt_text(_tracker_title_lbl.text)
+	_tracker_hint_lbl.text = _prompt_text(_tracker_hint_lbl.text)
 
 
 # =============================================================================

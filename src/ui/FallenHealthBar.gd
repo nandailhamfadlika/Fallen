@@ -27,9 +27,14 @@ func set_accent_color(color: Color) -> void:
 	_build_gradient()
 	queue_redraw()
 
-func set_health_percent(percent: float) -> void:
+func set_health_percent(percent: float, continuous_healing: bool = false) -> void:
 	var next_ratio := clampf(percent / 100.0, 0.0, 1.0)
-	if not _initialized:
+	# Recovery already interpolates the actual HP. Don't restart two tweens per tick.
+	if not _initialized or (continuous_healing and next_ratio > _target_ratio):
+		if _health_tween and _health_tween.is_valid():
+			_health_tween.kill()
+		if _trail_tween and _trail_tween.is_valid():
+			_trail_tween.kill()
 		_initialized = true
 		_target_ratio = next_ratio
 		_health_ratio = next_ratio

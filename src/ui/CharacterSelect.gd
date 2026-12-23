@@ -1,10 +1,12 @@
 class_name CharacterSelect
 extends Control
 
-## Character Select Screen - 4-Player Dynamic Drop-In Lobby (VS Mode)
-## Supports Keyboard WASD, Keyboard Arrows, and Gamepads 0..3
+## Character Select Screen - Supports:
+## 1) PLAYER VS PLAYER: 4-Player Dynamic Drop-In Lobby (Keyboard WASD/IJKL & Gamepads 0..3)
+## 2) PLAYER VS COM: Single-Player 1v1 flow (P1 Character -> COM Character / Random -> AI Difficulty)
 
 const PlayerInputScript = preload("res://src/core/PlayerInput.gd")
+const METAL_FONT = preload("res://assets/fonts/MetalMania-Regular.ttf")
 
 const CHARACTERS = [
 	{
@@ -83,29 +85,67 @@ const CHARACTERS = [
 
 const PLAYER_COLORS = [
 	Color(0.2, 0.85, 1.0),   # P1 Cyan
-	Color(1.0, 0.35, 0.2),   # P2 Red / Orange
+	Color(1.0, 0.35, 0.2),   # P2 Orange / Red
 	Color(0.27, 0.88, 0.36), # P3 Green
 	Color(0.82, 0.38, 0.98)  # P4 Purple
 ]
 
+const COM_DIFFICULTY_OPTIONS = [
+	{
+		"key": "easy",
+		"label": "EASY",
+		"desc_en": "Slower reaction timing and simpler combat decisions.",
+		"desc_id": "Reaksi lebih lambat dan pengambilan keputusan sederhana.",
+		"color": Color(0.35, 0.95, 0.5)
+	},
+	{
+		"key": "medium",
+		"label": "NORMAL",
+		"desc_en": "Balanced reactions, adaptive combos, and tactical defense.",
+		"desc_id": "Perilaku seimbang, kombo adaptif, dan pertahanan taktis.",
+		"color": Color(1.0, 0.84, 0.3)
+	},
+	{
+		"key": "hard",
+		"label": "HARD",
+		"desc_en": "Fast reactions, active guard-punishes, and high aggression.",
+		"desc_id": "Reaksi cepat, blok & serangan balik tajam, agresi tinggi.",
+		"color": Color(1.0, 0.32, 0.3)
+	}
+]
+
+enum VsComStep {
+	WAIT_P1_JOIN,
+	P1_SELECT_CHAR,
+	COM_SELECT_CHAR,
+	SELECT_DIFFICULTY
+}
+
 class PlayerSlotState:
 	var player_num: int = 1
 	var is_joined: bool = false
+	var has_selected: bool = false
 	var is_ready: bool = false
-	var device_type: String = "" # "keyboard_wasd", "keyboard_arrows", "joypad"
+	var is_disconnected: bool = false
+	var device_type: String = "" # "keyboard_wasd", "keyboard_arrows", "joypad", "ai_bot"
 	var device_id: int = -1
 	var cursor_idx: int = 0
-	var input_reader = null
-	var card: Control = null
+	var input_reader: PlayerInput = null
+	var card: PlayerCard = null
 	var cursor: Panel = null
+	var cursor_tag: Label = null
 	var just_joined: bool = false
 
 var slots: Array[PlayerSlotState] = []
+var is_vs_com: bool = false
+var _vs_com_step: VsComStep = VsComStep.WAIT_P1_JOIN
+var _com_diff_index: int = 1
 var transition_started: bool = false
 var transition_generation: int = 0
 
 # UI References
 @onready var header_title: Label = $HeaderTitle
+@onready var grid_center: Panel = $GridCenter
 @onready var grid_container: GridContainer = $GridCenter/GridContainer
 @onready var match_status_lbl: Label = $MatchStatusLabel
 @onready var join_prompts: Array[Label] = [$P3JoinPrompt, $P4JoinPrompt]
@@ -126,13 +166,20 @@ var transition_generation: int = 0
 
 var slot_nodes: Array[Control] = []
 var warning_tween: Tween
-var player_layout_tween: Tween
-var _top_card_offsets: Array[Vector2] = []
+
+# Dynamic VS COM UI widgets
+var _random_com_btn: Button = null
+var _com_diff_backdrop: ColorRect = null
+var _com_diff_title_lbl: Label = null
+var _com_diff_sub_lbl: Label = null
+var _com_diff_buttons: Array[Button] = []
+var _com_diff_desc_labels: Array[Label] = []
+var _com_diff_back_btn: Button = null
 
 func _ready() -> void:
-	for card_index in range(2):
-		_top_card_offsets.append(Vector2(player_cards[card_index].offset_top, player_cards[card_index].offset_bottom))
 	GameManager.game_mode = "pvp"
+	is_vs_com = GameManager.is_vs_com_mode()
+
 	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	var am := get_node_or_null("/root/AudioManager")
@@ -143,78 +190,349 @@ func _ready() -> void:
 	slot_nodes.clear()
 	for child in grid_container.get_children():
 		if child is Control and not child is Panel:
-			var idx = slot_nodes.size()
+			var idx := slot_nodes.size()
 			slot_nodes.append(child)
 			child.mouse_filter = Control.MOUSE_FILTER_STOP
 			child.gui_input.connect(func(event: InputEvent): _on_slot_gui_input(event, idx))
 
 			# Sinkronisasi status visual terkunci
 			if idx < CHARACTERS.size():
-				var is_locked = CHARACTERS[idx].get("locked", false)
-				var lock_icon = child.get_node_or_null("LockOverlay")
+				var is_locked: bool = CHARACTERS[idx].get("locked", false)
+				var lock_icon := child.get_node_or_null("LockOverlay")
 				if lock_icon:
 					lock_icon.visible = is_locked
 				child.modulate = Color(0.45, 0.45, 0.5, 1.0) if is_locked else Color.WHITE
 
-	# Empat slot tetap digunakan; keyboard P1/P2 aktif sejak awal.
+	# Inisialisasi 4 slot
 	slots.clear()
 	for i in range(4):
-		var slot = PlayerSlotState.new()
+		var slot := PlayerSlotState.new()
 		slot.player_num = i + 1
-		slot.card = player_cards[i]
+		slot.card = player_cards[i] as PlayerCard
 		slot.cursor = player_cursors[i]
 		slot.cursor.visible = false
 		slot.cursor_idx = i % CHARACTERS.size()
+		slot.cursor_tag = _ensure_cursor_tag(slot.cursor, i)
 		slots.append(slot)
 
-		player_cards[i].visible = i < 2
+		player_cards[i].visible = (i < 2) if is_vs_com else true
 		player_cards[i].set_unjoined()
-		if i >= 2:
-			join_prompts[i - 2].visible = true
-			join_prompts[i - 2].modulate.a = 1.0
 
-	_join_player(0, "keyboard_wasd", -1)
-	_join_player(1, "keyboard_arrows", -1)
-	_update_player_panel_layout()
+	for prompt in join_prompts:
+		if prompt:
+			prompt.visible = false
+
+	if is_vs_com:
+		_setup_vs_com_ui()
 
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed"):
 		lm.locale_changed.connect(func(_l: String): _update_localized_texts())
 	_update_localized_texts()
 
+func _setup_vs_com_ui() -> void:
+	_vs_com_step = VsComStep.WAIT_P1_JOIN
+	var cur_diff := GameManager.vs_ai_difficulty.to_lower()
+	_com_diff_index = 0 if cur_diff == "easy" else (2 if cur_diff == "hard" else 1)
+
+	# Inisialisasi Slot 2 sebagai kartu COM standby (tanpa membutuhkan input device)
+	var com_slot := slots[1]
+	com_slot.device_type = "ai_bot"
+	com_slot.device_id = -1
+	com_slot.cursor_idx = 1
+	com_slot.card.set_com_card("AI OPPONENT", CHARACTERS[com_slot.cursor_idx], PlayerCard.SlotState.NOT_JOINED, "WAITING FOR PLAYER 1...")
+
+	# Tombol Random COM di bawah GridCenter
+	_random_com_btn = Button.new()
+	_random_com_btn.name = "BtnRandomCom"
+	_random_com_btn.visible = false
+	_random_com_btn.focus_mode = Control.FOCUS_NONE
+	_random_com_btn.custom_minimum_size = Vector2(230, 38)
+	_random_com_btn.set_anchors_preset(Control.PRESET_CENTER)
+	_random_com_btn.offset_left = -115.0
+	_random_com_btn.offset_top = 182.0
+	_random_com_btn.offset_right = 115.0
+	_random_com_btn.offset_bottom = 220.0
+	_random_com_btn.add_theme_font_override("font", METAL_FONT)
+	_random_com_btn.add_theme_font_size_override("font_size", 18)
+	_random_com_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))
+	_random_com_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.75))
+	var rnd_normal := StyleBoxFlat.new()
+	rnd_normal.bg_color = Color(0.11, 0.05, 0.07, 0.94)
+	rnd_normal.set_border_width_all(2)
+	rnd_normal.border_color = Color(0.85, 0.58, 0.22, 0.9)
+	rnd_normal.set_corner_radius_all(6)
+	var rnd_hover := rnd_normal.duplicate() as StyleBoxFlat
+	rnd_hover.bg_color = Color(0.28, 0.1, 0.12, 0.98)
+	rnd_hover.border_color = Color(1.0, 0.85, 0.35, 1.0)
+	_random_com_btn.add_theme_stylebox_override("normal", rnd_normal)
+	_random_com_btn.add_theme_stylebox_override("hover", rnd_hover)
+	_random_com_btn.add_theme_stylebox_override("pressed", rnd_hover)
+	_random_com_btn.text = "RANDOM COM  [R / Y]"
+	_random_com_btn.pressed.connect(_on_random_com_pressed)
+	add_child(_random_com_btn)
+
+	_build_com_difficulty_modal()
+
+func _build_com_difficulty_modal() -> void:
+	_com_diff_backdrop = ColorRect.new()
+	_com_diff_backdrop.name = "ComDifficultyModalBackdrop"
+	_com_diff_backdrop.visible = false
+	_com_diff_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_com_diff_backdrop.color = Color(0.01, 0.01, 0.02, 0.76)
+	_com_diff_backdrop.z_index = 30
+	add_child(_com_diff_backdrop)
+
+	var panel := Panel.new()
+	panel.name = "ComDifficultyPanel"
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -270.0
+	panel.offset_top = -205.0
+	panel.offset_right = 270.0
+	panel.offset_bottom = 205.0
+	var modal_style := StyleBoxFlat.new()
+	modal_style.bg_color = Color(0.06, 0.05, 0.08, 0.98)
+	modal_style.set_border_width_all(3)
+	modal_style.border_color = Color(0.78, 0.22, 0.26, 1.0)
+	modal_style.set_corner_radius_all(12)
+	modal_style.shadow_color = Color(0, 0, 0, 0.85)
+	modal_style.shadow_size = 20
+	panel.add_theme_stylebox_override("panel", modal_style)
+	_com_diff_backdrop.add_child(panel)
+
+	_com_diff_title_lbl = Label.new()
+	_com_diff_title_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_com_diff_title_lbl.offset_top = 16.0
+	_com_diff_title_lbl.offset_bottom = 48.0
+	_com_diff_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_com_diff_title_lbl.add_theme_font_override("font", METAL_FONT)
+	_com_diff_title_lbl.add_theme_font_size_override("font_size", 26)
+	_com_diff_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	_com_diff_title_lbl.text = "SELECT COM DIFFICULTY"
+	panel.add_child(_com_diff_title_lbl)
+
+	_com_diff_sub_lbl = Label.new()
+	_com_diff_sub_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_com_diff_sub_lbl.offset_top = 48.0
+	_com_diff_sub_lbl.offset_bottom = 70.0
+	_com_diff_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_com_diff_sub_lbl.add_theme_font_size_override("font_size", 13)
+	_com_diff_sub_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.86))
+	_com_diff_sub_lbl.text = "Choose COM reaction speed and combat decision intelligence"
+	panel.add_child(_com_diff_sub_lbl)
+
+	var vbox := VBoxContainer.new()
+	vbox.set_anchors_preset(Control.PRESET_CENTER)
+	vbox.offset_left = -230.0
+	vbox.offset_top = -115.0
+	vbox.offset_right = 230.0
+	vbox.offset_bottom = 130.0
+	vbox.add_theme_constant_override("separation", 10)
+	panel.add_child(vbox)
+
+	_com_diff_buttons.clear()
+	_com_diff_desc_labels.clear()
+	for i in range(COM_DIFFICULTY_OPTIONS.size()):
+		var opt: Dictionary = COM_DIFFICULTY_OPTIONS[i]
+		var btn := Button.new()
+		btn.name = "BtnDiff_" + str(opt["label"])
+		btn.custom_minimum_size = Vector2(460, 68)
+		btn.focus_mode = Control.FOCUS_NONE
+		var idx := i
+		btn.mouse_entered.connect(func():
+			if _com_diff_index != idx:
+				_com_diff_index = idx
+				_refresh_com_difficulty_highlight()
+				var am := get_node_or_null("/root/AudioManager")
+				if am:
+					am.play_sfx("select")
+		)
+		btn.pressed.connect(func(): _confirm_com_difficulty(idx))
+		vbox.add_child(btn)
+
+		var margin := MarginContainer.new()
+		margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+		margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		margin.add_theme_constant_override("margin_left", 16)
+		margin.add_theme_constant_override("margin_right", 16)
+		margin.add_theme_constant_override("margin_top", 8)
+		margin.add_theme_constant_override("margin_bottom", 8)
+		btn.add_child(margin)
+
+		var tv := VBoxContainer.new()
+		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tv.add_theme_constant_override("separation", 2)
+		margin.add_child(tv)
+
+		var hdr := Label.new()
+		hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hdr.add_theme_font_override("font", METAL_FONT)
+		hdr.add_theme_font_size_override("font_size", 21)
+		hdr.add_theme_color_override("font_color", opt["color"])
+		hdr.text = str(opt["label"])
+		tv.add_child(hdr)
+
+		var dsc := Label.new()
+		dsc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dsc.add_theme_font_size_override("font_size", 12)
+		dsc.add_theme_color_override("font_color", Color(0.78, 0.82, 0.88))
+		dsc.text = str(opt["desc_en"])
+		tv.add_child(dsc)
+
+		_com_diff_buttons.append(btn)
+		_com_diff_desc_labels.append(dsc)
+
+	_com_diff_back_btn = Button.new()
+	_com_diff_back_btn.name = "BtnComDiffBack"
+	_com_diff_back_btn.focus_mode = Control.FOCUS_NONE
+	_com_diff_back_btn.custom_minimum_size = Vector2(150, 36)
+	_com_diff_back_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_com_diff_back_btn.offset_left = -75.0
+	_com_diff_back_btn.offset_top = -50.0
+	_com_diff_back_btn.offset_right = 75.0
+	_com_diff_back_btn.offset_bottom = -14.0
+	_com_diff_back_btn.add_theme_font_override("font", METAL_FONT)
+	_com_diff_back_btn.add_theme_font_size_override("font_size", 18)
+	var back_st := StyleBoxFlat.new()
+	back_st.bg_color = Color(0.18, 0.1, 0.12, 1.0)
+	back_st.set_border_width_all(1)
+	back_st.border_color = Color(0.65, 0.25, 0.3, 1.0)
+	back_st.set_corner_radius_all(6)
+	_com_diff_back_btn.add_theme_stylebox_override("normal", back_st)
+	_com_diff_back_btn.add_theme_stylebox_override("hover", back_st)
+	_com_diff_back_btn.add_theme_stylebox_override("pressed", back_st)
+	_com_diff_back_btn.text = "BACK"
+	_com_diff_back_btn.pressed.connect(_close_com_difficulty_modal)
+	panel.add_child(_com_diff_back_btn)
+
+	_refresh_com_difficulty_highlight()
+
+func _refresh_com_difficulty_highlight() -> void:
+	for i in range(_com_diff_buttons.size()):
+		var opt: Dictionary = COM_DIFFICULTY_OPTIONS[i]
+		var accent: Color = opt["color"]
+		var is_sel: bool = (i == _com_diff_index)
+		var st := StyleBoxFlat.new()
+		st.set_corner_radius_all(6)
+		if is_sel:
+			st.bg_color = Color(lerpf(0.16, accent.r, 0.2), lerpf(0.08, accent.g, 0.2), lerpf(0.1, accent.b, 0.2), 0.98)
+			st.set_border_width_all(3)
+			st.border_color = accent
+			st.shadow_color = Color(accent.r, accent.g, accent.b, 0.45)
+			st.shadow_size = 10
+		else:
+			st.bg_color = Color(0.12, 0.08, 0.1, 0.92)
+			st.set_border_width_all(1)
+			st.border_color = Color(0.45, 0.22, 0.26, 0.8)
+		_com_diff_buttons[i].add_theme_stylebox_override("normal", st)
+		_com_diff_buttons[i].add_theme_stylebox_override("hover", st)
+		_com_diff_buttons[i].add_theme_stylebox_override("pressed", st)
+
+func _ensure_cursor_tag(cursor: Panel, slot_idx: int) -> Label:
+	if not cursor:
+		return null
+	var existing := cursor.get_node_or_null("PlayerTag") as Label
+	if existing:
+		return existing
+	var tag := Label.new()
+	tag.name = "PlayerTag"
+	tag.text = "P%d" % (slot_idx + 1)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_font_size_override("font_size", 13)
+	tag.add_theme_color_override("font_color", PLAYER_COLORS[slot_idx])
+	tag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	tag.add_theme_constant_override("outline_size", 4)
+	tag.size = Vector2(44, 18)
+	match slot_idx:
+		0:
+			tag.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			tag.position = Vector2(4, 2)
+			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		1:
+			tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			tag.offset_left = -46
+			tag.offset_top = 2
+			tag.offset_right = -4
+			tag.offset_bottom = 20
+			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		2:
+			tag.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			tag.offset_left = 4
+			tag.offset_top = -20
+			tag.offset_right = 46
+			tag.offset_bottom = -2
+			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		3:
+			tag.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			tag.offset_left = -46
+			tag.offset_top = -20
+			tag.offset_right = -4
+			tag.offset_bottom = -2
+			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cursor.add_child(tag)
+	return tag
+
 func _update_localized_texts() -> void:
 	if header_title:
-		header_title.text = tr("CS_HEADER")
+		header_title.text = "PLAYER VS COM" if is_vs_com else tr("CS_HEADER")
 	var hint := get_node_or_null("HintLabel") as Label
 	if hint:
-		hint.text = tr("CS_HINT_CONTROLS")
+		hint.text = tr("CS_HINT_CONTROLS").replace("[ESC]", "[ESC / B]")
+	if is_vs_com and not _com_diff_desc_labels.is_empty():
+		var lm := get_node_or_null("/root/LocalizationManager")
+		var is_id: bool = lm != null and lm.has_method("get_locale") and String(lm.call("get_locale")) == "id"
+		if _com_diff_title_lbl:
+			_com_diff_title_lbl.text = "PILIH KESULITAN COM" if is_id else "SELECT COM DIFFICULTY"
+		if _com_diff_sub_lbl:
+			_com_diff_sub_lbl.text = "Pilih kecepatan reaksi dan kecerdasan bertarung COM" if is_id else "Choose COM reaction speed and combat decision intelligence"
+		for i in range(_com_diff_desc_labels.size()):
+			var opt: Dictionary = COM_DIFFICULTY_OPTIONS[i]
+			_com_diff_desc_labels[i].text = str(opt["desc_id"] if is_id else opt["desc_en"])
+		if _com_diff_back_btn:
+			_com_diff_back_btn.text = tr("UI_BACK")
 	_update_status_banner()
 	for slot in slots:
-		if not slot.is_joined and slot.card:
-			slot.card.set_unjoined()
+		if slot.card:
+			slot.card.refresh_texts()
 
-func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx: int = -1) -> void:
+func _format_device_name(dev_type: String, dev_id: int) -> String:
+	match dev_type:
+		"keyboard_wasd":
+			return "KEYBOARD (WASD)"
+		"keyboard_arrows":
+			return "KEYBOARD (IJKL)"
+		"joypad":
+			return "CONTROLLER %d" % (dev_id + 1)
+		"ai_bot":
+			return "AI OPPONENT"
+		_:
+			return "UNKNOWN"
+
+func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx: int = -1) -> bool:
 	if slot_idx < 0 or slot_idx >= slots.size():
-		return
+		return false
+	if is_vs_com and slot_idx != 0:
+		return false
 
-	var slot = slots[slot_idx]
+	var slot := slots[slot_idx]
 	if slot.is_joined:
-		return
-	if dev_type == "joypad" and _is_device_already_joined(dev_type, dev_id):
-		return
+		return false
+	if _is_device_already_joined(dev_type, dev_id):
+		return false
 
 	slot.is_joined = true
+	slot.has_selected = false
 	slot.is_ready = false
+	slot.is_disconnected = false
 	slot.just_joined = true
 	slot.device_type = dev_type
 	slot.device_id = dev_id
 
-	if initial_char_idx >= 0:
+	if initial_char_idx >= 0 and initial_char_idx < CHARACTERS.size():
 		slot.cursor_idx = initial_char_idx
 	else:
 		slot.cursor_idx = slot_idx % CHARACTERS.size()
 
-	# Inisialisasi Input Reader
 	slot.input_reader = PlayerInputScript.new()
 	match dev_type:
 		"keyboard_wasd":
@@ -225,27 +543,17 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 			slot.input_reader.device_type = slot.input_reader.DeviceType.JOYPAD
 			slot.input_reader.joypad_id = dev_id
 
-	# Sinkronkan state awal input agar tidak langsung membaca just_pressed di frame join
-	slot.input_reader.update()
-	slot.input_reader.attack_just_pressed = false
-	slot.input_reader.jump_just_pressed = false
-	slot.input_reader.dodge_just_pressed = false
-	slot.input_reader.confirm_just_pressed = false
-	slot.input_reader.cancel_just_pressed = false
+	_sync_and_clear_reader(slot.input_reader)
 
-	# Tentukan nama device untuk kartu
-	var dev_name = "KEYBOARD WASD"
-	if dev_type == "keyboard_arrows":
-		dev_name = "KEYBOARD (IJKL)"
-	elif dev_type == "joypad":
-		dev_name = "GAMEPAD %d" % (dev_id + 1)
-
-	slot.card.set_joined(dev_name, CHARACTERS[slot.cursor_idx])
+	slot.card.set_joined(_format_device_name(dev_type, dev_id), CHARACTERS[slot.cursor_idx])
 	slot.card.visible = true
-	if slot_idx >= 2:
-		join_prompts[slot_idx - 2].visible = false
-		slot.card.play_join_transition()
+	slot.card.play_join_transition()
 	slot.cursor.visible = true
+	_update_cursor_style(slot_idx)
+
+	if is_vs_com:
+		_vs_com_step = VsComStep.P1_SELECT_CHAR
+		slots[1].card.set_com_card("AI OPPONENT", CHARACTERS[slots[1].cursor_idx], PlayerCard.SlotState.NOT_JOINED, "STANDBY FOR P1...")
 
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
@@ -253,21 +561,40 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 
 	call_deferred("_update_cursor_position", slot_idx)
 	_update_status_banner()
-	_update_player_panel_layout()
+	return true
+
+func _sync_and_clear_reader(reader: PlayerInput) -> void:
+	if not reader:
+		return
+	reader.update()
+	reader.attack_just_pressed = false
+	reader.jump_just_pressed = false
+	reader.dodge_just_pressed = false
+	reader.confirm_just_pressed = false
+	reader.cancel_just_pressed = false
+	reader.start_just_pressed = false
+	reader.up_just_pressed = false
+	reader.down_just_pressed = false
+	reader.left_just_pressed = false
+	reader.right_just_pressed = false
 
 func _leave_player(slot_idx: int) -> void:
-	if slot_idx < 2 or slot_idx >= slots.size():
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return
+	var slot := slots[slot_idx]
+	if not slot.is_joined:
 		return
 
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_sfx("back")
 
-	var slot = slots[slot_idx]
 	transition_generation += 1
 	transition_started = false
 	slot.is_joined = false
+	slot.has_selected = false
 	slot.is_ready = false
+	slot.is_disconnected = false
 	slot.just_joined = false
 	slot.device_type = ""
 	slot.device_id = -1
@@ -276,30 +603,20 @@ func _leave_player(slot_idx: int) -> void:
 
 	slot.card.set_unjoined()
 	slot.card.play_leave_transition()
-	var prompt := join_prompts[slot_idx - 2]
-	prompt.visible = true
-	prompt.modulate.a = 0.0
-	var prompt_tween := create_tween()
-	prompt_tween.tween_property(prompt, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE)
-	_update_status_banner()
-	_update_player_panel_layout()
 
-func _update_player_panel_layout() -> void:
-	if slots.is_empty() or _top_card_offsets.size() != 2:
-		return
-	var joined_count: int = 0
-	for slot in slots:
-		if slot.is_joined:
-			joined_count += 1
-	var target_shift: float = -30.0 if joined_count >= 3 else 0.0
-	if player_layout_tween and player_layout_tween.is_valid():
-		player_layout_tween.kill()
-	player_layout_tween = create_tween().set_parallel(true)
-	player_layout_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	for card_index in range(2):
-		var card := player_cards[card_index]
-		player_layout_tween.tween_property(card, "offset_top", _top_card_offsets[card_index].x + target_shift, 0.24)
-		player_layout_tween.tween_property(card, "offset_bottom", _top_card_offsets[card_index].y + target_shift, 0.24)
+	if is_vs_com and slot_idx == 0:
+		_vs_com_step = VsComStep.WAIT_P1_JOIN
+		if _random_com_btn:
+			_random_com_btn.visible = false
+		if _com_diff_backdrop:
+			_com_diff_backdrop.visible = false
+		slots[1].is_joined = false
+		slots[1].has_selected = false
+		slots[1].is_ready = false
+		slots[1].cursor.visible = false
+		slots[1].card.set_com_card("AI OPPONENT", CHARACTERS[slots[1].cursor_idx], PlayerCard.SlotState.NOT_JOINED, "WAITING FOR PLAYER 1...")
+
+	_update_status_banner()
 
 func _is_device_already_joined(dev_type: String, dev_id: int) -> bool:
 	for slot in slots:
@@ -308,146 +625,602 @@ func _is_device_already_joined(dev_type: String, dev_id: int) -> bool:
 				return true
 	return false
 
+func _find_slot_by_device(dev_type: String, dev_id: int) -> int:
+	for i in range(slots.size()):
+		var slot := slots[i]
+		if slot.is_joined and slot.device_type == dev_type and slot.device_id == dev_id:
+			return i
+	return -1
+
 func _find_first_empty_slot() -> int:
+	if is_vs_com:
+		return 0 if not slots[0].is_joined else -1
 	for i in range(slots.size()):
 		if not slots[i].is_joined:
 			return i
 	return -1
 
-func _input(event: InputEvent) -> void:
-	if not event is InputEventJoypadButton:
-		return
-	var joy_event := event as InputEventJoypadButton
-	if joy_event.button_index != JOY_BUTTON_START:
-		return
-	if not joy_event.pressed:
-		return
-	# Start is reserved for joining in Character Select, never for the global pause action.
-	get_viewport().set_input_as_handled()
-	if transition_started:
-		return
-	if not Input.get_connected_joypads().has(joy_event.device):
-		return
-	if _is_device_already_joined("joypad", joy_event.device):
-		return
+func _can_return_with_pad(device: int) -> bool:
+	# Empty lobby or sole owner without a locked choice. Other states are
+	# handled by the slot reader, including COM difficulty and unready.
+	for slot in slots:
+		if not slot.is_joined:
+			continue
+		if slot.device_type != "joypad" or slot.device_id != device or slot.is_disconnected:
+			return false
+		if slot.has_selected or slot.is_ready:
+			return false
+	return true
 
-	for slot_idx in range(2, slots.size()):
-		if not slots[slot_idx].is_joined:
-			_join_player(slot_idx, "joypad", joy_event.device)
+func _return_to_main_menu() -> void:
+	transition_started = true
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("back")
+	GameManager.go_to_main_menu()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var key_ev := event as InputEventKey
+		if not key_ev.pressed or key_ev.echo:
+			return
+		if key_ev.physical_keycode == KEY_ESCAPE or key_ev.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			if is_vs_com and _vs_com_step == VsComStep.SELECT_DIFFICULTY and not transition_started:
+				_close_com_difficulty_modal()
+				return
+			if not transition_started:
+				_return_to_main_menu()
 			return
 
+		if transition_started:
+			return
+
+		# Shortcut Random COM [R] saat memilih karakter COM
+		if is_vs_com and _vs_com_step == VsComStep.COM_SELECT_CHAR and key_ev.physical_keycode == KEY_R:
+			get_viewport().set_input_as_handled()
+			_on_random_com_pressed()
+			return
+
+		# Join Keyboard WASD ([F] / [SPACE])
+		if key_ev.physical_keycode == KEY_F or key_ev.physical_keycode == KEY_SPACE:
+			if not _is_device_already_joined("keyboard_wasd", -1):
+				var empty_idx := _find_first_empty_slot()
+				if empty_idx != -1:
+					_join_player(empty_idx, "keyboard_wasd", -1)
+					get_viewport().set_input_as_handled()
+			return
+
+		# Join Keyboard IJKL ([H] / [ENTER] / [KP_ENTER])
+		if key_ev.physical_keycode == KEY_H or key_ev.physical_keycode == KEY_ENTER or key_ev.physical_keycode == KEY_KP_ENTER:
+			if not _is_device_already_joined("keyboard_arrows", -1):
+				var empty_idx := _find_first_empty_slot()
+				if empty_idx != -1:
+					_join_player(empty_idx, "keyboard_arrows", -1)
+					get_viewport().set_input_as_handled()
+			return
+
+	elif event is InputEventJoypadButton:
+		var joy_event := event as InputEventJoypadButton
+		if joy_event.button_index == JOY_BUTTON_START:
+			get_viewport().set_input_as_handled()
+		if not joy_event.pressed or transition_started or joy_event.device < 0:
+			return
+		if joy_event.is_action_pressed("ui_cancel") and _can_return_with_pad(joy_event.device):
+			get_viewport().set_input_as_handled()
+			_return_to_main_menu()
+			return
+
+		# Shortcut Random COM [Y / Triangle] pada controller P1 saat memilih karakter COM
+		if is_vs_com and _vs_com_step == VsComStep.COM_SELECT_CHAR:
+			if slots[0].is_joined and slots[0].device_type == "joypad" and slots[0].device_id == joy_event.device:
+				if joy_event.button_index == JOY_BUTTON_Y:
+					get_viewport().set_input_as_handled()
+					_on_random_com_pressed()
+					return
+
+		if joy_event.button_index != JOY_BUTTON_START and joy_event.button_index != JOY_BUTTON_A:
+			return
+
+		if not _is_device_already_joined("joypad", joy_event.device):
+			var empty_idx := _find_first_empty_slot()
+			if empty_idx != -1:
+				_join_player(empty_idx, "joypad", joy_event.device)
+				get_viewport().set_input_as_handled()
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
-	if connected:
-		return
-	for slot_idx in range(2, slots.size()):
+	for slot_idx in range(slots.size()):
 		var slot := slots[slot_idx]
-		if slot.is_joined and slot.device_type == "joypad" and slot.device_id == device:
-			_leave_player(slot_idx)
-			return
+		if not slot.is_joined or slot.device_type != "joypad" or slot.device_id != device:
+			continue
 
+		if not connected:
+			transition_generation += 1
+			transition_started = false
+			slot.is_disconnected = true
+			slot.card.set_disconnected_state(true)
+			_update_cursor_style(slot_idx)
+			_update_status_banner()
+			var am := get_node_or_null("/root/AudioManager")
+			if am:
+				am.play_sfx("back")
+		else:
+			slot.is_disconnected = false
+			slot.just_joined = true
+			_sync_and_clear_reader(slot.input_reader)
+			slot.card.set_disconnected_state(false)
+			_update_cursor_style(slot_idx)
+			var am := get_node_or_null("/root/AudioManager")
+			if am:
+				am.play_sfx("confirm")
+			if is_vs_com:
+				_update_status_banner()
+			else:
+				_check_all_ready()
 
 func _process(_delta: float) -> void:
 	if transition_started:
 		return
 
-	# ESC untuk kembali ke Main Menu
-	# Use keyboard Escape here. The global pause action also contains joypad Start,
-	# which Character Select reserves exclusively for controller joining.
-	if Input.is_physical_key_pressed(KEY_ESCAPE):
-		var am := get_node_or_null("/root/AudioManager")
-		if am:
-			am.play_sfx("back")
-		GameManager.go_to_main_menu()
+	if is_vs_com:
+		_process_vs_com_input()
 		return
 
-	# Proses input pemain yang sudah bergabung; join controller ditangani per-event.
+	# PLAYER VS PLAYER: Proses input masing-masing slot secara independen
 	for i in range(slots.size()):
-		var slot = slots[i]
-		if not slot.is_joined or slot.input_reader == null:
+		var slot := slots[i]
+		if not slot.is_joined or slot.input_reader == null or slot.is_disconnected:
 			continue
 
 		slot.input_reader.update()
 
-		# Jika baru join pada frame ini/sebelumnya, tunggu sampai tombol aksi dilepas
 		if slot.just_joined:
-			if not slot.input_reader.attack_held and not slot.input_reader.jump_held:
+			if (not slot.input_reader.confirm_held and
+				not slot.input_reader.start_held and
+				not slot.input_reader.attack_held and
+				not slot.input_reader.jump_held):
 				slot.just_joined = false
 			continue
 
-		if not slot.is_ready:
-			# Navigasi Grid 4x2
-			var move_dir = Vector2i.ZERO
-			if slot.input_reader.left_just_pressed:
-				move_dir.x = -1
-			elif slot.input_reader.right_just_pressed:
-				move_dir.x = 1
-			elif slot.input_reader.up_just_pressed:
-				move_dir.y = -1
-			elif slot.input_reader.down_just_pressed:
-				move_dir.y = 1
-
-			if move_dir != Vector2i.ZERO:
-				slot.cursor_idx = _navigate_grid(slot.cursor_idx, move_dir)
-				slot.card.update_character(CHARACTERS[slot.cursor_idx])
-				_update_cursor_position(i)
-				var am := get_node_or_null("/root/AudioManager")
-				if am:
-					am.play_sfx("select")
-
-			# Konfirmasi Pilihan (F / H / Gamepad Cross [A])
-			if slot.input_reader.confirm_just_pressed:
-				var char_data = CHARACTERS[slot.cursor_idx]
-				if char_data.get("locked", false):
-					var am := get_node_or_null("/root/AudioManager")
-					if am:
-						am.play_sfx("error")
-					_show_warning(tr("CS_WARN_LOCKED") % slot.player_num)
-				else:
-					var am := get_node_or_null("/root/AudioManager")
-					if am:
-						am.play_sfx("confirm")
-					slot.is_ready = true
-					slot.card.set_ready_state(true)
-					_check_all_ready()
-
-			# Keluar dari Slot (Cancel / Dodge Button / Shift / U / Circle [B])
-			elif slot.input_reader.cancel_just_pressed or slot.input_reader.dodge_just_pressed:
-				_leave_player(i)
-		else:
-			# Batalkan status READY (Cancel / Dodge atau Down)
-			if slot.input_reader.cancel_just_pressed or slot.input_reader.dodge_just_pressed or slot.input_reader.down_just_pressed:
+		if slot.is_ready:
+			if slot.input_reader.cancel_just_pressed:
 				var am := get_node_or_null("/root/AudioManager")
 				if am:
 					am.play_sfx("back")
 				slot.is_ready = false
-				slot.card.set_ready_state(false)
+				slot.has_selected = false
+				slot.card.set_selection_state(PlayerCard.SlotState.SELECTING)
+				_update_cursor_style(i)
 				_update_status_banner()
+			continue
+
+		if slot.has_selected:
+			if slot.input_reader.confirm_just_pressed or slot.input_reader.start_just_pressed:
+				_try_ready_slot(i)
+			elif slot.input_reader.cancel_just_pressed:
+				var am := get_node_or_null("/root/AudioManager")
+				if am:
+					am.play_sfx("back")
+				slot.has_selected = false
+				slot.card.set_selection_state(PlayerCard.SlotState.SELECTING)
+				_update_cursor_style(i)
+				_update_status_banner()
+			continue
+
+		var move_dir := Vector2i.ZERO
+		if slot.input_reader.left_just_pressed:
+			move_dir.x = -1
+		elif slot.input_reader.right_just_pressed:
+			move_dir.x = 1
+		elif slot.input_reader.up_just_pressed:
+			move_dir.y = -1
+		elif slot.input_reader.down_just_pressed:
+			move_dir.y = 1
+
+		if move_dir != Vector2i.ZERO:
+			slot.cursor_idx = _navigate_grid(slot.cursor_idx, move_dir)
+			slot.card.update_character(CHARACTERS[slot.cursor_idx])
+			_update_cursor_position(i)
+			var am := get_node_or_null("/root/AudioManager")
+			if am:
+				am.play_sfx("select")
+
+		if slot.input_reader.start_just_pressed:
+			_try_ready_slot(i)
+		elif slot.input_reader.confirm_just_pressed:
+			_try_select_character(i)
+		elif slot.input_reader.cancel_just_pressed:
+			_leave_player(i)
+
+# ==============================================================================
+# PLAYER VS COM SINGLE-PLAYER FLOW
+# ==============================================================================
+
+func _process_vs_com_input() -> void:
+	var p1 := slots[0]
+	if not p1.is_joined or p1.input_reader == null or p1.is_disconnected:
+		return
+
+	p1.input_reader.update()
+
+	if p1.just_joined:
+		if (not p1.input_reader.confirm_held and
+			not p1.input_reader.start_held and
+			not p1.input_reader.attack_held and
+			not p1.input_reader.jump_held):
+			p1.just_joined = false
+		return
+
+	match _vs_com_step:
+		VsComStep.P1_SELECT_CHAR:
+			var move_dir := _read_grid_dir(p1.input_reader)
+			if move_dir != Vector2i.ZERO:
+				p1.cursor_idx = _navigate_grid(p1.cursor_idx, move_dir)
+				p1.card.update_character(CHARACTERS[p1.cursor_idx])
+				_update_cursor_position(0)
+				var am := get_node_or_null("/root/AudioManager")
+				if am:
+					am.play_sfx("select")
+
+			if p1.input_reader.confirm_just_pressed or p1.input_reader.start_just_pressed:
+				_lock_vs_com_p1_character()
+			elif p1.input_reader.cancel_just_pressed:
+				_leave_player(0)
+
+		VsComStep.COM_SELECT_CHAR:
+			var com := slots[1]
+			var move_dir := _read_grid_dir(p1.input_reader)
+			if move_dir != Vector2i.ZERO:
+				com.cursor_idx = _navigate_grid(com.cursor_idx, move_dir)
+				com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.SELECTING, "SELECT COM FIGHTER...")
+				_update_cursor_position(1)
+				var am := get_node_or_null("/root/AudioManager")
+				if am:
+					am.play_sfx("select")
+
+			if p1.input_reader.confirm_just_pressed or p1.input_reader.start_just_pressed:
+				_lock_vs_com_opponent_and_open_difficulty()
+			elif p1.input_reader.cancel_just_pressed:
+				_back_to_vs_com_p1_select()
+
+		VsComStep.SELECT_DIFFICULTY:
+			if p1.input_reader.up_just_pressed:
+				_com_diff_index = (_com_diff_index - 1 + COM_DIFFICULTY_OPTIONS.size()) % COM_DIFFICULTY_OPTIONS.size()
+				_refresh_com_difficulty_highlight()
+				var am := get_node_or_null("/root/AudioManager")
+				if am:
+					am.play_sfx("select")
+			elif p1.input_reader.down_just_pressed:
+				_com_diff_index = (_com_diff_index + 1) % COM_DIFFICULTY_OPTIONS.size()
+				_refresh_com_difficulty_highlight()
+				var am := get_node_or_null("/root/AudioManager")
+				if am:
+					am.play_sfx("select")
+			elif p1.input_reader.confirm_just_pressed or p1.input_reader.start_just_pressed:
+				_confirm_com_difficulty(_com_diff_index)
+			elif p1.input_reader.cancel_just_pressed:
+				_close_com_difficulty_modal()
+
+func _read_grid_dir(reader: PlayerInput) -> Vector2i:
+	var move_dir := Vector2i.ZERO
+	if reader.left_just_pressed:
+		move_dir.x = -1
+	elif reader.right_just_pressed:
+		move_dir.x = 1
+	elif reader.up_just_pressed:
+		move_dir.y = -1
+	elif reader.down_just_pressed:
+		move_dir.y = 1
+	return move_dir
+
+func _lock_vs_com_p1_character() -> void:
+	var p1 := slots[0]
+	var char_data: Dictionary = CHARACTERS[p1.cursor_idx]
+	if char_data.get("locked", false):
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("back")
+		_show_warning(tr("CS_WARN_LOCKED") % p1.player_num)
+		return
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("confirm")
+
+	p1.has_selected = true
+	p1.is_ready = true
+	p1.card.set_selection_state(PlayerCard.SlotState.READY)
+	_update_cursor_style(0)
+
+	# Aktifkan pemilihan karakter COM tanpa butuh perangkat kedua
+	var com := slots[1]
+	com.is_joined = true
+	com.has_selected = false
+	com.is_ready = false
+	com.device_type = "ai_bot"
+	com.device_id = -1
+	if com.cursor_idx == p1.cursor_idx:
+		com.cursor_idx = (p1.cursor_idx + 1) % CHARACTERS.size()
+	com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.SELECTING, "SELECT COM FIGHTER...")
+	com.cursor.visible = true
+	_update_cursor_style(1)
+	call_deferred("_update_cursor_position", 1)
+
+	_vs_com_step = VsComStep.COM_SELECT_CHAR
+	if _random_com_btn:
+		_random_com_btn.visible = true
+	_update_status_banner()
+
+func _back_to_vs_com_p1_select() -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("back")
+
+	var com := slots[1]
+	com.is_joined = false
+	com.has_selected = false
+	com.is_ready = false
+	com.cursor.visible = false
+	com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.NOT_JOINED, "STANDBY FOR P1...")
+
+	if _random_com_btn:
+		_random_com_btn.visible = false
+
+	var p1 := slots[0]
+	p1.has_selected = false
+	p1.is_ready = false
+	p1.card.set_selection_state(PlayerCard.SlotState.SELECTING)
+	_update_cursor_style(0)
+
+	_vs_com_step = VsComStep.P1_SELECT_CHAR
+	_update_status_banner()
+
+func _on_random_com_pressed() -> void:
+	if not is_vs_com or _vs_com_step != VsComStep.COM_SELECT_CHAR or transition_started:
+		return
+	var unlocked_indices: Array[int] = []
+	for i in range(CHARACTERS.size()):
+		if not CHARACTERS[i].get("locked", false):
+			unlocked_indices.append(i)
+	if unlocked_indices.is_empty():
+		return
+	var com := slots[1]
+	var chosen_idx: int = unlocked_indices[randi() % unlocked_indices.size()]
+	if unlocked_indices.size() > 1 and chosen_idx == com.cursor_idx:
+		chosen_idx = unlocked_indices[(unlocked_indices.find(chosen_idx) + 1 + (randi() % (unlocked_indices.size() - 1))) % unlocked_indices.size()]
+	com.cursor_idx = chosen_idx
+	com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.SELECTING, "RANDOM COM SELECTED")
+	_update_cursor_position(1)
+	_lock_vs_com_opponent_and_open_difficulty()
+
+func _lock_vs_com_opponent_and_open_difficulty() -> void:
+	var com := slots[1]
+	var char_data: Dictionary = CHARACTERS[com.cursor_idx]
+	if char_data.get("locked", false):
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("back")
+		_show_warning("COM: Fighter is locked!")
+		return
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("confirm")
+
+	com.has_selected = true
+	com.is_ready = false
+	com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.CHARACTER_SELECTED, "SELECT DIFFICULTY...")
+	_update_cursor_style(1)
+
+	if _random_com_btn:
+		_random_com_btn.visible = false
+	_vs_com_step = VsComStep.SELECT_DIFFICULTY
+	_sync_and_clear_reader(slots[0].input_reader)
+	_refresh_com_difficulty_highlight()
+	if _com_diff_backdrop:
+		_com_diff_backdrop.visible = true
+	_update_status_banner()
+
+func _close_com_difficulty_modal() -> void:
+	if _com_diff_backdrop:
+		_com_diff_backdrop.visible = false
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("back")
+	var com := slots[1]
+	com.has_selected = false
+	com.is_ready = false
+	com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.SELECTING, "SELECT COM FIGHTER...")
+	_update_cursor_style(1)
+	if _random_com_btn:
+		_random_com_btn.visible = true
+	_vs_com_step = VsComStep.COM_SELECT_CHAR
+	_sync_and_clear_reader(slots[0].input_reader)
+	_update_status_banner()
+
+func _confirm_com_difficulty(diff_idx: int) -> void:
+	if transition_started or diff_idx < 0 or diff_idx >= COM_DIFFICULTY_OPTIONS.size():
+		return
+	var p1 := slots[0]
+	if not p1.is_joined or p1.is_disconnected:
+		return
+
+	_com_diff_index = diff_idx
+	var opt: Dictionary = COM_DIFFICULTY_OPTIONS[diff_idx]
+	var diff_key: String = str(opt["key"])
+	var diff_label: String = str(opt["label"])
+
+	if _com_diff_backdrop:
+		_com_diff_backdrop.visible = false
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("confirm")
+
+	GameManager.vs_ai_difficulty = diff_key
+	var com := slots[1]
+	com.has_selected = true
+	com.is_ready = true
+	com.card.set_com_card("AI • %s" % diff_label, CHARACTERS[com.cursor_idx], PlayerCard.SlotState.READY, "COM READY! (%s)" % diff_label)
+	_update_cursor_style(1)
+
+	_launch_vs_com_match(diff_key)
+
+func _launch_vs_com_match(diff_key: String) -> void:
+	if transition_started:
+		return
+	var p1 := slots[0]
+	var com := slots[1]
+	if not p1.is_joined or p1.is_disconnected:
+		return
+
+	transition_started = true
+	transition_generation += 1
+	var generation := transition_generation
+	match_status_lbl.text = tr("CS_STATUS_PREPARE_BATTLE")
+	match_status_lbl.modulate = Color(1.0, 0.2, 0.2)
+
+	var tween := create_tween()
+	tween.tween_property(match_status_lbl, "scale", Vector2(1.2, 1.2), 0.2)
+	tween.tween_property(match_status_lbl, "scale", Vector2(1.0, 1.0), 0.2)
+
+	await get_tree().create_timer(0.85).timeout
+	if not is_inside_tree() or not transition_started or generation != transition_generation:
+		return
+	if not p1.is_joined or p1.is_disconnected:
+		transition_started = false
+		_update_status_banner()
+		return
+
+	var roster: Array[Dictionary] = [
+		{
+			"player_id": 1,
+			"is_joined": true,
+			"is_ready": true,
+			"device_type": p1.device_type,
+			"device_id": p1.device_id,
+			"character": CHARACTERS[p1.cursor_idx]["id"],
+			"color": PLAYER_COLORS[0]
+		},
+		{
+			"player_id": 2,
+			"is_joined": true,
+			"is_ready": true,
+			"device_type": "ai_bot",
+			"device_id": -1,
+			"is_ai": true,
+			"difficulty": diff_key,
+			"character": CHARACTERS[com.cursor_idx]["id"],
+			"color": PLAYER_COLORS[1]
+		}
+	]
+	if not GameManager.start_pvp_multi(roster):
+		transition_started = false
+		_update_status_banner()
+		return
+	GameManager.go_to_stage_select()
+
+# ==============================================================================
+# SHARED PVP HELPERS
+# ==============================================================================
+
+func _try_select_character(slot_idx: int) -> void:
+	var slot := slots[slot_idx]
+	var char_data: Dictionary = CHARACTERS[slot.cursor_idx]
+	if char_data.get("locked", false):
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("back")
+		_show_warning(tr("CS_WARN_LOCKED") % slot.player_num)
+		return
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("confirm")
+	slot.has_selected = true
+	slot.is_ready = false
+	slot.card.set_selection_state(PlayerCard.SlotState.CHARACTER_SELECTED)
+	_update_cursor_style(slot_idx)
+	_update_status_banner()
+
+func _try_ready_slot(slot_idx: int) -> void:
+	var slot := slots[slot_idx]
+	var char_data: Dictionary = CHARACTERS[slot.cursor_idx]
+	if char_data.get("locked", false):
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("back")
+		_show_warning(tr("CS_WARN_LOCKED") % slot.player_num)
+		return
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("confirm")
+	slot.has_selected = true
+	slot.is_ready = true
+	slot.card.set_selection_state(PlayerCard.SlotState.READY)
+	_update_cursor_style(slot_idx)
+	_check_all_ready()
+
+func _update_cursor_style(slot_idx: int) -> void:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return
+	var slot := slots[slot_idx]
+	if not slot.cursor:
+		return
+	var base_color: Color = PLAYER_COLORS[slot_idx]
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(4)
+	if slot.is_disconnected:
+		style.bg_color = Color(0.8, 0.15, 0.1, 0.12)
+		style.border_color = Color(1.0, 0.3, 0.2, 0.75)
+		style.set_border_width_all(3)
+		style.shadow_color = Color(1.0, 0.25, 0.2, 0.35)
+		style.shadow_size = 4
+	elif slot.is_ready:
+		style.bg_color = Color(base_color.r, base_color.g, base_color.b, 0.22)
+		style.border_color = base_color.lightened(0.32)
+		style.set_border_width_all(5)
+		style.shadow_color = Color(base_color.r, base_color.g, base_color.b, 0.85)
+		style.shadow_size = 9
+	elif slot.has_selected:
+		style.bg_color = Color(base_color.r, base_color.g, base_color.b, 0.15)
+		style.border_color = base_color.lightened(0.25)
+		style.set_border_width_all(4)
+		style.shadow_color = Color(base_color.r, base_color.g, base_color.b, 0.7)
+		style.shadow_size = 8
+	else:
+		style.bg_color = Color(base_color.r, base_color.g, base_color.b, 0.04)
+		style.border_color = base_color
+		style.set_border_width_all(3)
+		style.shadow_color = Color(base_color.r, base_color.g, base_color.b, 0.55)
+		style.shadow_size = 6
+	slot.cursor.add_theme_stylebox_override("panel", style)
+	if slot.cursor_tag:
+		var prefix := "COM" if (is_vs_com and slot_idx == 1) else ("P%d" % slot.player_num)
+		slot.cursor_tag.text = "%s!" % prefix if slot.is_disconnected else ("%s✓" % prefix if slot.is_ready else prefix)
 
 func _navigate_grid(curr: int, dir: Vector2i) -> int:
-	# 4 columns x 2 rows
-	# [0: Aron]   [1: Om Hami] [2: Kemet]   [3: Butler]
-	# [4: Mike]   [5: Muslan]  [6: Rin]     [7: Sunkibo]
-	if dir.y > 0: # DOWN
+	if dir.y > 0:
 		return (curr + 4) if curr < 4 else (curr - 4)
-	elif dir.y < 0: # UP
+	elif dir.y < 0:
 		return (curr - 4) if curr >= 4 else (curr + 4)
-	elif dir.x > 0: # RIGHT
+	elif dir.x > 0:
 		return (curr - 3) if (curr % 4 == 3) else (curr + 1)
-	elif dir.x < 0: # LEFT
+	elif dir.x < 0:
 		return (curr + 3) if (curr % 4 == 0) else (curr - 1)
 	return curr
 
 func _update_cursor_position(slot_idx: int) -> void:
 	if slot_idx < 0 or slot_idx >= slots.size():
 		return
-	var slot = slots[slot_idx]
+	var slot := slots[slot_idx]
 	if not slot.is_joined or slot.cursor == null or not slot.cursor.visible:
 		return
 
 	if slot.cursor_idx >= 0 and slot.cursor_idx < slot_nodes.size():
-		var target_node = slot_nodes[slot.cursor_idx]
-		var offset = slot_idx * 3
+		var target_node := slot_nodes[slot.cursor_idx]
+		var offset := slot_idx * 3
 		slot.cursor.global_position = target_node.global_position - Vector2(4 + offset, 4 + offset)
 		slot.cursor.size = target_node.size + Vector2(8 + offset * 2, 8 + offset * 2)
 
@@ -456,15 +1229,47 @@ func _update_all_cursors() -> void:
 		_update_cursor_position(i)
 
 func _update_status_banner() -> void:
-	var joined_count = 0
-	var ready_count = 0
+	if is_vs_com:
+		var p1 := slots[0]
+		if p1.is_joined and p1.is_disconnected:
+			var disc_banner := tr("CS_STATUS_DISCONNECTED")
+			match_status_lbl.text = ("P1 CONTROLLER DISCONNECTED - RECONNECT CONTROLLER") if disc_banner == "CS_STATUS_DISCONNECTED" else (disc_banner % 1)
+			match_status_lbl.modulate = Color(1.0, 0.35, 0.25)
+			return
+		match _vs_com_step:
+			VsComStep.WAIT_P1_JOIN:
+				match_status_lbl.text = "PLAYER 1: PRESS START / JOIN TO ENTER BATTLE VS COM"
+				match_status_lbl.modulate = Color(1.0, 0.85, 0.35)
+			VsComStep.P1_SELECT_CHAR:
+				match_status_lbl.text = "STEP 1/3 — PLAYER 1: SELECT YOUR FIGHTER"
+				match_status_lbl.modulate = Color(0.2, 0.88, 1.0)
+			VsComStep.COM_SELECT_CHAR:
+				match_status_lbl.text = "STEP 2/3 — SELECT COM OPPONENT  (OR PRESS [R / Y] FOR RANDOM)"
+				match_status_lbl.modulate = Color(1.0, 0.68, 0.28)
+			VsComStep.SELECT_DIFFICULTY:
+				match_status_lbl.text = "STEP 3/3 — SELECT COM DIFFICULTY (EASY / NORMAL / HARD)"
+				match_status_lbl.modulate = Color(1.0, 0.88, 0.35)
+		return
+
+	var joined_count := 0
+	var ready_count := 0
+	var disconnected_player := -1
 	for s in slots:
 		if s.is_joined:
 			joined_count += 1
+			if s.is_disconnected and disconnected_player == -1:
+				disconnected_player = s.player_num
 			if s.is_ready:
 				ready_count += 1
 
-	if joined_count == 0:
+	if disconnected_player != -1:
+		var disc_banner := tr("CS_STATUS_DISCONNECTED")
+		if disc_banner == "CS_STATUS_DISCONNECTED":
+			match_status_lbl.text = "P%d CONTROLLER DISCONNECTED - RECONNECT CONTROLLER" % disconnected_player
+		else:
+			match_status_lbl.text = disc_banner % disconnected_player
+		match_status_lbl.modulate = Color(1.0, 0.35, 0.25)
+	elif joined_count == 0:
 		match_status_lbl.text = tr("CS_STATUS_NO_PLAYERS")
 		match_status_lbl.modulate = Color(1.0, 0.85, 0.35)
 	elif joined_count == 1:
@@ -478,16 +1283,19 @@ func _update_status_banner() -> void:
 		match_status_lbl.modulate = Color(0.2, 1.0, 0.4)
 
 func _check_all_ready() -> void:
-	if transition_started:
+	if is_vs_com or transition_started:
 		return
 	_update_status_banner()
-	var joined_count = 0
-	var ready_count = 0
+	var joined_count := 0
+	var ready_count := 0
+	var has_disconnected := false
 	var ready_players: Array[Dictionary] = []
 
 	for s in slots:
 		if s.is_joined:
 			joined_count += 1
+			if s.is_disconnected:
+				has_disconnected = true
 			if s.is_ready:
 				ready_count += 1
 				ready_players.append({
@@ -500,14 +1308,14 @@ func _check_all_ready() -> void:
 					"color": PLAYER_COLORS[s.player_num - 1]
 				})
 
-	if joined_count >= 2 and ready_count == joined_count:
+	if not has_disconnected and joined_count >= 2 and ready_count == joined_count:
 		transition_started = true
 		transition_generation += 1
 		var generation := transition_generation
 		match_status_lbl.text = tr("CS_STATUS_PREPARE_BATTLE")
 		match_status_lbl.modulate = Color(1.0, 0.2, 0.2)
 
-		var tween = create_tween()
+		var tween := create_tween()
 		tween.tween_property(match_status_lbl, "scale", Vector2(1.2, 1.2), 0.2)
 		tween.tween_property(match_status_lbl, "scale", Vector2(1.0, 1.0), 0.2)
 
@@ -515,10 +1323,13 @@ func _check_all_ready() -> void:
 		if not is_inside_tree() or not transition_started or generation != transition_generation:
 			return
 		var current_joined_count := 0
+		var still_disconnected := false
 		ready_players.clear()
 		for s in slots:
 			if s.is_joined:
 				current_joined_count += 1
+				if s.is_disconnected:
+					still_disconnected = true
 				if s.is_ready:
 					ready_players.append({
 						"player_id": s.player_num,
@@ -529,7 +1340,7 @@ func _check_all_ready() -> void:
 						"character": CHARACTERS[s.cursor_idx]["id"],
 						"color": PLAYER_COLORS[s.player_num - 1]
 					})
-		if current_joined_count < 2 or ready_players.size() != current_joined_count:
+		if still_disconnected or current_joined_count < 2 or ready_players.size() != current_joined_count:
 			transition_started = false
 			_update_status_banner()
 			return
@@ -558,34 +1369,52 @@ func _on_slot_gui_input(event: InputEvent, idx: int) -> void:
 	if transition_started:
 		return
 
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			# Klik kiri untuk Player 1 (Join jika belum join)
-			if not slots[0].is_joined:
+	if is_vs_com:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if _vs_com_step == VsComStep.WAIT_P1_JOIN:
 				_join_player(0, "keyboard_wasd", -1, idx)
-			elif not slots[0].is_ready:
+			elif _vs_com_step == VsComStep.P1_SELECT_CHAR:
 				slots[0].cursor_idx = idx
 				slots[0].card.update_character(CHARACTERS[idx])
 				_update_cursor_position(0)
-				if not CHARACTERS[idx].get("locked", false):
-					var am := get_node_or_null("/root/AudioManager")
-					if am:
-						am.play_sfx("confirm")
-					slots[0].is_ready = true
-					slots[0].card.set_ready_state(true)
-					_check_all_ready()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			# Klik kanan untuk Player 2 (Join jika belum join)
-			if not slots[1].is_joined:
-				_join_player(1, "keyboard_arrows", -1, idx)
-			elif not slots[1].is_ready:
+				_lock_vs_com_p1_character()
+			elif _vs_com_step == VsComStep.COM_SELECT_CHAR:
 				slots[1].cursor_idx = idx
-				slots[1].card.update_character(CHARACTERS[idx])
+				slots[1].card.set_com_card("AI OPPONENT", CHARACTERS[idx], PlayerCard.SlotState.SELECTING, "SELECT COM FIGHTER...")
 				_update_cursor_position(1)
-				if not CHARACTERS[idx].get("locked", false):
-					var am := get_node_or_null("/root/AudioManager")
-					if am:
-						am.play_sfx("confirm")
-					slots[1].is_ready = true
-					slots[1].card.set_ready_state(true)
-					_check_all_ready()
+				_lock_vs_com_opponent_and_open_difficulty()
+		return
+
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			var slot_idx := _find_slot_by_device("keyboard_wasd", -1)
+			if slot_idx == -1:
+				var empty_idx := _find_first_empty_slot()
+				if empty_idx != -1:
+					_join_player(empty_idx, "keyboard_wasd", -1, idx)
+			else:
+				var slot := slots[slot_idx]
+				if not slot.is_ready:
+					slot.cursor_idx = idx
+					slot.card.update_character(CHARACTERS[idx])
+					_update_cursor_position(slot_idx)
+					if not slot.has_selected:
+						_try_select_character(slot_idx)
+					else:
+						_try_ready_slot(slot_idx)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			var slot_idx := _find_slot_by_device("keyboard_arrows", -1)
+			if slot_idx == -1:
+				var empty_idx := _find_first_empty_slot()
+				if empty_idx != -1:
+					_join_player(empty_idx, "keyboard_arrows", -1, idx)
+			else:
+				var slot := slots[slot_idx]
+				if not slot.is_ready:
+					slot.cursor_idx = idx
+					slot.card.update_character(CHARACTERS[idx])
+					_update_cursor_position(slot_idx)
+					if not slot.has_selected:
+						_try_select_character(slot_idx)
+					else:
+						_try_ready_slot(slot_idx)

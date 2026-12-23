@@ -2,6 +2,12 @@ class_name PauseMenu
 extends CanvasLayer
 
 signal match_restarted()
+signal practice_resumed
+signal training_reset_positions
+
+var training_map_button: Button
+var training_regen_button: Button
+var training_select: Control
 
 @onready var panel: Control = $Control
 @onready var menu_panel: Control = $Control/CenterContainer/PanelContainer
@@ -30,6 +36,19 @@ signal match_restarted()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	panel.visible = false
+	if GameManager.game_mode in ["training", "tutorial"]:
+		GameManager.practice_controls.device_changed.connect(_update_practice_hint)
+	if GameManager.game_mode == "training":
+		training_map_button = char_select_button.duplicate(0) as Button
+		training_map_button.name = "TrainingMapButton"
+		char_select_button.add_sibling(training_map_button)
+		training_map_button.pressed.connect(_open_training_select.bind(true))
+		AudioManager.wire_button_sfx(training_map_button, "", true)
+		training_regen_button = char_select_button.duplicate(0) as Button
+		training_regen_button.name = "TrainingRegenButton"
+		training_map_button.add_sibling(training_regen_button)
+		training_regen_button.pressed.connect(_toggle_training_regen)
+		AudioManager.wire_button_sfx(training_regen_button, "", true)
 	if confirm_modal:
 		confirm_modal.visible = false
 	if options_modal:
@@ -51,7 +70,18 @@ func _ready() -> void:
 		lm.locale_changed.connect(func(_l: String): _update_localized_texts())
 	_update_localized_texts()
 
+func _toggle_training_regen() -> void:
+	GameManager.training_auto_regen = not GameManager.training_auto_regen
+	_update_regen_label()
+
+func _update_regen_label() -> void:
+	var label := "REGENERASI DUMMY" if LocalizationManager.get_locale() == "id" else "DUMMY AUTO REGEN"
+	training_regen_button.text = "%s  [%s]" % [label, "ON" if GameManager.training_auto_regen else "OFF"]
+
 func _update_localized_texts() -> void:
+	if training_map_button:
+		_update_regen_label()
+		training_map_button.text = "GANTI ARENA" if LocalizationManager.get_locale() == "id" else "CHANGE MAP"
 	if resume_button: resume_button.text = tr("UI_RESUME")
 	if restart_button:
 		if GameManager.game_mode == "training":
@@ -79,7 +109,14 @@ func _update_localized_texts() -> void:
 		_setup_pause_ui()
 
 func _input(event: InputEvent) -> void:
+	if training_select:
+		return
+	var practice := GameManager.game_mode in ["training", "tutorial"]
+	if practice:
+		GameManager.practice_controls.observe(event)
 	if event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE):
+		if practice:
+			get_viewport().set_input_as_handled()
 		if panel.visible:
 			if options_modal and options_modal.visible:
 				_close_options_modal()
@@ -91,13 +128,19 @@ func _input(event: InputEvent) -> void:
 			toggle_pause()
 	elif event.is_action_pressed("ui_cancel"):
 		if panel.visible:
+			if practice:
+				get_viewport().set_input_as_handled()
 			if options_modal and options_modal.visible:
 				_close_options_modal()
 			elif confirm_modal and confirm_modal.visible:
 				_close_confirm_modal()
+			elif practice:
+				resume_game("back")
 	elif event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
 		# Rematch / restart via key [R] is explicitly disabled in campaign mode
 		if GameManager.game_mode != "campaign":
+			if practice:
+				get_viewport().set_input_as_handled()
 			restart_match()
 
 func _exit_tree() -> void:
@@ -119,6 +162,8 @@ func toggle_pause() -> void:
 		_setup_pause_ui()
 
 func _unpause_and_hide() -> void:
+	# Sample held buttons before resuming so Cancel cannot also start an attack.
+	practice_resumed.emit()
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.set_bgm_ducked(false, 0.2)
@@ -165,7 +210,7 @@ func _setup_pause_ui() -> void:
 		restart_button.visible = true
 		restart_button.text = "ULANGI TUTORIAL" if is_id else "RESTART TUTORIAL"
 		char_select_button.visible = false
-		help_label.text = "Tekan [R] untuk mengulang tutorial dari awal" if is_id else "Press [R] anytime to restart tutorial"
+		_update_practice_hint()
 	elif mode == "training":
 		char_select_button.visible = true
 		title_label.text = tr("PAUSE_TRAINING_TITLE")
@@ -175,9 +220,8 @@ func _setup_pause_ui() -> void:
 		subtitle_label.add_theme_color_override("font_color", Color(0.7, 0.9, 0.7))
 		
 		restart_button.visible = true
-		restart_button.text = tr("PAUSE_RESET_POS")
 		char_select_button.text = tr("PAUSE_CHANGE_CHAR_BTN")
-		help_label.text = "Press [R] anytime to reset training positions"
+		_update_practice_hint()
 	else:
 		# PVP / VS Mode
 		char_select_button.visible = true
@@ -192,9 +236,24 @@ func _setup_pause_ui() -> void:
 		restart_button.text = tr("UI_REMATCH")
 		char_select_button.text = tr("UI_CHARACTER_SELECT")
 		var time_text = "Infinite Time" if gm and gm.round_time_limit <= 0 else ("%ds" % gm.round_time_limit if gm else "99s")
-		help_label.text = "Local VS: %d Stocks | %s" % [gm.round_stocks, time_text]
+		if gm and gm.is_vs_com_mode():
+			subtitle_label.text = "PLAYER VS COM (%s)" % gm.get_difficulty_display_name()
+			help_label.text = "VS COM (%s): %d Stocks | %s" % [gm.get_difficulty_display_name(), gm.round_stocks, time_text]
+		else:
+			subtitle_label.text = tr("PAUSE_VS_SUBTITLE") % num_players
+			help_label.text = "Local VS: %d Stocks | %s" % [gm.round_stocks, time_text]
 
 	resume_button.grab_focus()
+
+func _update_practice_hint() -> void:
+	var controls := GameManager.practice_controls
+	var reset := controls.button("restart") if controls.joypad_id >= 0 else "R"
+	var is_id := LocalizationManager.get_locale() == "id"
+	if GameManager.game_mode == "tutorial":
+		help_label.text = ("[%s] Ulangi tutorial" if is_id else "[%s] Restart tutorial") % reset
+	else:
+		restart_button.text = tr("PAUSE_RESET_POS").replace("[R]", "[%s]" % reset)
+		help_label.text = ("[%s] Atur ulang posisi" if is_id else "[%s] Reset positions") % reset
 
 func resume_game(sfx_key: String = "confirm") -> void:
 	var am := get_node_or_null("/root/AudioManager")
@@ -210,6 +269,9 @@ func restart_match() -> void:
 	if am:
 		am.play_sfx("confirm")
 	_unpause_and_hide()
+	if GameManager.game_mode == "training":
+		training_reset_positions.emit()
+		return
 	match_restarted.emit()
 	get_tree().reload_current_scene()
 
@@ -220,10 +282,40 @@ func _on_restart_button_pressed() -> void:
 	restart_match()
 
 func _on_char_select_button_pressed() -> void:
+	if GameManager.game_mode == "training":
+		_open_training_select(false)
+		return
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_sfx("confirm")
 	_open_confirm_modal()
+
+func _open_training_select(map_only: bool) -> void:
+	if training_select or GameManager.game_mode != "training":
+		return
+	var picker = preload("res://src/ui/TrainingSelect.tscn").instantiate()
+	training_select = picker
+	picker.map_only = map_only
+	picker.cancelled.connect(_close_training_select.bind(map_only))
+	picker.confirmed.connect(_apply_training_selection)
+	AudioManager.play_sfx("confirm")
+	panel.hide()
+	add_child(picker)
+
+func _close_training_select(map_only: bool) -> void:
+	training_select.hide()
+	training_select.queue_free()
+	training_select = null
+	panel.show()
+	var previous := training_map_button if map_only else char_select_button
+	previous.grab_focus()
+
+func _apply_training_selection(character_id: String, stage_id: String) -> void:
+	# Keep the current device, dummy and practice rules intact.
+	GameManager.p1_character = character_id
+	GameManager.selected_stage = stage_id
+	_unpause_and_hide()
+	GameManager.launch_match()
 
 func _open_confirm_modal() -> void:
 	menu_panel.visible = false

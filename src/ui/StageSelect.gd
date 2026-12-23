@@ -221,8 +221,11 @@ func _update_player_indicators() -> void:
 
 		joined_count += 1
 		var device_type := str(player_data.get("device_type", ""))
-		var device_label := "WASD" if device_type == "keyboard_wasd" else "IJKL" if device_type == "keyboard_arrows" else "PAD %d" % (int(player_data.get("device_id", -1)) + 1)
-		badge.text = "P%d\n%s" % [player_id, device_label]
+		if device_type == "ai_bot":
+			badge.text = "COM\n%s" % GameManager.get_difficulty_display_name(str(player_data.get("difficulty", "")))
+		else:
+			var device_label := "WASD" if device_type == "keyboard_wasd" else "IJKL" if device_type == "keyboard_arrows" else "PAD %d" % (int(player_data.get("device_id", -1)) + 1)
+			badge.text = "P%d\n%s" % [player_id, device_label]
 
 	player_roster.size.x = 16.0 + joined_count * 80.0
 

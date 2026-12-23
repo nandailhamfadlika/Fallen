@@ -360,10 +360,10 @@ alignment = 0
 visible = false
 layout_mode = 1
 offset_left = 60.0
-offset_top = 274.0
-offset_right = 334.0
-offset_bottom = 608.0
-theme_override_constants/separation = 14
+offset_top = 268.0
+offset_right = 354.0
+offset_bottom = 612.0
+theme_override_constants/separation = 12
 
 [node name="VSSubHeader" type="Label" parent="VSModeContainer"]
 layout_mode = 2
@@ -372,14 +372,14 @@ theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("10_font")
 theme_override_font_sizes/font_size = 20
-text = "VS MODE"
+text = "VERSUS MODE"
 
-[node name="BtnVSTraining" type="Button" parent="VSModeContainer" unique_id=1427584044]
-custom_minimum_size = Vector2(274, 54)
+[node name="BtnVSPVP" type="Button" parent="VSModeContainer"]
+custom_minimum_size = Vector2(294, 52)
 layout_mode = 2
 focus_neighbor_top = NodePath("../BtnVSBack")
 focus_neighbor_right = NodePath("../../BtnExit")
-focus_neighbor_bottom = NodePath("../BtnVSVersus")
+focus_neighbor_bottom = NodePath("../BtnVSVsCom")
 theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
 theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
@@ -387,18 +387,39 @@ theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
 theme_override_constants/outline_size = 5
 theme_override_fonts/font = ExtResource("10_font")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
 theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
-text = "TRAINING"
+text = "PLAYER VS PLAYER"
 alignment = 0
 
-[node name="BtnVSVersus" type="Button" parent="VSModeContainer"]
-custom_minimum_size = Vector2(274, 54)
+[node name="BtnVSVsCom" type="Button" parent="VSModeContainer"]
+custom_minimum_size = Vector2(294, 52)
 layout_mode = 2
-focus_neighbor_top = NodePath("../BtnVSTraining")
+focus_neighbor_top = NodePath("../BtnVSPVP")
+focus_neighbor_right = NodePath("../../BtnExit")
+focus_neighbor_bottom = NodePath("../BtnVSTraining")
+theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
+theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
+theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("10_font")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
+text = "PLAYER VS COM"
+alignment = 0
+
+[node name="BtnVSTraining" type="Button" parent="VSModeContainer" unique_id=1427584044]
+custom_minimum_size = Vector2(294, 52)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BtnVSVsCom")
 focus_neighbor_right = NodePath("../../BtnExit")
 focus_neighbor_bottom = NodePath("../BtnVSBack")
 theme_override_colors/font_color = Color(0.88, 0.84, 0.8, 1)
@@ -408,20 +429,20 @@ theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
 theme_override_constants/outline_size = 5
 theme_override_fonts/font = ExtResource("10_font")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
 theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_menu_hover")
-text = "VERSUS"
+text = "TRAINING"
 alignment = 0
 
 [node name="BtnVSBack" type="Button" parent="VSModeContainer"]
-custom_minimum_size = Vector2(274, 54)
+custom_minimum_size = Vector2(294, 50)
 layout_mode = 2
-focus_neighbor_top = NodePath("../BtnVSVersus")
+focus_neighbor_top = NodePath("../BtnVSTraining")
 focus_neighbor_right = NodePath("../../BtnExit")
-focus_neighbor_bottom = NodePath("../BtnVSTraining")
+focus_neighbor_bottom = NodePath("../BtnVSPVP")
 theme_override_colors/font_color = Color(0.75, 0.72, 0.72, 1)
 theme_override_colors/font_focus_color = Color(1, 0.92, 0.55, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 0.85, 1)
@@ -429,7 +450,7 @@ theme_override_colors/font_hover_color = Color(1, 0.92, 0.55, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.01, 0.02, 0.95)
 theme_override_constants/outline_size = 5
 theme_override_fonts/font = ExtResource("10_font")
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 25
 theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
 theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")

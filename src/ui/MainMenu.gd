@@ -9,8 +9,9 @@ extends Control
 @onready var btn_tutorial: Button = $MenuContainer/BtnTutorial
 @onready var btn_settings: Button = $MenuContainer/BtnSettings
 
+@onready var btn_vs_pvp: Button = get_node_or_null("VSModeContainer/BtnVSPVP")
+@onready var btn_vs_com: Button = get_node_or_null("VSModeContainer/BtnVSVsCom")
 @onready var btn_vs_training: Button = $VSModeContainer/BtnVSTraining
-@onready var btn_vs_versus: Button = $VSModeContainer/BtnVSVersus
 @onready var btn_vs_back: Button = $VSModeContainer/BtnVSBack
 
 @onready var btn_exit: Button = $BtnExit
@@ -108,12 +109,15 @@ func _ready() -> void:
 		btn_settings.pressed.connect(_on_settings_pressed)
 		setup_menu_button_effect(btn_settings)
 
+	if btn_vs_pvp:
+		btn_vs_pvp.pressed.connect(_on_vs_pvp_pressed)
+		setup_menu_button_effect(btn_vs_pvp)
+	if btn_vs_com:
+		btn_vs_com.pressed.connect(_on_vs_com_pressed)
+		setup_menu_button_effect(btn_vs_com)
 	if btn_vs_training:
 		btn_vs_training.pressed.connect(_on_training_pressed)
 		setup_menu_button_effect(btn_vs_training)
-	if btn_vs_versus:
-		btn_vs_versus.pressed.connect(_on_versus_pressed)
-		setup_menu_button_effect(btn_vs_versus)
 	if btn_vs_back:
 		btn_vs_back.pressed.connect(_on_vs_back_pressed)
 		setup_menu_button_effect(btn_vs_back)
@@ -122,6 +126,7 @@ func _ready() -> void:
 		btn_exit.pressed.connect(_on_exit_pressed)
 		if btn_campaign:
 			btn_exit.focus_neighbor_left = btn_campaign.get_path()
+			btn_exit.focus_neighbor_top = btn_settings.get_path()
 			btn_exit.focus_neighbor_bottom = btn_campaign.get_path()
 		setup_exit_icon_effect()
 	if exit_icon:
@@ -219,7 +224,7 @@ func _ready() -> void:
 
 	if am:
 		am.suppress_select_for(120)
-		for btn in [btn_campaign, btn_vs, btn_tutorial, btn_settings, btn_vs_training, btn_vs_versus, btn_exit]:
+		for btn in [btn_campaign, btn_vs, btn_tutorial, btn_settings, btn_vs_pvp, btn_vs_com, btn_vs_training, btn_exit]:
 			am.wire_button_sfx(btn, "confirm")
 		for btn in [btn_easy, btn_medium, btn_hard, fullscreen_check]:
 			am.wire_button_sfx(btn, "confirm")
@@ -698,7 +703,22 @@ func _on_close_difficulty() -> void:
 	if btn_campaign:
 		btn_campaign.grab_focus()
 
+func _input(event: InputEvent) -> void:
+	GameManager.practice_controls.observe(event)
+
 func _unhandled_input(event: InputEvent) -> void:
+	# Let native focus navigation handle every move unless focus was lost.
+	if get_viewport().gui_get_focus_owner() == null and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		var up := event.is_action_pressed("ui_up")
+		if up or event.is_action_pressed("ui_down"):
+			if menu_container.is_visible_in_tree():
+				(btn_settings if up else btn_campaign).grab_focus()
+			elif vs_mode_container.is_visible_in_tree():
+				(btn_vs_back if up else btn_vs_pvp).grab_focus()
+			else:
+				return
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("ui_cancel"):
 		var am := get_node_or_null("/root/AudioManager")
 		if _first_time_backdrop and _first_time_backdrop.visible:
@@ -744,19 +764,28 @@ func _on_vs_pressed() -> void:
 	menu_container.hide()
 	if vs_mode_container:
 		vs_mode_container.show()
-	if btn_exit and btn_vs_training:
-		btn_exit.focus_neighbor_left = btn_vs_training.get_path()
-		btn_exit.focus_neighbor_bottom = btn_vs_training.get_path()
+	var first_vs_btn: Button = btn_vs_pvp if btn_vs_pvp else btn_vs_training
+	if btn_exit and first_vs_btn:
+		btn_exit.focus_neighbor_left = first_vs_btn.get_path()
+		btn_exit.focus_neighbor_top = btn_vs_back.get_path()
+		btn_exit.focus_neighbor_bottom = first_vs_btn.get_path()
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.suppress_select_for(80)
-	if btn_vs_training:
-		btn_vs_training.grab_focus()
+	if first_vs_btn:
+		first_vs_btn.grab_focus()
+
+
+func _on_vs_pvp_pressed() -> void:
+	GameManager.setup_versus_pvp()
+
+
+func _on_vs_com_pressed() -> void:
+	GameManager.setup_versus_com()
 
 
 func _on_versus_pressed() -> void:
-	GameManager.game_mode = "pvp"
-	GameManager.go_to_character_select()
+	_on_vs_pvp_pressed()
 
 
 func _on_vs_back_pressed() -> void:
@@ -766,6 +795,7 @@ func _on_vs_back_pressed() -> void:
 	menu_container.show()
 	if btn_exit and btn_campaign:
 		btn_exit.focus_neighbor_left = btn_campaign.get_path()
+		btn_exit.focus_neighbor_top = btn_settings.get_path()
 		btn_exit.focus_neighbor_bottom = btn_campaign.get_path()
 	var am := get_node_or_null("/root/AudioManager")
 	if am:

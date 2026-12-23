@@ -127,7 +127,14 @@ func _ready() -> void:
 		assigned_positions.append(spawn_pos)
 		fighter.position = spawn_pos
 		add_child(fighter)
-		fighter.set_device(p_info.get("device_type", "keyboard_wasd"), p_info.get("device_id", -1))
+		var practice_player := i == 0 and GameManager.game_mode in ["training", "tutorial"]
+		if practice_player:
+			# A pad may have disconnected while the arena loaded.
+			GameManager.practice_controls.assign_player(p_info)
+		fighter.set_device(p_info.get("device_type", "keyboard_wasd"), p_info.get("device_id", -1), str(p_info.get("difficulty", "")))
+		if practice_player:
+			GameManager.practice_controls.device_changed.connect(_sync_practice_input)
+			pause_menu.practice_resumed.connect(fighter.player_input.update)
 		fighter.input_enabled = false
 		fighter.velocity = Vector2.ZERO
 		fighters.append(fighter)
@@ -137,14 +144,14 @@ func _ready() -> void:
 		var tag_str: String = "P%d" % fighter.player_id
 		if char_key == "the_first_fallen":
 			tag_str = "BOSS"
-		elif char_key == "dummy":
-			tag_str = "DUMMY"
 		elif str(p_info.get("device_type", "")) == "ai_bot":
-			tag_str = "CPU"
-		var overhead_tag := Node2D.new()
-		overhead_tag.set_script(FighterOverheadTagScript)
-		add_child(overhead_tag)
-		overhead_tag.call("setup", fighter, tag_str, f_color)
+			tag_str = "COM" if GameManager.is_vs_com_mode() else "CPU"
+		# DummyTarget already draws its name and live HP above its head.
+		if char_key != "dummy":
+			var overhead_tag := Node2D.new()
+			overhead_tag.set_script(FighterOverheadTagScript)
+			add_child(overhead_tag)
+			overhead_tag.call("setup", fighter, tag_str, f_color)
 
 		# Menghadap ke arah tengah arena
 		if spawn_pos.x < 640.0:
@@ -152,8 +159,9 @@ func _ready() -> void:
 		else:
 			fighter.set_facing(-1)
 
-		var f_id = fighter.player_id
-		fighter.hp_changed.connect(func(cur, max_hp): _on_fighter_hp_changed(f_id, cur, max_hp))
+		# HUD slots come from the roster. The training dummy uses combat ID 0.
+		var hud_slot: int = p_info.get("player_id", i + 1)
+		fighter.hp_changed.connect(func(cur, max_hp): _on_fighter_hp_changed(hud_slot, cur, max_hp))
 		fighter.died.connect(func(cause): _on_fighter_died(fighter, cause))
 		if fighter is Aron:
 			if not _aron_effects:
@@ -167,6 +175,8 @@ func _ready() -> void:
 
 	if fighters.size() > 0: p1 = fighters[0]
 	if fighters.size() > 1: p2 = fighters[1]
+	if GameManager.game_mode == "training":
+		pause_menu.training_reset_positions.connect(_reset_training_positions.bind(assigned_positions))
 
 	# Inisialisasi stok nyawa per fighter
 	max_stocks = GameManager.round_stocks
@@ -206,7 +216,10 @@ func _ready() -> void:
 		else:
 			mode_text = "FINAL TRIAL - THE FIRST FALLEN!"
 	elif GameManager.game_mode == "pvp":
-		mode_text = "%d PLAYERS BATTLE!" % fighters.size()
+		if GameManager.is_vs_com_mode():
+			mode_text = "PLAYER VS COM (%s)" % GameManager.get_difficulty_display_name()
+		else:
+			mode_text = "%d PLAYERS BATTLE!" % fighters.size()
 	elif GameManager.game_mode == "tutorial":
 		mode_text = "Guided Tutorial"
 	else:
@@ -381,7 +394,8 @@ func _on_time_over() -> void:
 				p1_won_campaign = false
 				_end_match("TRIAL FAILED!", "TIME OVER - DEFEATED IN STAGE %d" % GameManager.campaign_stage_index, winner, "TIME_OVER")
 		else:
-			_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], "TIME OVER - HIGHEST SOUL STOCKS! Press [R] to Rematch", winner, "TIME_OVER")
+			var time_win_title := ("COM (%s) WINS!" % winner.fighter_name.to_upper()) if (GameManager.is_vs_com_mode() and winner.ai_controller != null) else ("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()])
+			_end_match(time_win_title, "TIME OVER - HIGHEST SOUL STOCKS! Press [R] to Rematch", winner, "TIME_OVER")
 	else:
 		# Stock sama -> Masuk ke SUDDEN DEATH!
 		_trigger_sudden_death()
@@ -409,6 +423,27 @@ func _trigger_sudden_death() -> void:
 	if cam and cam.has_method("request_event_shake"):
 		cam.request_event_shake(16.0, 0.12)
 
+func _reset_training_positions(spawns: Array[Vector2]) -> void:
+	if match_over:
+		get_tree().reload_current_scene()
+		return
+	for i in fighters.size():
+		var fighter: FighterBase = fighters[i]
+		if fighter.current_state == FighterBase.State.DEAD:
+			continue
+		fighter.position = spawns[i]
+		fighter.velocity = Vector2.ZERO
+		fighter.set_facing(1 if spawns[i].x < 640.0 else -1)
+
+func _sync_practice_input() -> void:
+	if not is_inside_tree() or not is_instance_valid(p1) or GameManager.game_mode not in ["training", "tutorial"]:
+		return
+	var controls := GameManager.practice_controls
+	controls.assign_player(GameManager.active_players[0])
+	var reader: PlayerInput = p1.player_input
+	reader.joypad_id = controls.joypad_id
+	reader.device_type = PlayerInput.DeviceType.JOYPAD if reader.joypad_id >= 0 else PlayerInput.DeviceType.KEYBOARD_WASD
+
 func _input(event: InputEvent) -> void:
 	if match_over and GameManager.game_mode == "campaign":
 		if p1_won_campaign:
@@ -426,6 +461,9 @@ func _input(event: InputEvent) -> void:
 			# Campaign defeat inputs are handled exclusively by CampaignDefeatOverlay (2s lock + leave confirm)
 			return
 
+	# PauseMenu owns restart in practice, including while paused.
+	if GameManager.game_mode in ["training", "tutorial"]:
+		return
 	if event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
 		if GameManager.game_mode != "campaign":
 			get_tree().reload_current_scene()
@@ -570,7 +608,8 @@ func _on_fighter_died(victim: FighterBase, cause: String) -> void:
 						_end_match("TRIAL FAILED!", "DEFEATED IN STAGE %d" % GameManager.campaign_stage_index, winner, cause)
 				else:
 					var win_sub = "SUDDEN DEATH VICTORY! Press [R] to Rematch" if is_sudden_death else "SOUL SURVIVAL CHAMPION! Press [R] to Rematch"
-					_end_match("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()], win_sub, winner, cause)
+					var ko_win_title := ("COM (%s) WINS!" % winner.fighter_name.to_upper()) if (GameManager.is_vs_com_mode() and winner.ai_controller != null) else ("PLAYER %d (%s) WINS!" % [winner.player_id, winner.fighter_name.to_upper()])
+					_end_match(ko_win_title, win_sub, winner, cause)
 			else:
 				if GameManager.game_mode == "campaign":
 					p1_won_campaign = false
@@ -809,6 +848,8 @@ func _run_winner_victory_sequence(winner: FighterBase, title: String, subtitle: 
 	var is_victory: bool = false
 	if GameManager.game_mode == "campaign":
 		is_victory = p1_won_campaign
+	elif GameManager.is_vs_com_mode():
+		is_victory = not title.contains("DRAW") and (winner == null or winner.ai_controller == null)
 	else:
 		is_victory = not title.contains("DRAW")
 

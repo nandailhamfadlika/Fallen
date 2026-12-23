@@ -68,8 +68,7 @@ const HERO_METADATA: Dictionary = {
 
 const STAGE_NAMES: Dictionary = {
 	"temple_ruin": "Temple Ruin",
-	"ruined_school": "Ruined School",
-	"throne_platform": "Throne Platform",
+	"ruined_school": "Ruined Academy",
 	"throne_room": "Obsidian Throne Room",
 	"grand_velvet_lounge": "Grand Velvet Lounge",
 	"mad_lab": "Mad Laboratory",
@@ -195,4 +194,6 @@ func get_hero_meta(hero_id: String) -> Dictionary:
 
 ## Helper nama panggung
 func get_stage_display_name(stage_key: String) -> String:
+	if stage_key == "throne_platform":
+		stage_key = "ruined_school"
 	return STAGE_NAMES.get(stage_key, stage_key.capitalize())

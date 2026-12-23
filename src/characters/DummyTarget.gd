@@ -6,6 +6,11 @@ extends FighterBase
 
 var respawn_position: Vector2 = Vector2.ZERO
 
+# Use the same recovery rate as TutorialOverlay after the combo window closes.
+const RECOVERY_HP_PER_SECOND := 95.0
+var _last_hp: float
+var _recovery_delay := 0.0
+
 func _ready() -> void:
 	fighter_name = "Training Dummy"
 	player_id = 0
@@ -15,6 +20,8 @@ func _ready() -> void:
 	if sprite:
 		sprite.modulate = base_modulate
 	respawn_position = global_position
+	_last_hp = current_hp
+	set_process(false)
 	hp_changed.connect(_on_hp_changed)
 	_update_labels()
 
@@ -41,8 +48,21 @@ func _on_enter_state(new_state: State) -> void:
 		State.DEAD:
 			anim_player.play("hurt")
 
-func _on_hp_changed(_cur: float, _max: float) -> void:
+func _on_hp_changed(cur: float, maximum: float) -> void:
+	if cur < _last_hp:
+		_recovery_delay = HUD.COMBO_WINDOW_SECONDS
+	_last_hp = cur
+	set_process(GameManager.game_mode == "training" and cur > 0.0 and cur < maximum)
 	_update_labels()
+
+func _process(delta: float) -> void:
+	if _recovery_delay > 0.0:
+		_recovery_delay = maxf(0.0, _recovery_delay - delta)
+		return
+	if not GameManager.training_auto_regen or current_state in [State.HURT, State.DEAD, State.VICTORY]:
+		return
+	current_hp = minf(max_hp, current_hp + RECOVERY_HP_PER_SECOND * delta)
+	hp_changed.emit(current_hp, max_hp)
 
 func _play_hurt_sfx(_data: CombatData) -> void:
 	var am := get_node_or_null("/root/AudioManager")
@@ -51,8 +71,7 @@ func _play_hurt_sfx(_data: CombatData) -> void:
 
 func _update_labels() -> void:
 	if hp_label:
-		var pct = int(ceil((current_hp / max_hp) * 100.0))
-		hp_label.text = "HP: %d%%" % max(0, pct)
+		hp_label.text = "HP: %.1f%%" % (current_hp / max_hp * 100.0)
 		# Color changes from green -> yellow -> red
 		var ratio = current_hp / max_hp
 		if ratio > 0.6:

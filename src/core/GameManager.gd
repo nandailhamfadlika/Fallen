@@ -41,8 +41,42 @@ var p2_character: String:
 		elif active_players.size() == 1:
 			active_players.append({"player_id": 2, "device_type": "keyboard_arrows", "device_id": -1, "character": val, "color": PLAYER_COLORS[1]})
 
-var game_mode: String = "pvp" # "pvp" or "training"
-var selected_stage: String = "temple_ruin"
+var game_mode: String = "pvp" # "pvp", "training", "tutorial", or "campaign"
+var versus_submode: String = "pvp" # "pvp" (Player vs Player) or "vs_com" (Player vs COM)
+var vs_ai_difficulty: String = "medium" # "easy", "medium" (Normal), "hard"
+var selected_stage: String = "temple_ruin":
+	set(value):
+		# Legacy saves used the static version of Ruined Academy.
+		selected_stage = "ruined_school" if value == "throne_platform" else value
+
+var practice_controls := preload("res://src/core/PracticeControls.gd").new()
+var training_auto_regen: bool = true
+
+func is_vs_com_mode() -> bool:
+	return game_mode == "pvp" and versus_submode == "vs_com"
+
+func get_difficulty_display_name(diff_key: String = "") -> String:
+	var key := (vs_ai_difficulty if diff_key.is_empty() else diff_key).strip_edges().to_lower()
+	match key:
+		"easy":
+			return "EASY"
+		"hard":
+			return "HARD"
+		_:
+			return "NORMAL"
+
+func setup_versus_pvp() -> void:
+	game_mode = "pvp"
+	versus_submode = "pvp"
+	go_to_character_select()
+
+func setup_versus_com(default_diff: String = "") -> void:
+	game_mode = "pvp"
+	versus_submode = "vs_com"
+	if not default_diff.is_empty():
+		var norm := default_diff.strip_edges().to_lower()
+		vs_ai_difficulty = "medium" if norm == "normal" else norm
+	go_to_character_select()
 
 # Waktu ronde pertarungan: 99, 120, 150 detik (atau -1 untuk infinite / latihan)
 const TIME_LIMIT_OPTIONS = [99, 120, 150, -1]
@@ -93,7 +127,6 @@ func get_stocks_text() -> String:
 const STAGES = {
 	"temple_ruin": "res://src/stages/TempleRuinStage.tscn",
 	"ruined_school": "res://src/stages/RuinedSchoolStage.tscn",
-	"throne_platform": "res://src/stages/ThronePlatformStage.tscn",
 	"throne_room": "res://src/stages/ThroneRoomStage.tscn",
 	"grand_velvet_lounge": "res://src/stages/GrandVelvetLoungeStage.tscn",
 	"mad_lab": "res://src/stages/MadLabStage.tscn",
@@ -106,6 +139,7 @@ const STAGES = {
 func _ready() -> void:
 	_setup_app_icon()
 	_register_universal_ui_inputs()
+	Input.joy_connection_changed.connect(practice_controls.on_connection_changed)
 
 func _register_universal_ui_inputs() -> void:
 	# Directions: WASD, IJKL, Arrows (built-in), D-Pad, Left Stick
@@ -204,14 +238,21 @@ func start_pvp_multi(players: Array[Dictionary]) -> bool:
 		return false
 
 	var validated_players: Array[Dictionary] = []
+	var has_ai_opponent: bool = false
 	for player in players:
 		var validated_player: Dictionary = player.duplicate(true)
 		validated_player.erase("is_joined")
 		validated_player.erase("is_ready")
+		if str(validated_player.get("device_type", "")) == "ai_bot":
+			has_ai_opponent = true
+			if validated_player.has("difficulty"):
+				var d := str(validated_player["difficulty"]).strip_edges().to_lower()
+				vs_ai_difficulty = "medium" if d == "normal" else d
 		validated_players.append(validated_player)
 
 	active_players = validated_players
 	game_mode = "pvp"
+	versus_submode = "vs_com" if has_ai_opponent else "pvp"
 	# When coming from CharacterSelect, StageSelect will be opened next.
 	# If called directly without StageSelect, launches the match.
 	return true
@@ -222,6 +263,7 @@ func _validate_pvp_multi_roster(players: Array[Dictionary]) -> String:
 
 	var seen_player_ids: Dictionary = {}
 	var seen_devices: Dictionary = {}
+	var human_count: int = 0
 	for player in players:
 		var player_id_value: Variant = player.get("player_id", null)
 		if typeof(player_id_value) != TYPE_INT:
@@ -248,21 +290,28 @@ func _validate_pvp_multi_roster(players: Array[Dictionary]) -> String:
 		var device_id := int(device_id_value)
 		match device_type:
 			"keyboard_wasd":
-				if player_id != 1 or device_id != -1:
-					return "keyboard_wasd must belong to P1 with device_id -1"
+				if device_id != -1:
+					return "keyboard_wasd must have device_id -1"
+				human_count += 1
 			"keyboard_arrows":
-				if player_id != 2 or device_id != -1:
-					return "keyboard_arrows must belong to P2 with device_id -1"
+				if device_id != -1:
+					return "keyboard_arrows must have device_id -1"
+				human_count += 1
 			"joypad":
-				if player_id < 3 or device_id < 0:
-					return "joypad players must be P3/P4 with a non-negative device_id"
+				if device_id < 0:
+					return "joypad players must have a non-negative device_id"
+				human_count += 1
+			"ai_bot":
+				if device_id != -1:
+					return "ai_bot must have device_id -1"
 			_:
 				return "player %d has unsupported device_type '%s'" % [player_id, device_type]
 
-		var device_key := "%s:%d" % [device_type, device_id]
-		if seen_devices.has(device_key):
-			return "device %s is assigned more than once" % device_key
-		seen_devices[device_key] = true
+		if device_type != "ai_bot":
+			var device_key := "%s:%d" % [device_type, device_id]
+			if seen_devices.has(device_key):
+				return "device %s is assigned more than once" % device_key
+			seen_devices[device_key] = true
 
 		var character_value: Variant = player.get("character", null)
 		if typeof(character_value) != TYPE_STRING or not PVP_CHARACTER_IDS.has(character_value):
@@ -272,8 +321,8 @@ func _validate_pvp_multi_roster(players: Array[Dictionary]) -> String:
 		if typeof(color_value) != TYPE_COLOR or color_value != PLAYER_COLORS[player_id - 1]:
 			return "player %d has an invalid player color" % player_id
 
-	if not seen_player_ids.has(1) or not seen_player_ids.has(2):
-		return "the required keyboard players P1 and P2 must be present"
+	if human_count < 1:
+		return "at least one human player is required"
 	return ""
 
 func start_pvp(char_p1: String, char_p2: String) -> void:
@@ -291,6 +340,7 @@ func start_training() -> void:
 		{"player_id": 2, "device_type": "keyboard_arrows", "device_id": -1, "character": "dummy", "color": PLAYER_COLORS[1]}
 	]
 	game_mode = "training"
+	practice_controls.assign_player(active_players[0])
 	var target = STAGES.get(selected_stage, STAGES["temple_ruin"])
 	load_stage_with_screen(target)
 
@@ -301,6 +351,7 @@ func start_tutorial() -> void:
 		{"player_id": 2, "device_type": "ai_bot", "device_id": -1, "character": "butler", "color": PLAYER_COLORS[1]}
 	]
 	game_mode = "tutorial"
+	practice_controls.assign_player(active_players[0])
 	var target: String = STAGES.get("temple_ruin", "res://src/stages/TempleRuinStage.tscn")
 	load_stage_with_screen(target)
 

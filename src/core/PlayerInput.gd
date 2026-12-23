@@ -42,6 +42,9 @@ var jump_held: bool = false
 var attack_held: bool = false
 var down_held: bool = false
 var dodge_held: bool = false
+var confirm_held: bool = false
+var cancel_held: bool = false
+var start_held: bool = false
 
 func update() -> void:
 	var cur_jump = false
@@ -70,12 +73,12 @@ func update() -> void:
 			cur_up = Input.is_physical_key_pressed(KEY_W)
 			cur_down = Input.is_physical_key_pressed(KEY_S)
 
-			# Aksi (F = Serang / Konfirmasi, Shift = Dodge / Batal)
+			# Aksi (F = Serang / Konfirmasi, Shift = Dodge / Batal, Space = Lompat / Start Menu)
 			cur_attack = Input.is_physical_key_pressed(KEY_F)
 			cur_dodge = Input.is_physical_key_pressed(KEY_SHIFT)
 			cur_confirm = cur_attack
 			cur_cancel = cur_dodge
-			cur_start = Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_F)
+			cur_start = Input.is_physical_key_pressed(KEY_SPACE)
 
 		DeviceType.KEYBOARD_ARROWS:
 			# Navigasi & Gerakan P2 (IJKL: I=Up, J=Left, K=Down, L=Right)
@@ -90,12 +93,12 @@ func update() -> void:
 			cur_up = Input.is_physical_key_pressed(KEY_I)
 			cur_down = Input.is_physical_key_pressed(KEY_K)
 
-			# Aksi (H = Serang / Konfirmasi, U = Block / Dash / Batal)
+			# Aksi (H = Serang / Konfirmasi, U = Block / Dash / Batal, Enter = Start Menu)
 			cur_attack = Input.is_physical_key_pressed(KEY_H)
 			cur_dodge = Input.is_physical_key_pressed(KEY_U)
 			cur_confirm = cur_attack
 			cur_cancel = cur_dodge
-			cur_start = Input.is_physical_key_pressed(KEY_H) or Input.is_physical_key_pressed(KEY_ENTER)
+			cur_start = Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER)
 
 		DeviceType.JOYPAD:
 			if joypad_id >= 0:
@@ -157,6 +160,9 @@ func update() -> void:
 	attack_held = cur_attack
 	down_held = cur_down
 	dodge_held = cur_dodge
+	confirm_held = cur_confirm
+	cancel_held = cur_cancel
+	start_held = cur_start
 
 	# Simpan state sebelumnya
 	_prev_jump = cur_jump

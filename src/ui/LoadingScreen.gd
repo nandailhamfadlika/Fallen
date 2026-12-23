@@ -39,6 +39,7 @@ const STORY_STATUS_MESSAGES: Array[String] = [
 ]
 
 const STAGE_TITLES = {
+	"throne_platform": "THRONE PLATFORM",
 	"ruined_school": "RUINED ACADEMY",
 	"temple_ruin": "TEMPLE RUIN",
 	"mad_lab": "MAD LAB",
@@ -51,6 +52,7 @@ const STAGE_TITLES = {
 }
 
 const STAGE_PREVIEWS = {
+	"throne_platform": "res://assets/stages/ruined_school_stage.png",
 	"ruined_school": "res://assets/stages/ruined_school_stage.png",
 	"temple_ruin": "res://assets/stages/temple_ruin_stage.png",
 	"mad_lab": "res://assets/stages/Mad Lab.jpg",
@@ -261,6 +263,8 @@ func _setup_stage_visuals() -> void:
 			subtitle_lbl.text = "TUTORIAL DOJO • GUIDED TRAINING"
 		elif GameManager.game_mode == "training":
 			subtitle_lbl.text = "TRAINING DOJO • PRACTICE SESSION"
+		elif GameManager.is_vs_com_mode():
+			subtitle_lbl.text = "PLAYER VS COM • %s AI CLASH" % GameManager.get_difficulty_display_name()
 		elif players_count == 2:
 			subtitle_lbl.text = "DUEL OF SOULS • 1 ON 1 CLASH"
 		elif players_count == 3:
@@ -398,6 +402,8 @@ func _create_fighter_card(p_data: Dictionary, idx: int, total_players: int) -> C
 		tag_text = "TRAINEE"
 	elif GameManager.game_mode == "training" and idx == 1:
 		tag_text = "TARGET DUMMY"
+	elif str(p_data.get("device_type", "")) == "ai_bot":
+		tag_text = "COM (%s)" % GameManager.get_difficulty_display_name(str(p_data.get("difficulty", "")))
 	tag_lbl.text = tag_text
 	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag_lbl.add_theme_font_size_override("font_size", 11)

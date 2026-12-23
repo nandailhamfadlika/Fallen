@@ -46,6 +46,7 @@ const PLAYER_COLORS = [
 @onready var timer_label: Label = $TimerContainer/TimerLabel
 
 var combo_count: int = 0
+const COMBO_WINDOW_SECONDS := 1.2
 var combo_timer: float = 0.0
 
 var indicators: Array[Control] = []
@@ -85,11 +86,8 @@ func setup_multiplayer(fighters: Array, players_data: Array[Dictionary]) -> void
 				labels[idx].text = fighter.fighter_name.to_upper()
 			if bars[idx]:
 				bars[idx].call("set_accent_color", p_color)
-				var health_percent: float = 100.0 if fighter.max_hp <= 0.0 else (fighter.current_hp / fighter.max_hp) * 100.0
-				bars[idx].call("set_health_percent", health_percent)
+			update_fighter_hp(p_id, fighter.current_hp, fighter.max_hp)
 			if percents[idx]:
-				var damage_percent: float = 0.0 if fighter.max_hp <= 0.0 else (1.0 - fighter.current_hp / fighter.max_hp) * 100.0
-				percents[idx].text = "%0.1f%% DMG" % damage_percent
 				percents[idx].add_theme_color_override("font_color", p_color.lightened(0.16))
 			if labels[idx]:
 				labels[idx].add_theme_color_override("font_color", p_color.lightened(0.16))
@@ -142,11 +140,10 @@ func update_fighter_hp(player_id: int, cur: float, max_hp: float) -> void:
 	var idx = player_id - 1
 	if idx >= 0 and idx < bars.size():
 		var health_percent: float = 100.0 if max_hp <= 0.0 else (cur / max_hp) * 100.0
-		var damage_percent: float = 0.0 if max_hp <= 0.0 else (1.0 - cur / max_hp) * 100.0
 		if bars[idx]:
-			bars[idx].call("set_health_percent", health_percent)
+			bars[idx].call("set_health_percent", health_percent, true)
 		if percents[idx]:
-			percents[idx].text = "%0.1f%% DMG" % damage_percent
+			percents[idx].text = "%.1f%% HP" % health_percent
 
 func update_p1_hp(cur: float, max_hp: float) -> void:
 	update_fighter_hp(1, cur, max_hp)
@@ -182,7 +179,7 @@ func set_player_names(p1_name: String, p2_name: String) -> void:
 
 func register_hit() -> void:
 	combo_count += 1
-	combo_timer = 1.2
+	combo_timer = COMBO_WINDOW_SECONDS
 	combo_label.visible = true
 	combo_label.text = "%d HITS!" % combo_count
 	combo_label.modulate = Color(0.2, 0.9, 1.0) if combo_count < 3 else Color(1.0, 0.8, 0.1)

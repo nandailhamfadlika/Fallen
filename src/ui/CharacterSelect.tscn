@@ -157,7 +157,7 @@ offset_right = 346.0
 offset_bottom = 365.0
 player_num = 1
 player_color = Color(0.2, 0.85, 1, 1)
-default_join_text = "PRESS [F] / [START]"
+default_join_text = "PRESS START TO JOIN"
 
 [node name="PlayerCard3" parent="." instance=ExtResource("9_card")]
 layout_mode = 0
@@ -181,7 +181,7 @@ offset_bottom = 365.0
 grow_horizontal = 0
 player_num = 2
 player_color = Color(1, 0.35, 0.2, 1)
-default_join_text = "PRESS [ENTER] / [START]"
+default_join_text = "PRESS START TO JOIN"
 
 [node name="PlayerCard4" parent="." instance=ExtResource("9_card")]
 layout_mode = 1
@@ -359,10 +359,11 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 1)
 theme_override_font_sizes/font_size = 16
-text = "[ATTACK] Confirm | [DODGE] Cancel/Leave | [ESC] Main Menu"
+text = "[F / H / A] Confirm  |  [START / ENTER] Ready  |  [SHIFT / U / B] Cancel  |  [ESC] Main Menu"
 horizontal_alignment = 1
 
 [node name="P3JoinPrompt" type="Label" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -382,6 +383,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="P4JoinPrompt" type="Label" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0

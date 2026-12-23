@@ -66,12 +66,20 @@ var player_input = null
 var ai_controller = null
 var input_enabled: bool = true
 
-func set_device(device_type_str: String, dev_id: int = -1) -> void:
+func set_device(device_type_str: String, dev_id: int = -1, custom_difficulty: String = "") -> void:
 	if device_type_str == "ai_bot":
-		var diff = "medium"
-		var gm = get_node_or_null("/root/GameManager")
-		if gm and "campaign_difficulty" in gm:
-			diff = gm.campaign_difficulty
+		var diff := custom_difficulty.strip_edges().to_lower()
+		if diff == "normal":
+			diff = "medium"
+		if diff.is_empty():
+			var gm = get_node_or_null("/root/GameManager")
+			if gm:
+				if gm.game_mode == "campaign" and "campaign_difficulty" in gm:
+					diff = str(gm.campaign_difficulty)
+				elif "vs_ai_difficulty" in gm:
+					diff = str(gm.vs_ai_difficulty)
+		if diff.is_empty():
+			diff = "medium"
 		ai_controller = FighterAIControllerScript.new(self, diff)
 		player_input = ai_controller
 		return

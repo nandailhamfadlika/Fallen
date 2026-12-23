@@ -55,16 +55,16 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -130.0
-offset_top = -10.0
-offset_right = 130.0
+offset_left = -148.0
+offset_top = -12.0
+offset_right = 148.0
 offset_bottom = 20.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 19
-text = "PRESS [F] / [START]"
+theme_override_font_sizes/font_size = 20
+text = "PRESS START TO JOIN"
 horizontal_alignment = 1
 
 [node name="SubLabel" type="Label" parent="UnjoinedBox"]
@@ -74,16 +74,16 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -100.0
+offset_left = -148.0
 offset_top = 26.0
-offset_right = 100.0
-offset_bottom = 48.0
+offset_right = 148.0
+offset_bottom = 50.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 1)
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 14
-text = "TO JOIN BATTLE"
+theme_override_font_sizes/font_size = 13
+text = "[F] / [ENTER] / [A / START]"
 horizontal_alignment = 1
 
 [node name="JoinedBox" type="Control" parent="."]
@@ -108,8 +108,8 @@ grow_horizontal = 2
 [node name="BadgeLabel" type="Label" parent="JoinedBox/Header"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 20
-text = "P1"
+theme_override_font_sizes/font_size = 18
+text = "PLAYER 1"
 
 [node name="DeviceLabel" type="Label" parent="JoinedBox/Header"]
 layout_mode = 2
@@ -117,7 +117,7 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.65, 0.7, 0.8, 1)
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 14
-text = "KEYBOARD WASD"
+text = "KEYBOARD (WASD)"
 horizontal_alignment = 2
 
 [node name="CharSprite" type="TextureRect" parent="JoinedBox"]
@@ -165,18 +165,19 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -100.0
-offset_top = -54.0
-offset_right = 100.0
-offset_bottom = -26.0
+offset_left = -150.0
+offset_top = -56.0
+offset_right = 150.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 0
-pivot_offset = Vector2(100, 14)
+pivot_offset = Vector2(150, 21)
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 17
-text = "CHOOSING..."
+theme_override_font_sizes/font_size = 16
+text = "JOINED - SELECTING..."
 horizontal_alignment = 1
+vertical_alignment = 1
