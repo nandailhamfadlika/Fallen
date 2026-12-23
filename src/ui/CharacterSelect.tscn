@@ -150,49 +150,63 @@ text = "SELECT YOUR FIGHTER"
 horizontal_alignment = 1
 
 [node name="PlayerCard1" parent="." instance=ExtResource("9_card")]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
 offset_left = 20.0
-offset_top = 85.0
+offset_top = -275.0
 offset_right = 346.0
-offset_bottom = 365.0
+offset_bottom = 5.0
+grow_vertical = 2
 player_num = 1
 player_color = Color(0.2, 0.85, 1, 1)
 default_join_text = "PRESS START TO JOIN"
 
 [node name="PlayerCard3" parent="." instance=ExtResource("9_card")]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
 offset_left = 20.0
-offset_top = 375.0
+offset_top = 15.0
 offset_right = 346.0
-offset_bottom = 655.0
+offset_bottom = 295.0
+grow_vertical = 2
 player_num = 3
 player_color = Color(0.27, 0.88, 0.36, 1)
 default_join_text = "PRESS START TO JOIN"
 
 [node name="PlayerCard2" parent="." instance=ExtResource("9_card")]
 layout_mode = 1
-anchors_preset = 1
+anchors_preset = 6
 anchor_left = 1.0
+anchor_top = 0.5
 anchor_right = 1.0
+anchor_bottom = 0.5
 offset_left = -346.0
-offset_top = 85.0
+offset_top = -275.0
 offset_right = -20.0
-offset_bottom = 365.0
+offset_bottom = 5.0
 grow_horizontal = 0
+grow_vertical = 2
 player_num = 2
 player_color = Color(1, 0.35, 0.2, 1)
 default_join_text = "PRESS START TO JOIN"
 
 [node name="PlayerCard4" parent="." instance=ExtResource("9_card")]
 layout_mode = 1
-anchors_preset = 1
+anchors_preset = 6
 anchor_left = 1.0
+anchor_top = 0.5
 anchor_right = 1.0
+anchor_bottom = 0.5
 offset_left = -346.0
-offset_top = 375.0
+offset_top = 15.0
 offset_right = -20.0
-offset_bottom = 655.0
+offset_bottom = 295.0
 grow_horizontal = 0
+grow_vertical = 2
 player_num = 4
 player_color = Color(0.82, 0.38, 0.98, 1)
 default_join_text = "PRESS START TO JOIN"

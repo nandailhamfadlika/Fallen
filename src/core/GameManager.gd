@@ -334,9 +334,16 @@ func start_pvp(char_p1: String, char_p2: String) -> void:
 	var target = STAGES.get(selected_stage, STAGES["temple_ruin"])
 	load_stage_with_screen(target)
 
-func start_training() -> void:
+func setup_training() -> void:
+	game_mode = "training"
+	get_tree().change_scene_to_file("res://src/ui/TrainingSelect.tscn")
+
+func start_training(char_id: String = "", stage_id: String = "") -> void:
+	var chosen_char := char_id if PVP_CHARACTER_IDS.has(char_id) else (p1_character if PVP_CHARACTER_IDS.has(p1_character) else "aron")
+	if not stage_id.is_empty() and STAGES.has(stage_id):
+		selected_stage = stage_id
 	active_players = [
-		{"player_id": 1, "device_type": "keyboard_wasd", "device_id": -1, "character": "aron", "color": PLAYER_COLORS[0]},
+		{"player_id": 1, "device_type": "keyboard_wasd", "device_id": -1, "character": chosen_char, "color": PLAYER_COLORS[0]},
 		{"player_id": 2, "device_type": "keyboard_arrows", "device_id": -1, "character": "dummy", "color": PLAYER_COLORS[1]}
 	]
 	game_mode = "training"
@@ -369,6 +376,23 @@ func launch_match() -> void:
 	load_stage_with_screen(target)
 
 func go_to_main_menu() -> void:
+	# A rematch reloads its stage directly. Only leaving the run releases its roster.
+	get_tree().paused = false
+	active_players = []
+	game_mode = "pvp"
+	versus_submode = "pvp"
+	vs_ai_difficulty = "medium"
+	selected_stage = "temple_ruin"
+	target_stage_scene = ""
+	round_time_limit = 99
+	round_stocks = 3
+	campaign_stage_index = 0
+	campaign_difficulty = "medium"
+	campaign_claimants = []
+	campaign_stages = []
+	campaign_story_mode = "prologue"
+	campaign_player_device_type = "keyboard_wasd"
+	campaign_player_device_id = -1
 	get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn")
 
 # ==============================================================================

@@ -2,7 +2,7 @@ class_name PauseMenu
 extends CanvasLayer
 
 signal match_restarted()
-signal practice_resumed
+signal before_resume
 signal training_reset_positions
 
 var training_map_button: Button
@@ -115,8 +115,7 @@ func _input(event: InputEvent) -> void:
 	if practice:
 		GameManager.practice_controls.observe(event)
 	if event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE):
-		if practice:
-			get_viewport().set_input_as_handled()
+		get_viewport().set_input_as_handled()
 		if panel.visible:
 			if options_modal and options_modal.visible:
 				_close_options_modal()
@@ -139,8 +138,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
 		# Rematch / restart via key [R] is explicitly disabled in campaign mode
 		if GameManager.game_mode != "campaign":
-			if practice:
-				get_viewport().set_input_as_handled()
+			get_viewport().set_input_as_handled()
 			restart_match()
 
 func _exit_tree() -> void:
@@ -163,7 +161,7 @@ func toggle_pause() -> void:
 
 func _unpause_and_hide() -> void:
 	# Sample held buttons before resuming so Cancel cannot also start an attack.
-	practice_resumed.emit()
+	before_resume.emit()
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.set_bgm_ducked(false, 0.2)

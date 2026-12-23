@@ -258,9 +258,9 @@ func _process(_delta: float) -> void:
 		elif reader.right_just_pressed:
 			move_delta = 1
 		elif reader.up_just_pressed:
-			move_delta = -7
+			move_delta = -grid_container.columns
 		elif reader.down_just_pressed:
-			move_delta = 7
+			move_delta = grid_container.columns
 
 		if move_delta != 0:
 			_move_selection(move_delta)
@@ -444,11 +444,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			KEY_UP:
-				_move_selection(-7)
+				_move_selection(-grid_container.columns)
 				get_viewport().set_input_as_handled()
 				return
 			KEY_DOWN:
-				_move_selection(7)
+				_move_selection(grid_container.columns)
 				get_viewport().set_input_as_handled()
 				return
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -500,6 +500,9 @@ func _close_settings_popup() -> void:
 	if am:
 		am.play_sfx("back")
 	is_settings_open = false
+	# Consume held menu buttons before the shared arena selector resumes.
+	for entry in player_input_readers:
+		entry["reader"].update()
 	var tween = create_tween()
 	tween.tween_property(dialog_panel, "modulate:a", 0.0, 0.1)
 	await tween.finished
@@ -594,16 +597,12 @@ func _move_selection(dir: int) -> void:
 	var total_selectable = STAGE_OPTIONS.size()
 	if abs(dir) == 1:
 		selected_index = (selected_index + dir + total_selectable) % total_selectable
-	elif dir == 7: # Down
-		if selected_index < 7:
-			selected_index = 7 # Jump to random arena
-		else:
-			selected_index = 0
-	elif dir == -7: # Up
-		if selected_index == 7:
-			selected_index = 0
-		else:
-			selected_index = 7
+	else:
+		var columns := grid_container.columns
+		var rows := ceili(float(total_selectable) / columns)
+		var row := floori(float(selected_index) / columns)
+		var next_row := posmod(row + signi(dir), rows)
+		selected_index = mini(next_row * columns + selected_index % columns, total_selectable - 1)
 	_update_display()
 	_update_token_position()
 	var am := get_node_or_null("/root/AudioManager")
@@ -651,6 +650,8 @@ func _update_token_position() -> void:
 		tween.tween_property(p1_token, "size", target_sz, 0.1)
 
 func _confirm_selection() -> void:
+	if is_locked_in or is_settings_open:
+		return
 	if not _has_valid_pre_battle_roster():
 		is_locked_in = false
 		status_lbl.text = "AT LEAST 2 PLAYERS MUST REMAIN CONNECTED. RETURN TO CHARACTER SELECT."

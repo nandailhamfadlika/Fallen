@@ -221,8 +221,8 @@ func _input(event: InputEvent) -> void:
 
 	if _state == OverlayState.MENU_READY:
 		if event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
-			_on_retry_pressed()
 			get_viewport().set_input_as_handled()
+			_on_retry_pressed()
 			return
 		if _is_back_event(event):
 			_on_main_menu_pressed()
@@ -233,8 +233,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _is_campaign_confirm_event(event):
-			_activate_focused_button([retry_button, main_menu_button], retry_button)
 			get_viewport().set_input_as_handled()
+			_activate_focused_button([retry_button, main_menu_button], retry_button)
 			return
 	elif _state == OverlayState.CONFIRM_LEAVE:
 		if _is_back_event(event):
@@ -246,8 +246,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _is_campaign_confirm_event(event):
-			_activate_focused_button([confirm_yes_btn, confirm_no_btn], confirm_no_btn)
 			get_viewport().set_input_as_handled()
+			_activate_focused_button([confirm_yes_btn, confirm_no_btn], confirm_no_btn)
 			return
 
 func _is_back_event(event: InputEvent) -> bool:

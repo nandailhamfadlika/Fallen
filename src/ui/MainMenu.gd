@@ -805,7 +805,7 @@ func _on_vs_back_pressed() -> void:
 
 
 func _on_training_pressed() -> void:
-	GameManager.start_training()
+	GameManager.setup_training()
 
 
 func _on_tutorial_pressed() -> void:

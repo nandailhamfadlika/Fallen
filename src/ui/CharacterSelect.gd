@@ -8,6 +8,10 @@ extends Control
 const PlayerInputScript = preload("res://src/core/PlayerInput.gd")
 const METAL_FONT = preload("res://assets/fonts/MetalMania-Regular.ttf")
 
+const STICK_ENGAGE_THRESHOLD: float = 0.58
+const STICK_RELEASE_THRESHOLD: float = 0.32
+const STICK_STEP_COOLDOWN_SEC: float = 0.12
+
 const CHARACTERS = [
 	{
 		"id": "aron",
@@ -135,6 +139,10 @@ class PlayerSlotState:
 	var cursor: Panel = null
 	var cursor_tag: Label = null
 	var just_joined: bool = false
+	# Dedicated UI nav hysteresis & anti-bounce state for joypad D-Pad + Left Stick
+	var stick_dir: Vector2i = Vector2i.ZERO
+	var prev_nav_dir: Vector2i = Vector2i.ZERO
+	var stick_cooldown: float = 0.0
 
 var slots: Array[PlayerSlotState] = []
 var is_vs_com: bool = false
@@ -182,11 +190,16 @@ func _ready() -> void:
 
 	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	if not resized.is_connected(_update_all_cursors):
+		resized.connect(_update_all_cursors)
+	if grid_container and not grid_container.sort_children.is_connected(_update_all_cursors):
+		grid_container.sort_children.connect(_update_all_cursors)
+
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_bgm("main_menu", 0.4)
 
-	# Kumpulkan node slot karakter
+	# Kumpulkan node slot karakter & tambahkan nameplate di tiap portrait grid
 	slot_nodes.clear()
 	for child in grid_container.get_children():
 		if child is Control and not child is Panel:
@@ -195,13 +208,14 @@ func _ready() -> void:
 			child.mouse_filter = Control.MOUSE_FILTER_STOP
 			child.gui_input.connect(func(event: InputEvent): _on_slot_gui_input(event, idx))
 
-			# Sinkronisasi status visual terkunci
 			if idx < CHARACTERS.size():
-				var is_locked: bool = CHARACTERS[idx].get("locked", false)
+				var char_info: Dictionary = CHARACTERS[idx]
+				var is_locked: bool = char_info.get("locked", false)
 				var lock_icon := child.get_node_or_null("LockOverlay")
 				if lock_icon:
 					lock_icon.visible = is_locked
 				child.modulate = Color(0.45, 0.45, 0.5, 1.0) if is_locked else Color.WHITE
+				_ensure_slot_nameplate(child, char_info)
 
 	# Inisialisasi 4 slot
 	slots.clear()
@@ -222,6 +236,8 @@ func _ready() -> void:
 		if prompt:
 			prompt.visible = false
 
+	_apply_mode_card_layout()
+
 	if is_vs_com:
 		_setup_vs_com_ui()
 
@@ -229,18 +245,73 @@ func _ready() -> void:
 	if lm and lm.has_signal("locale_changed"):
 		lm.locale_changed.connect(func(_l: String): _update_localized_texts())
 	_update_localized_texts()
+	call_deferred("_update_all_cursors")
+
+func _apply_mode_card_layout() -> void:
+	if is_vs_com:
+		# 1v1 VS COM: Posisikan kartu P1 & COM simetris di tengah vertikal sejajar GridCenter
+		player_cards[0].offset_top = -140.0
+		player_cards[0].offset_bottom = 140.0
+		player_cards[1].offset_top = -140.0
+		player_cards[1].offset_bottom = 140.0
+	else:
+		player_cards[0].offset_top = -275.0
+		player_cards[0].offset_bottom = 5.0
+		player_cards[1].offset_top = -275.0
+		player_cards[1].offset_bottom = 5.0
+		player_cards[2].offset_top = 15.0
+		player_cards[2].offset_bottom = 295.0
+		player_cards[3].offset_top = 15.0
+		player_cards[3].offset_bottom = 295.0
+
+func _ensure_slot_nameplate(slot_ctrl: Control, char_info: Dictionary) -> void:
+	if slot_ctrl.get_node_or_null("PortraitNameBar"):
+		return
+	var bar := ColorRect.new()
+	bar.name = "PortraitNameBar"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -22.0
+	bar.offset_bottom = 0.0
+	bar.color = Color(0.02, 0.02, 0.04, 0.80)
+	slot_ctrl.add_child(bar)
+
+	var lbl := Label.new()
+	lbl.name = "NameLabel"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", METAL_FONT)
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62))
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	lbl.add_theme_constant_override("outline_size", 3)
+	lbl.text = str(char_info.get("name", ""))
+	bar.add_child(lbl)
+
+func _reset_com_slot_standby(prompt_text: String = "WAITING FOR PLAYER 1...") -> void:
+	if slots.size() < 2:
+		return
+	var com_slot := slots[1]
+	com_slot.is_joined = false
+	com_slot.has_selected = false
+	com_slot.is_ready = false
+	com_slot.device_type = "ai_bot"
+	com_slot.device_id = -1
+	com_slot.cursor_idx = 1
+	if com_slot.cursor:
+		com_slot.cursor.visible = false
+	if com_slot.card:
+		com_slot.card.set_com_standby(prompt_text, "AI OPPONENT")
 
 func _setup_vs_com_ui() -> void:
 	_vs_com_step = VsComStep.WAIT_P1_JOIN
 	var cur_diff := GameManager.vs_ai_difficulty.to_lower()
 	_com_diff_index = 0 if cur_diff == "easy" else (2 if cur_diff == "hard" else 1)
 
-	# Inisialisasi Slot 2 sebagai kartu COM standby (tanpa membutuhkan input device)
-	var com_slot := slots[1]
-	com_slot.device_type = "ai_bot"
-	com_slot.device_id = -1
-	com_slot.cursor_idx = 1
-	com_slot.card.set_com_card("AI OPPONENT", CHARACTERS[com_slot.cursor_idx], PlayerCard.SlotState.NOT_JOINED, "WAITING FOR PLAYER 1...")
+	# Inisialisasi Slot 2 sebagai kartu COM standby bersih tanpa karakter tertinggal
+	_reset_com_slot_standby("WAITING FOR PLAYER 1...")
 
 	# Tombol Random COM di bawah GridCenter
 	_random_com_btn = Button.new()
@@ -527,6 +598,9 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 	slot.just_joined = true
 	slot.device_type = dev_type
 	slot.device_id = dev_id
+	slot.stick_dir = Vector2i.ZERO
+	slot.prev_nav_dir = Vector2i.ZERO
+	slot.stick_cooldown = 0.0
 
 	if initial_char_idx >= 0 and initial_char_idx < CHARACTERS.size():
 		slot.cursor_idx = initial_char_idx
@@ -543,7 +617,7 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 			slot.input_reader.device_type = slot.input_reader.DeviceType.JOYPAD
 			slot.input_reader.joypad_id = dev_id
 
-	_sync_and_clear_reader(slot.input_reader)
+	_sync_and_clear_slot_input(slot)
 
 	slot.card.set_joined(_format_device_name(dev_type, dev_id), CHARACTERS[slot.cursor_idx])
 	slot.card.visible = true
@@ -553,7 +627,7 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 
 	if is_vs_com:
 		_vs_com_step = VsComStep.P1_SELECT_CHAR
-		slots[1].card.set_com_card("AI OPPONENT", CHARACTERS[slots[1].cursor_idx], PlayerCard.SlotState.NOT_JOINED, "STANDBY FOR P1...")
+		_reset_com_slot_standby("STANDBY FOR P1...")
 
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
@@ -578,6 +652,102 @@ func _sync_and_clear_reader(reader: PlayerInput) -> void:
 	reader.left_just_pressed = false
 	reader.right_just_pressed = false
 
+func _sync_and_clear_slot_input(slot: PlayerSlotState) -> void:
+	if not slot:
+		return
+	_sync_and_clear_reader(slot.input_reader)
+	if slot.device_type == "joypad" and slot.device_id >= 0:
+		var sx := Input.get_joy_axis(slot.device_id, JOY_AXIS_LEFT_X)
+		var sy := Input.get_joy_axis(slot.device_id, JOY_AXIS_LEFT_Y)
+		var cur_x := -1 if sx <= -STICK_ENGAGE_THRESHOLD else (1 if sx >= STICK_ENGAGE_THRESHOLD else 0)
+		var cur_y := -1 if sy <= -STICK_ENGAGE_THRESHOLD else (1 if sy >= STICK_ENGAGE_THRESHOLD else 0)
+		slot.stick_dir = Vector2i(cur_x, cur_y)
+		var dl := Input.is_joy_button_pressed(slot.device_id, JOY_BUTTON_DPAD_LEFT)
+		var dr := Input.is_joy_button_pressed(slot.device_id, JOY_BUTTON_DPAD_RIGHT)
+		var du := Input.is_joy_button_pressed(slot.device_id, JOY_BUTTON_DPAD_UP)
+		var dd := Input.is_joy_button_pressed(slot.device_id, JOY_BUTTON_DPAD_DOWN)
+		var nx := -1 if (dl or cur_x < 0) else (1 if (dr or cur_x > 0) else 0)
+		var ny := -1 if (du or cur_y < 0) else (1 if (dd or cur_y > 0) else 0)
+		slot.prev_nav_dir = Vector2i(nx, ny)
+	else:
+		slot.stick_dir = Vector2i.ZERO
+		slot.prev_nav_dir = Vector2i.ZERO
+	slot.stick_cooldown = 0.0
+
+func _poll_slot_grid_dir(slot: PlayerSlotState, delta: float) -> Vector2i:
+	if not slot or not slot.input_reader:
+		return Vector2i.ZERO
+
+	# Keyboard slots use exact physical-key rising edges from PlayerInput
+	if slot.device_type != "joypad" or slot.device_id < 0:
+		return _read_grid_dir(slot.input_reader)
+
+	# Joypad slots use Schmitt-trigger hysteresis on Left Stick + crisp D-Pad edge detection
+	# so D-Pad never double-steps and Left Stick noise near deadzone never causes uncontrolled jumps.
+	slot.stick_cooldown = maxf(0.0, slot.stick_cooldown - delta)
+	var jid := slot.device_id
+	var sx := Input.get_joy_axis(jid, JOY_AXIS_LEFT_X)
+	var sy := Input.get_joy_axis(jid, JOY_AXIS_LEFT_Y)
+
+	var prev_sx := slot.stick_dir.x
+	var next_sx := prev_sx
+	if prev_sx < 0:
+		if sx > -STICK_RELEASE_THRESHOLD:
+			next_sx = 1 if sx >= STICK_ENGAGE_THRESHOLD else 0
+	elif prev_sx > 0:
+		if sx < STICK_RELEASE_THRESHOLD:
+			next_sx = -1 if sx <= -STICK_ENGAGE_THRESHOLD else 0
+	else:
+		if sx <= -STICK_ENGAGE_THRESHOLD:
+			next_sx = -1
+		elif sx >= STICK_ENGAGE_THRESHOLD:
+			next_sx = 1
+
+	var prev_sy := slot.stick_dir.y
+	var next_sy := prev_sy
+	if prev_sy < 0:
+		if sy > -STICK_RELEASE_THRESHOLD:
+			next_sy = 1 if sy >= STICK_ENGAGE_THRESHOLD else 0
+	elif prev_sy > 0:
+		if sy < STICK_RELEASE_THRESHOLD:
+			next_sy = -1 if sy <= -STICK_ENGAGE_THRESHOLD else 0
+	else:
+		if sy <= -STICK_ENGAGE_THRESHOLD:
+			next_sy = -1
+		elif sy >= STICK_ENGAGE_THRESHOLD:
+			next_sy = 1
+
+	var stick_changed := (next_sx != prev_sx) or (next_sy != prev_sy)
+	slot.stick_dir = Vector2i(next_sx, next_sy)
+
+	var dpad_x := 0
+	if Input.is_joy_button_pressed(jid, JOY_BUTTON_DPAD_LEFT):
+		dpad_x = -1
+	elif Input.is_joy_button_pressed(jid, JOY_BUTTON_DPAD_RIGHT):
+		dpad_x = 1
+
+	var dpad_y := 0
+	if Input.is_joy_button_pressed(jid, JOY_BUTTON_DPAD_UP):
+		dpad_y = -1
+	elif Input.is_joy_button_pressed(jid, JOY_BUTTON_DPAD_DOWN):
+		dpad_y = 1
+
+	var cur_x := dpad_x if dpad_x != 0 else next_sx
+	var cur_y := dpad_y if dpad_y != 0 else next_sy
+
+	var step := Vector2i.ZERO
+	if cur_x != 0 and cur_x != slot.prev_nav_dir.x:
+		if dpad_x != 0 or slot.stick_cooldown <= 0.0:
+			step.x = cur_x
+	elif cur_y != 0 and cur_y != slot.prev_nav_dir.y:
+		if dpad_y != 0 or slot.stick_cooldown <= 0.0:
+			step.y = cur_y
+
+	slot.prev_nav_dir = Vector2i(cur_x, cur_y)
+	if step != Vector2i.ZERO and dpad_x == 0 and dpad_y == 0 and stick_changed:
+		slot.stick_cooldown = STICK_STEP_COOLDOWN_SEC
+	return step
+
 func _leave_player(slot_idx: int) -> void:
 	if slot_idx < 0 or slot_idx >= slots.size():
 		return
@@ -599,6 +769,9 @@ func _leave_player(slot_idx: int) -> void:
 	slot.device_type = ""
 	slot.device_id = -1
 	slot.input_reader = null
+	slot.stick_dir = Vector2i.ZERO
+	slot.prev_nav_dir = Vector2i.ZERO
+	slot.stick_cooldown = 0.0
 	slot.cursor.visible = false
 
 	slot.card.set_unjoined()
@@ -610,11 +783,7 @@ func _leave_player(slot_idx: int) -> void:
 			_random_com_btn.visible = false
 		if _com_diff_backdrop:
 			_com_diff_backdrop.visible = false
-		slots[1].is_joined = false
-		slots[1].has_selected = false
-		slots[1].is_ready = false
-		slots[1].cursor.visible = false
-		slots[1].card.set_com_card("AI OPPONENT", CHARACTERS[slots[1].cursor_idx], PlayerCard.SlotState.NOT_JOINED, "WAITING FOR PLAYER 1...")
+		_reset_com_slot_standby("WAITING FOR PLAYER 1...")
 
 	_update_status_banner()
 
@@ -641,8 +810,8 @@ func _find_first_empty_slot() -> int:
 	return -1
 
 func _can_return_with_pad(device: int) -> bool:
-	# Empty lobby or sole owner without a locked choice. Other states are
-	# handled by the slot reader, including COM difficulty and unready.
+	# Empty lobby or sole owner without a locked choice returns to Main Menu.
+	# Other states are handled by the slot reader (Cancel choice, Unready, COM steps).
 	for slot in slots:
 		if not slot.is_joined:
 			continue
@@ -666,11 +835,16 @@ func _input(event: InputEvent) -> void:
 			return
 		if key_ev.physical_keycode == KEY_ESCAPE or key_ev.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
-			if is_vs_com and _vs_com_step == VsComStep.SELECT_DIFFICULTY and not transition_started:
-				_close_com_difficulty_modal()
+			if transition_started:
 				return
-			if not transition_started:
-				_return_to_main_menu()
+			if is_vs_com:
+				if _vs_com_step == VsComStep.SELECT_DIFFICULTY:
+					_close_com_difficulty_modal()
+					return
+				if _vs_com_step == VsComStep.COM_SELECT_CHAR:
+					_back_to_vs_com_p1_select()
+					return
+			_return_to_main_menu()
 			return
 
 		if transition_started:
@@ -747,7 +921,7 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 		else:
 			slot.is_disconnected = false
 			slot.just_joined = true
-			_sync_and_clear_reader(slot.input_reader)
+			_sync_and_clear_slot_input(slot)
 			slot.card.set_disconnected_state(false)
 			_update_cursor_style(slot_idx)
 			var am := get_node_or_null("/root/AudioManager")
@@ -758,12 +932,12 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 			else:
 				_check_all_ready()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if transition_started:
 		return
 
 	if is_vs_com:
-		_process_vs_com_input()
+		_process_vs_com_input(delta)
 		return
 
 	# PLAYER VS PLAYER: Proses input masing-masing slot secara independen
@@ -787,9 +961,10 @@ func _process(_delta: float) -> void:
 				var am := get_node_or_null("/root/AudioManager")
 				if am:
 					am.play_sfx("back")
+				# Step down from READY -> CHARACTER_SELECTED (Unready), keeping chosen character locked
 				slot.is_ready = false
-				slot.has_selected = false
-				slot.card.set_selection_state(PlayerCard.SlotState.SELECTING)
+				slot.has_selected = true
+				slot.card.set_selection_state(PlayerCard.SlotState.CHARACTER_SELECTED)
 				_update_cursor_style(i)
 				_update_status_banner()
 			continue
@@ -801,22 +976,14 @@ func _process(_delta: float) -> void:
 				var am := get_node_or_null("/root/AudioManager")
 				if am:
 					am.play_sfx("back")
+				# Step down from CHARACTER_SELECTED -> SELECTING (Cancel pilihan)
 				slot.has_selected = false
 				slot.card.set_selection_state(PlayerCard.SlotState.SELECTING)
 				_update_cursor_style(i)
 				_update_status_banner()
 			continue
 
-		var move_dir := Vector2i.ZERO
-		if slot.input_reader.left_just_pressed:
-			move_dir.x = -1
-		elif slot.input_reader.right_just_pressed:
-			move_dir.x = 1
-		elif slot.input_reader.up_just_pressed:
-			move_dir.y = -1
-		elif slot.input_reader.down_just_pressed:
-			move_dir.y = 1
-
+		var move_dir := _poll_slot_grid_dir(slot, delta)
 		if move_dir != Vector2i.ZERO:
 			slot.cursor_idx = _navigate_grid(slot.cursor_idx, move_dir)
 			slot.card.update_character(CHARACTERS[slot.cursor_idx])
@@ -836,7 +1003,7 @@ func _process(_delta: float) -> void:
 # PLAYER VS COM SINGLE-PLAYER FLOW
 # ==============================================================================
 
-func _process_vs_com_input() -> void:
+func _process_vs_com_input(delta: float) -> void:
 	var p1 := slots[0]
 	if not p1.is_joined or p1.input_reader == null or p1.is_disconnected:
 		return
@@ -851,9 +1018,10 @@ func _process_vs_com_input() -> void:
 			p1.just_joined = false
 		return
 
+	var move_dir := _poll_slot_grid_dir(p1, delta)
+
 	match _vs_com_step:
 		VsComStep.P1_SELECT_CHAR:
-			var move_dir := _read_grid_dir(p1.input_reader)
 			if move_dir != Vector2i.ZERO:
 				p1.cursor_idx = _navigate_grid(p1.cursor_idx, move_dir)
 				p1.card.update_character(CHARACTERS[p1.cursor_idx])
@@ -869,7 +1037,6 @@ func _process_vs_com_input() -> void:
 
 		VsComStep.COM_SELECT_CHAR:
 			var com := slots[1]
-			var move_dir := _read_grid_dir(p1.input_reader)
 			if move_dir != Vector2i.ZERO:
 				com.cursor_idx = _navigate_grid(com.cursor_idx, move_dir)
 				com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.SELECTING, "SELECT COM FIGHTER...")
@@ -884,13 +1051,13 @@ func _process_vs_com_input() -> void:
 				_back_to_vs_com_p1_select()
 
 		VsComStep.SELECT_DIFFICULTY:
-			if p1.input_reader.up_just_pressed:
+			if move_dir.y < 0:
 				_com_diff_index = (_com_diff_index - 1 + COM_DIFFICULTY_OPTIONS.size()) % COM_DIFFICULTY_OPTIONS.size()
 				_refresh_com_difficulty_highlight()
 				var am := get_node_or_null("/root/AudioManager")
 				if am:
 					am.play_sfx("select")
-			elif p1.input_reader.down_just_pressed:
+			elif move_dir.y > 0:
 				_com_diff_index = (_com_diff_index + 1) % COM_DIFFICULTY_OPTIONS.size()
 				_refresh_com_difficulty_highlight()
 				var am := get_node_or_null("/root/AudioManager")
@@ -939,8 +1106,7 @@ func _lock_vs_com_p1_character() -> void:
 	com.is_ready = false
 	com.device_type = "ai_bot"
 	com.device_id = -1
-	if com.cursor_idx == p1.cursor_idx:
-		com.cursor_idx = (p1.cursor_idx + 1) % CHARACTERS.size()
+	com.cursor_idx = (p1.cursor_idx + 1) % CHARACTERS.size()
 	com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.SELECTING, "SELECT COM FIGHTER...")
 	com.cursor.visible = true
 	_update_cursor_style(1)
@@ -956,12 +1122,8 @@ func _back_to_vs_com_p1_select() -> void:
 	if am:
 		am.play_sfx("back")
 
-	var com := slots[1]
-	com.is_joined = false
-	com.has_selected = false
-	com.is_ready = false
-	com.cursor.visible = false
-	com.card.set_com_card("AI OPPONENT", CHARACTERS[com.cursor_idx], PlayerCard.SlotState.NOT_JOINED, "STANDBY FOR P1...")
+	# Bersihkan seluruh state pemilihan COM agar tidak ada karakter tertinggal
+	_reset_com_slot_standby("STANDBY FOR P1...")
 
 	if _random_com_btn:
 		_random_com_btn.visible = false
@@ -971,6 +1133,7 @@ func _back_to_vs_com_p1_select() -> void:
 	p1.is_ready = false
 	p1.card.set_selection_state(PlayerCard.SlotState.SELECTING)
 	_update_cursor_style(0)
+	_sync_and_clear_slot_input(p1)
 
 	_vs_com_step = VsComStep.P1_SELECT_CHAR
 	_update_status_banner()
@@ -1015,7 +1178,7 @@ func _lock_vs_com_opponent_and_open_difficulty() -> void:
 	if _random_com_btn:
 		_random_com_btn.visible = false
 	_vs_com_step = VsComStep.SELECT_DIFFICULTY
-	_sync_and_clear_reader(slots[0].input_reader)
+	_sync_and_clear_slot_input(slots[0])
 	_refresh_com_difficulty_highlight()
 	if _com_diff_backdrop:
 		_com_diff_backdrop.visible = true
@@ -1035,7 +1198,7 @@ func _close_com_difficulty_modal() -> void:
 	if _random_com_btn:
 		_random_com_btn.visible = true
 	_vs_com_step = VsComStep.COM_SELECT_CHAR
-	_sync_and_clear_reader(slots[0].input_reader)
+	_sync_and_clear_slot_input(slots[0])
 	_update_status_banner()
 
 func _confirm_com_difficulty(diff_idx: int) -> void:
@@ -1220,9 +1383,9 @@ func _update_cursor_position(slot_idx: int) -> void:
 
 	if slot.cursor_idx >= 0 and slot.cursor_idx < slot_nodes.size():
 		var target_node := slot_nodes[slot.cursor_idx]
-		var offset := slot_idx * 3
-		slot.cursor.global_position = target_node.global_position - Vector2(4 + offset, 4 + offset)
-		slot.cursor.size = target_node.size + Vector2(8 + offset * 2, 8 + offset * 2)
+		var offset := slot_idx * 2
+		slot.cursor.global_position = target_node.global_position - Vector2(3 + offset, 3 + offset)
+		slot.cursor.size = target_node.size + Vector2(6 + offset * 2, 6 + offset * 2)
 
 func _update_all_cursors() -> void:
 	for i in range(slots.size()):
@@ -1395,12 +1558,12 @@ func _on_slot_gui_input(event: InputEvent, idx: int) -> void:
 			else:
 				var slot := slots[slot_idx]
 				if not slot.is_ready:
-					slot.cursor_idx = idx
-					slot.card.update_character(CHARACTERS[idx])
-					_update_cursor_position(slot_idx)
 					if not slot.has_selected:
+						slot.cursor_idx = idx
+						slot.card.update_character(CHARACTERS[idx])
+						_update_cursor_position(slot_idx)
 						_try_select_character(slot_idx)
-					else:
+					elif slot.cursor_idx == idx:
 						_try_ready_slot(slot_idx)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			var slot_idx := _find_slot_by_device("keyboard_arrows", -1)
@@ -1411,10 +1574,10 @@ func _on_slot_gui_input(event: InputEvent, idx: int) -> void:
 			else:
 				var slot := slots[slot_idx]
 				if not slot.is_ready:
-					slot.cursor_idx = idx
-					slot.card.update_character(CHARACTERS[idx])
-					_update_cursor_position(slot_idx)
 					if not slot.has_selected:
+						slot.cursor_idx = idx
+						slot.card.update_character(CHARACTERS[idx])
+						_update_cursor_position(slot_idx)
 						_try_select_character(slot_idx)
-					else:
+					elif slot.cursor_idx == idx:
 						_try_ready_slot(slot_idx)

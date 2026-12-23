@@ -134,7 +134,8 @@ func _ready() -> void:
 		fighter.set_device(p_info.get("device_type", "keyboard_wasd"), p_info.get("device_id", -1), str(p_info.get("difficulty", "")))
 		if practice_player:
 			GameManager.practice_controls.device_changed.connect(_sync_practice_input)
-			pause_menu.practice_resumed.connect(fighter.player_input.update)
+		if fighter.player_input is PlayerInput:
+			pause_menu.before_resume.connect(fighter.player_input.update)
 		fighter.input_enabled = false
 		fighter.velocity = Vector2.ZERO
 		fighters.append(fighter)
@@ -461,13 +462,6 @@ func _input(event: InputEvent) -> void:
 			# Campaign defeat inputs are handled exclusively by CampaignDefeatOverlay (2s lock + leave confirm)
 			return
 
-	# PauseMenu owns restart in practice, including while paused.
-	if GameManager.game_mode in ["training", "tutorial"]:
-		return
-	if event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
-		if GameManager.game_mode != "campaign":
-			get_tree().reload_current_scene()
-
 func _on_fighter_hp_changed(p_id: int, cur: float, max_hp: float) -> void:
 	hud.update_fighter_hp(p_id, cur, max_hp)
 
@@ -559,7 +553,7 @@ func _on_fighter_died(victim: FighterBase, cause: String) -> void:
 	if GameManager.game_mode == "tutorial":
 		fighter_stocks[victim.player_id] = max_stocks
 		hud.update_fighter_stocks(victim.player_id, max_stocks, max_stocks)
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		if not match_over and is_instance_valid(victim):
 			_respawn_tutorial_fighter(victim)
 		return
@@ -578,7 +572,7 @@ func _on_fighter_died(victim: FighterBase, cause: String) -> void:
 		
 		# Wait longer on KO so the 0.64s death collapse finishes visibly before respawning
 		var respawn_delay: float = 0.95 if cause == "KO" else 0.6
-		await get_tree().create_timer(respawn_delay).timeout
+		await get_tree().create_timer(respawn_delay, false).timeout
 		if not match_over and is_instance_valid(victim):
 			_respawn_fighter(victim)
 	else:
