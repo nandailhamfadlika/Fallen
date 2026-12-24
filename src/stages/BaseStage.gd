@@ -185,6 +185,20 @@ func _ready() -> void:
 	if fighters.size() > 1: p2 = fighters[1]
 	if GameManager.game_mode == "training":
 		pause_menu.training_reset_positions.connect(_reset_training_positions.bind(assigned_positions))
+		pause_menu.training_reset_hp.connect(_reset_training_hp)
+		if p2 is DummyTarget:
+			p2.opponent = p1
+			pause_menu.training_behavior_changed.connect(p2.set_behavior)
+		if p1 and p2:
+			var stats := preload("res://src/core/TrainingStatistics.gd").new()
+			stats.name = "TrainingStatistics"
+			add_child(stats)
+			stats.watch(p1, p2)
+			pause_menu.training_reset_statistics.connect(stats.reset_statistics)
+			var panel := preload("res://src/ui/TrainingStatsPanel.gd").new()
+			panel.name = "TrainingStatsPanel"
+			hud.add_child(panel)
+			panel.bind(stats)
 
 	# Inisialisasi stok nyawa per fighter
 	max_stocks = GameManager.round_stocks
@@ -431,6 +445,14 @@ func _trigger_sudden_death() -> void:
 	if cam and cam.has_method("request_event_shake"):
 		cam.request_event_shake(16.0, 0.12)
 
+func _reset_training_hp() -> void:
+	for fighter: FighterBase in fighters:
+		# A pending KO already restores full HP through the normal respawn.
+		if fighter.current_state == FighterBase.State.DEAD or fighter.current_hp == fighter.max_hp:
+			continue
+		fighter.current_hp = fighter.max_hp
+		fighter.hp_changed.emit(fighter.current_hp, fighter.max_hp)
+
 func _reset_training_positions(spawns: Array[Vector2]) -> void:
 	if match_over:
 		get_tree().reload_current_scene()
@@ -487,7 +509,8 @@ func _on_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase) -> 
 	var target_hurtbox := target.get_node_or_null('Hurtbox')
 	if target_hurtbox and target_hurtbox.is_invulnerable:
 		return
-	hud.register_hit()
+	if GameManager.game_mode != "training":
+		hud.register_hit()
 	match_hit_landed.emit(target, data, attacker)
 
 	var impact_position := _get_hit_impact_position(attacker, target)

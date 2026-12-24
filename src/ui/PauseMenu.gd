@@ -4,6 +4,14 @@ extends CanvasLayer
 signal match_restarted()
 signal before_resume
 signal training_reset_positions
+signal training_reset_hp
+signal training_reset_statistics
+signal training_behavior_changed(behavior: DummyTarget.Behavior)
+
+var training_hp_button: Button
+var training_stats_button: Button
+var training_behavior_button: Button
+var _behavior := DummyTarget.Behavior.IDLE
 
 var training_map_button: Button
 var training_regen_button: Button
@@ -40,6 +48,8 @@ func _ready() -> void:
 	if GameManager.game_mode in ["training", "tutorial"]:
 		GameManager.practice_controls.device_changed.connect(_update_practice_hint)
 	if GameManager.game_mode == "training":
+		training_hp_button = _add_training_reset(restart_button, "TrainingResetHP", training_reset_hp)
+		training_stats_button = _add_training_reset(training_hp_button, "TrainingResetStatistics", training_reset_statistics)
 		training_map_button = char_select_button.duplicate(0) as Button
 		training_map_button.name = "TrainingMapButton"
 		char_select_button.add_sibling(training_map_button)
@@ -49,7 +59,13 @@ func _ready() -> void:
 		training_regen_button.name = "TrainingRegenButton"
 		training_map_button.add_sibling(training_regen_button)
 		training_regen_button.pressed.connect(_toggle_training_regen)
+		GameManager.ensure_settings_manager().settings_changed.connect(_on_training_settings_changed)
 		AudioManager.wire_button_sfx(training_regen_button, "", true)
+		training_behavior_button = char_select_button.duplicate(0) as Button
+		training_behavior_button.name = "TrainingBehaviorButton"
+		training_regen_button.add_sibling(training_behavior_button)
+		training_behavior_button.pressed.connect(_cycle_behavior.bind(1))
+		AudioManager.wire_button_sfx(training_behavior_button, "", true)
 	if confirm_modal:
 		confirm_modal.visible = false
 	if options_modal:
@@ -71,9 +87,33 @@ func _ready() -> void:
 		lm.locale_changed.connect(func(_l: String): _update_localized_texts())
 	_update_localized_texts()
 
+func _add_training_reset(previous: Button, node_name: String, action: Signal) -> Button:
+	var button := restart_button.duplicate(0) as Button
+	button.name = node_name
+	previous.add_sibling(button)
+	button.pressed.connect(_apply_training_reset.bind(action))
+	AudioManager.wire_button_sfx(button, "", true)
+	return button
+
+func _apply_training_reset(action: Signal) -> void:
+	action.emit()
+	resume_game()
+
+func _cycle_behavior(direction: int) -> void:
+	_behavior = wrapi(_behavior + direction, 0, DummyTarget.Behavior.size()) as DummyTarget.Behavior
+	_update_behavior_label()
+	training_behavior_changed.emit(_behavior)
+
+func _update_behavior_label() -> void:
+	var labels := ["DIAM", "BLOK", "LOMPAT", "SERANG"] if LocalizationManager.get_locale() == "id" else ["IDLE", "BLOCK", "JUMP", "ATTACK"]
+	training_behavior_button.text = "DUMMY  [ < %s > ]" % labels[_behavior]
+
 func _toggle_training_regen() -> void:
 	GameManager.ensure_settings_manager().set_training_auto_regen(not GameManager.training_auto_regen)
-	_update_regen_label()
+
+func _on_training_settings_changed(category: String) -> void:
+	if category in ["gameplay", "all"]:
+		_update_regen_label()
 
 func _update_regen_label() -> void:
 	var label := "REGENERASI DUMMY" if LocalizationManager.get_locale() == "id" else "DUMMY AUTO REGEN"
@@ -81,7 +121,11 @@ func _update_regen_label() -> void:
 
 func _update_localized_texts() -> void:
 	if training_map_button:
+		var is_id := LocalizationManager.get_locale() == "id"
+		training_hp_button.text = "PULIHKAN HP" if is_id else "RESET HP"
+		training_stats_button.text = "ATUR ULANG STATISTIK" if is_id else "RESET STATISTICS"
 		_update_regen_label()
+		_update_behavior_label()
 		training_map_button.text = "GANTI ARENA" if LocalizationManager.get_locale() == "id" else "CHANGE MAP"
 	if resume_button: resume_button.text = tr("UI_RESUME")
 	if restart_button:
@@ -115,6 +159,11 @@ func _input(event: InputEvent) -> void:
 	var practice := GameManager.game_mode in ["training", "tutorial"]
 	if practice:
 		GameManager.practice_controls.observe(event)
+	if training_behavior_button and training_behavior_button.has_focus() and panel.visible and not confirm_modal.visible:
+		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+			get_viewport().set_input_as_handled()
+			_cycle_behavior(1 if event.is_action_pressed("ui_right") else -1)
+			return
 	if event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
 		if panel.visible:
@@ -396,8 +445,6 @@ func _open_options_modal() -> void:
 	settings_overlay.open_overlay()
 
 func _close_options_modal() -> void:
-	if training_regen_button:
-		_update_regen_label()
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.suppress_select_for(80)

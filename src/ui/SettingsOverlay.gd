@@ -178,6 +178,7 @@ func _process(delta: float) -> void:
 func _connect_signals() -> void:
 	if _sm:
 		_sm.save_failed.connect(_show_save_error, CONNECT_DEFERRED)
+		_sm.settings_changed.connect(_on_training_settings_changed)
 		if _sm.has_signal("controller_status_changed") and not _sm.controller_status_changed.is_connected(_on_controller_status_changed):
 			_sm.controller_status_changed.connect(_on_controller_status_changed)
 		if _sm.has_signal("active_input_device_changed") and not _sm.active_input_device_changed.is_connected(_on_active_device_changed):
@@ -1017,6 +1018,14 @@ func _refresh_gameplay_tab() -> void:
 		else:
 			_gp_timer_btn.text = ("< %d DETIK >" if id_loc else "< %d SECONDS >") % tm
 
+	_refresh_training_regen()
+
+func _on_training_settings_changed(category: String) -> void:
+	if category in ["gameplay", "all"]:
+		_refresh_training_regen()
+
+func _refresh_training_regen() -> void:
+	var id_loc := _is_id()
 	var rg := bool(_sm.get("training_auto_regen"))
 	if _gp_regen_lbl:
 		_gp_regen_lbl.text = "REGENERASI OTOMATIS DUMMY (TRAINING)" if id_loc else "TRAINING DUMMY AUTO-REGEN"
@@ -1372,7 +1381,6 @@ func _on_toggle_training_regen() -> void:
 		return
 	var cur := bool(_sm.get("training_auto_regen"))
 	_sm.call("set_training_auto_regen", not cur, true)
-	_refresh_gameplay_tab()
 
 func _open_reset_confirm() -> void:
 	_is_reset_confirm_open = true

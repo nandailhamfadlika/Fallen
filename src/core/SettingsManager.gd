@@ -190,6 +190,7 @@ func get_connected_controllers_info() -> Array[Dictionary]:
 # ==============================================================================
 
 func load_all_settings(apply_runtime: bool = true) -> void:
+	var previous_regen := training_auto_regen
 	_volumes = DEFAULT_AUDIO.duplicate()
 	_muted = {"Master": false, "BGM": false, "SFX": false}
 	fullscreen = true
@@ -257,6 +258,9 @@ func load_all_settings(apply_runtime: bool = true) -> void:
 
 	if apply_runtime:
 		apply_all_runtime_settings()
+		# A live reload can wake a damaged dummy that stopped processing while OFF.
+		if training_auto_regen != previous_regen:
+			settings_changed.emit("gameplay")
 
 func _load_validated_kb_section(cfg: ConfigFile, section: String, profile: String, defaults: Dictionary) -> void:
 	if not cfg.has_section(section):
