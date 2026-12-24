@@ -12,7 +12,10 @@ const AronEffects = preload("res://src/combat/AronEffects.gd")
 var _aron_effects: AronEffects
 const FighterOverheadTagScript = preload("res://src/ui/FighterOverheadTag.gd")
 const CampaignDefeatOverlayScene = preload("res://src/ui/CampaignDefeatOverlay.tscn")
+const MatchResultOverlayScene = preload("res://src/ui/MatchResultOverlay.tscn")
+const MatchResultViewScript = preload("res://src/ui/MatchResultView.gd")
 var _defeat_overlay: CampaignDefeatOverlay = null
+var _result_overlay: CanvasLayer = null
 
 const FIGHTER_SCENES = {
 	"aron": "res://src/characters/Aron.tscn",
@@ -61,6 +64,8 @@ var timer_enabled: bool = false
 var max_stocks: int = 3
 var fighter_stocks: Dictionary = {}
 var _fighter_colors: Dictionary = {}
+var _fighter_char_ids: Dictionary = {}
+var _fighter_roles: Dictionary = {}
 var is_sudden_death: bool = false
 var p1_won_campaign: bool = false
 var campaign_advancing: bool = false
@@ -147,6 +152,8 @@ func _ready() -> void:
 			tag_str = "BOSS"
 		elif str(p_info.get("device_type", "")) == "ai_bot":
 			tag_str = "COM" if GameManager.is_vs_com_mode() else "CPU"
+		_fighter_char_ids[fighter.player_id] = str(char_key)
+		_fighter_roles[fighter.player_id] = tag_str
 		# DummyTarget already draws its name and live HP above its head.
 		if char_key != "dummy":
 			var overhead_tag := Node2D.new()
@@ -327,10 +334,10 @@ func _process(delta: float) -> void:
 	if match_over and GameManager.game_mode == "campaign" and p1_won_campaign and _campaign_victory_ready and not campaign_advancing:
 		_campaign_victory_elapsed += delta
 		_campaign_victory_timer = maxf(0.0, CAMPAIGN_VICTORY_DURATION - _campaign_victory_elapsed)
-		_update_campaign_victory_banner()
+		if _result_overlay and is_instance_valid(_result_overlay):
+			_result_overlay.update_campaign_countdown(_campaign_victory_timer)
 		if _campaign_victory_timer <= 0.0:
-			campaign_advancing = true
-			GameManager.advance_campaign_stage()
+			_advance_campaign_from_victory()
 		return
 
 	if match_over or _boss_cutscene_paused or not timer_enabled or not match_started:
@@ -448,16 +455,15 @@ func _sync_practice_input() -> void:
 func _input(event: InputEvent) -> void:
 	if match_over and GameManager.game_mode == "campaign":
 		if p1_won_campaign:
-			if not _campaign_victory_ready:
+			# Handled by MatchResultOverlay once visible; fallback only if overlay is unavailable
+			if _result_overlay and is_instance_valid(_result_overlay):
 				return
-			# First 2 seconds are locked so final attack mash never skips the Victory banner!
-			if _campaign_victory_elapsed < CAMPAIGN_SKIP_LOCK_DURATION:
+			if not _campaign_victory_ready or _campaign_victory_elapsed < CAMPAIGN_SKIP_LOCK_DURATION:
 				return
 			if _is_campaign_confirm_event(event):
-				if not campaign_advancing:
-					campaign_advancing = true
-					GameManager.advance_campaign_stage()
-					return
+				get_viewport().set_input_as_handled()
+				_advance_campaign_from_victory()
+				return
 		else:
 			# Campaign defeat inputs are handled exclusively by CampaignDefeatOverlay (2s lock + leave confirm)
 			return
@@ -550,12 +556,16 @@ func _on_fighter_died(victim: FighterBase, cause: String) -> void:
 	if match_over:
 		return
 
-	if GameManager.game_mode == "tutorial":
+	if GameManager.game_mode in ["tutorial", "training"]:
+		var hud_slot: int = 2 if victim is DummyTarget else victim.player_id
 		fighter_stocks[victim.player_id] = max_stocks
-		hud.update_fighter_stocks(victim.player_id, max_stocks, max_stocks)
+		hud.update_fighter_stocks(hud_slot, max_stocks, max_stocks)
 		await get_tree().create_timer(0.45, false).timeout
 		if not match_over and is_instance_valid(victim):
-			_respawn_tutorial_fighter(victim)
+			if victim is DummyTarget and victim.has_method("respawn"):
+				victim.respawn()
+			else:
+				_respawn_tutorial_fighter(victim)
 		return
 
 	var am := get_node_or_null("/root/AudioManager")
@@ -780,6 +790,8 @@ func get_random_platform_spawn_pos(avoid_positions: Array = [], airborne_height:
 	return Vector2(randf_range(p0.safe_left, p0.safe_right), p0.top_y - airborne_height)
 
 func _end_match(title: String, subtitle: String, winner: FighterBase = null, end_cause: String = "") -> void:
+	if GameManager.game_mode in ["training", "tutorial"]:
+		return
 	match_over = true
 	timer_enabled = false
 	_campaign_victory_ready = false
@@ -797,12 +809,10 @@ func _end_match(title: String, subtitle: String, winner: FighterBase = null, end
 		_run_winner_victory_sequence(winner, title, subtitle, end_cause)
 		return
 
-	hud.show_banner(title, subtitle)
 	var am := get_node_or_null("/root/AudioManager")
 	if am and not title.contains("DRAW"):
 		am.play_sfx("defeat")
-	if GameManager.game_mode == "campaign" and not p1_won_campaign:
-		_open_campaign_defeat_overlay()
+	_present_post_match_result(title, subtitle, winner, end_cause if not end_cause.is_empty() else "DRAW")
 
 func _run_winner_victory_sequence(winner: FighterBase, title: String, subtitle: String, end_cause: String) -> void:
 	var ko_beat: float = 0.45 if end_cause == "KO" else 0.15
@@ -854,12 +864,22 @@ func _run_winner_victory_sequence(winner: FighterBase, title: String, subtitle: 
 		elif not title.contains("DRAW"):
 			am.play_sfx("defeat")
 
-	# Brief beat so the victory pose registers clearly before the banner pops
-	await get_tree().create_timer(0.2, false).timeout
+	# Brief beat so the victory pose registers clearly before the result screen opens
+	await get_tree().create_timer(0.22, false).timeout
 	if not is_inside_tree():
 		return
 
-	hud.show_banner(title, subtitle)
+	_present_post_match_result(title, subtitle, winner, end_cause)
+
+func _present_post_match_result(title: String, subtitle: String, winner: FighterBase, end_cause: String) -> void:
+	if GameManager.game_mode in ["training", "tutorial"]:
+		return
+	if hud:
+		hud.hide_banner()
+	if pause_menu:
+		pause_menu.set_process_input(false)
+
+	var ctx := _build_match_result_context(title, subtitle, winner, end_cause)
 
 	if GameManager.game_mode == "campaign":
 		if p1_won_campaign:
@@ -868,11 +888,195 @@ func _run_winner_victory_sequence(winner: FighterBase, title: String, subtitle: 
 			_campaign_victory_timer = CAMPAIGN_VICTORY_DURATION
 			_campaign_last_banner_sec = -1
 			_campaign_victory_ready = true
-			_update_campaign_victory_banner()
+			_open_match_result_overlay().open_campaign_victory(ctx, CAMPAIGN_VICTORY_DURATION, CAMPAIGN_SKIP_LOCK_DURATION)
 		else:
-			_open_campaign_defeat_overlay()
+			_open_campaign_defeat_overlay(ctx)
+	else:
+		_open_match_result_overlay().open_versus_result(ctx)
 
-func _open_campaign_defeat_overlay() -> void:
+func _resolve_fighter_showcase_id(fighter: FighterBase, fallback_id: String = "aron") -> String:
+	if is_instance_valid(fighter):
+		if fighter is TheFirstFallen and fighter.phase_transformed:
+			return "the_first_fallen_p2"
+		var mapped: String = str(_fighter_char_ids.get(fighter.player_id, ""))
+		if not mapped.is_empty():
+			return mapped
+	return fallback_id
+
+func _build_match_result_context(title: String, _subtitle: String, winner: FighterBase, end_cause: String) -> Dictionary:
+	var id_loc := MatchResultViewScript.is_id_locale()
+	var stage_key := _resolve_stage_id()
+	var lm := get_node_or_null("/root/LocalizationManager")
+	var stage_display: String = str(lm.call("get_stage_name", stage_key)) if (lm and lm.has_method("get_stage_name")) else stage_key.replace("_", " ").to_upper()
+	var timer_str := "∞"
+	if GameManager.round_time_limit > 0 and not is_sudden_death:
+		timer_str = "%ds" % maxi(0, int(ceil(match_timer)))
+
+	var combatants: Array[Dictionary] = []
+	for f in fighters:
+		if not is_instance_valid(f):
+			continue
+		var pid: int = f.player_id
+		var cid: String = _resolve_fighter_showcase_id(f, "aron")
+		var rtag: String = str(_fighter_roles.get(pid, "P%d" % pid))
+		var col: Color = _fighter_colors.get(pid, Color(0.2, 0.85, 1.0))
+		var rem_st: int = maxi(0, int(fighter_stocks.get(pid, 0)))
+		var hp_pct: float = 0.0 if (rem_st <= 0 or f.max_hp <= 0.0) else clampf((f.current_hp / f.max_hp) * 100.0, 0.0, 100.0)
+		var is_win: bool = (is_instance_valid(winner) and f == winner and not title.contains("DRAW"))
+		combatants.append({
+			"player_id": pid,
+			"char_id": cid,
+			"name": f.fighter_name,
+			"role_tag": rtag,
+			"color": col,
+			"stocks": rem_st,
+			"hp_percent": hp_pct,
+			"is_winner": is_win
+		})
+
+	var is_draw: bool = (not is_instance_valid(winner) or title.contains("DRAW"))
+	var ctx: Dictionary = {
+		"end_cause": end_cause if not end_cause.is_empty() else ("DRAW" if is_draw else "KO"),
+		"is_sudden_death": is_sudden_death,
+		"timer_text": timer_str,
+		"stage_name": stage_display,
+		"max_stocks": max_stocks,
+		"combatants": combatants,
+		"campaign_stage_index": GameManager.campaign_stage_index,
+		"campaign_total_stages": GameManager.CAMPAIGN_TOTAL_STAGES
+	}
+
+	if GameManager.game_mode == "campaign":
+		var cur_st: int = maxi(1, GameManager.campaign_stage_index)
+		var is_final: bool = (cur_st >= GameManager.CAMPAIGN_TOTAL_STAGES or GameManager.p2_character == "the_first_fallen")
+		var opp_id: String = _resolve_fighter_showcase_id(p2, GameManager.p2_character)
+		var opp_name: String = MatchResultViewScript.get_char_display_name(opp_id)
+		if p1_won_campaign:
+			var hero_id := _resolve_fighter_showcase_id(winner if is_instance_valid(winner) else p1, GameManager.p1_character)
+			ctx["theme_mode"] = "victory"
+			ctx["headline"] = "VICTORY"
+			ctx["eyebrow"] = ("BABAK AKHIR  •  TAKHTA DITAKLUKKAN" if id_loc else "FINAL TRIAL  •  THRONE CONQUERED") if is_final else (("TANTANGAN SOUL  •  BABAK %d / %d SELESAI" if id_loc else "SOUL TRIAL  •  STAGE %d / %d CLEARED") % [cur_st, GameManager.CAMPAIGN_TOTAL_STAGES])
+			ctx["featured_char_id"] = hero_id
+			ctx["featured_name"] = winner.fighter_name if is_instance_valid(winner) else hero_id
+			ctx["featured_ribbon"] = "★  PENAKLUK SOUL  •  PLAYER 1" if id_loc else "★  SOUL CHAMPION  •  PLAYER 1"
+			ctx["featured_accent"] = Color(0.96, 0.76, 0.26)
+			ctx["verdict_title"] = ("THE FIRST FALLEN TELAH TUMBANG!" if id_loc else "THE FIRST FALLEN HAS FALLEN!") if is_final else (("BABAK %d SELESAI!" if id_loc else "STAGE %d CLEARED!") % cur_st)
+			ctx["verdict_subtitle"] = ("TAKHTA PURBA KINI MILIKMU" if id_loc else "THE ANCIENT THRONE IS YOURS") if is_final else (("LAWAN %s DIKALAHKAN" if id_loc else "%s DEFEATED IN SOUL TRIAL") % opp_name)
+		else:
+			var fallen_id := _resolve_fighter_showcase_id(p1, GameManager.p1_character)
+			ctx["theme_mode"] = "defeat"
+			ctx["headline"] = "DEFEAT"
+			ctx["eyebrow"] = ("BABAK AKHIR  •  GUGUR DI HADAPAN TAKHTA" if id_loc else "FINAL TRIAL  •  FALLEN BEFORE THE THRONE") if is_final else (("TANTANGAN SOUL  •  BABAK %d / %d GAGAL" if id_loc else "SOUL TRIAL  •  STAGE %d / %d FAILED") % [cur_st, GameManager.CAMPAIGN_TOTAL_STAGES])
+			ctx["featured_char_id"] = fallen_id
+			ctx["featured_name"] = p1.fighter_name if is_instance_valid(p1) else fallen_id
+			ctx["featured_ribbon"] = "—  PENANTANG GUGUR  •  PLAYER 1  —" if id_loc else "—  FALLEN CHALLENGER  •  PLAYER 1  —"
+			ctx["featured_accent"] = Color(0.86, 0.18, 0.24)
+			ctx["verdict_title"] = "TANTANGAN GAGAL!" if id_loc else "TRIAL FAILED!"
+			ctx["verdict_subtitle"] = ("SELURUH SOUL PADAM" if id_loc else "ALL SOULS EXTINGUISHED") if is_draw else (("DIKALAHKAN OLEH %s" if id_loc else "DEFEATED BY %s") % opp_name)
+		return ctx
+
+	if GameManager.is_vs_com_mode():
+		var diff_str := GameManager.get_difficulty_display_name()
+		var p1_won_vs_com := (not is_draw and winner.ai_controller == null)
+		var com_id := _resolve_fighter_showcase_id(p2, GameManager.p2_character)
+		var com_name := MatchResultViewScript.get_char_display_name(com_id)
+		if p1_won_vs_com:
+			var win_id := _resolve_fighter_showcase_id(winner, GameManager.p1_character)
+			ctx["theme_mode"] = "victory"
+			ctx["headline"] = "VICTORY"
+			ctx["eyebrow"] = ("PLAYER VS COM (%s)  •  KEMENANGAN" if id_loc else "PLAYER VS COM (%s)  •  CHALLENGER TRIUMPH") % diff_str
+			ctx["featured_char_id"] = win_id
+			ctx["featured_name"] = winner.fighter_name
+			ctx["featured_ribbon"] = "★  PEMENANG  •  PLAYER 1" if id_loc else "★  CHAMPION  •  PLAYER 1"
+			ctx["featured_accent"] = Color(0.96, 0.76, 0.26)
+			ctx["verdict_title"] = ("MENANG ATAS COM (%s)" if id_loc else "VICTORY OVER COM (%s)") % com_name
+			ctx["verdict_subtitle"] = ("TINGKAT KESULITAN COM: %s" if id_loc else "COM DIFFICULTY: %s") % diff_str
+		elif not is_draw:
+			var lost_id := _resolve_fighter_showcase_id(p1, GameManager.p1_character)
+			ctx["theme_mode"] = "defeat"
+			ctx["headline"] = "DEFEAT"
+			ctx["eyebrow"] = ("PLAYER VS COM (%s)  •  KEKALAHAN" if id_loc else "PLAYER VS COM (%s)  •  CHALLENGER FALLEN") % diff_str
+			ctx["featured_char_id"] = lost_id
+			ctx["featured_name"] = p1.fighter_name if is_instance_valid(p1) else lost_id
+			ctx["featured_ribbon"] = "—  KALAH  •  PLAYER 1  —" if id_loc else "—  DEFEATED  •  PLAYER 1  —"
+			ctx["featured_accent"] = Color(0.86, 0.18, 0.24)
+			ctx["verdict_title"] = ("DIKALAHKAN OLEH COM (%s)" if id_loc else "DEFEATED BY COM (%s)") % com_name
+			ctx["verdict_subtitle"] = ("TINGKAT KESULITAN COM: %s" if id_loc else "COM DIFFICULTY: %s") % diff_str
+		else:
+			var draw_id := _resolve_fighter_showcase_id(p1, GameManager.p1_character)
+			ctx["theme_mode"] = "draw"
+			ctx["headline"] = "DRAW"
+			ctx["eyebrow"] = "PLAYER VS COM (%s)" % diff_str
+			ctx["featured_char_id"] = draw_id
+			ctx["featured_name"] = p1.fighter_name if is_instance_valid(p1) else draw_id
+			ctx["featured_ribbon"] = "⚖  PERTANDINGAN SERI" if id_loc else "⚖  DRAW GAME"
+			ctx["featured_accent"] = Color(0.72, 0.68, 0.62)
+			ctx["verdict_title"] = "PERTANDINGAN SERI!" if id_loc else "DRAW GAME!"
+			ctx["verdict_subtitle"] = "SELURUH SOUL PADAM" if id_loc else "ALL SOULS EXTINGUISHED"
+		return ctx
+
+	# Local VS Player (2-4 Players)
+	if not is_draw:
+		var win_pid: int = winner.player_id
+		var win_cid := _resolve_fighter_showcase_id(winner, "aron")
+		var win_cname := MatchResultViewScript.get_char_display_name(win_cid, winner.fighter_name)
+		var win_col: Color = _fighter_colors.get(win_pid, Color(0.96, 0.76, 0.26))
+		ctx["theme_mode"] = "victory"
+		ctx["headline"] = "VICTORY"
+		ctx["eyebrow"] = ("PERTARUNGAN VERSUS  •  PEMAIN %d MENANG" if id_loc else "VERSUS BATTLE  •  PLAYER %d TRIUMPH") % win_pid
+		ctx["featured_char_id"] = win_cid
+		ctx["featured_name"] = winner.fighter_name
+		ctx["featured_ribbon"] = ("★  JUARA  •  PLAYER %d" if id_loc else "★  CHAMPION  •  PLAYER %d") % win_pid
+		ctx["featured_accent"] = win_col
+		ctx["verdict_title"] = ("PLAYER %d (%s) MENANG!" if id_loc else "PLAYER %d (%s) WINS!") % [win_pid, win_cname]
+		ctx["verdict_subtitle"] = ("PENENTUAN SUDDEN DEATH" if id_loc else "SUDDEN DEATH CHAMPION") if is_sudden_death else (("DUEL %d PEMAIN LOKAL" if id_loc else "%d-PLAYER LOCAL VERSUS") % fighters.size())
+	else:
+		var p1_cid := _resolve_fighter_showcase_id(p1, "aron")
+		ctx["theme_mode"] = "draw"
+		ctx["headline"] = "DRAW"
+		ctx["eyebrow"] = "PERTARUNGAN VERSUS  •  SERI" if id_loc else "VERSUS BATTLE  •  STALEMATE"
+		ctx["featured_char_id"] = p1_cid
+		ctx["featured_name"] = p1.fighter_name if is_instance_valid(p1) else p1_cid
+		ctx["featured_ribbon"] = "⚖  SELURUH SOUL PADAM" if id_loc else "⚖  ALL SOULS EXTINGUISHED"
+		ctx["featured_accent"] = Color(0.72, 0.68, 0.62)
+		ctx["verdict_title"] = "PERTANDINGAN SERI!" if id_loc else "DRAW GAME!"
+		ctx["verdict_subtitle"] = "TIDAK ADA PETARUNG TERSISA" if id_loc else "NO SURVIVORS REMAINING"
+	return ctx
+
+func _open_match_result_overlay() -> CanvasLayer:
+	if not _result_overlay or not is_instance_valid(_result_overlay):
+		_result_overlay = MatchResultOverlayScene.instantiate() as CanvasLayer
+		add_child(_result_overlay)
+		_result_overlay.rematch_requested.connect(_on_versus_result_rematch)
+		_result_overlay.change_character_requested.connect(_on_versus_result_change_character)
+		_result_overlay.main_menu_requested.connect(_on_versus_result_main_menu)
+		_result_overlay.continue_campaign_requested.connect(_advance_campaign_from_victory)
+	return _result_overlay
+
+func _on_versus_result_rematch() -> void:
+	if pause_menu:
+		pause_menu.restart_match()
+	else:
+		get_tree().reload_current_scene()
+
+func _on_versus_result_change_character() -> void:
+	if not match_over or GameManager.game_mode != "pvp":
+		return
+	# Keep the VS submode, difficulty and match rules for the new selection.
+	GameManager.active_players = []
+	GameManager.target_stage_scene = ""
+	GameManager.go_to_character_select()
+
+func _on_versus_result_main_menu() -> void:
+	GameManager.go_to_main_menu()
+
+func _advance_campaign_from_victory() -> void:
+	if campaign_advancing:
+		return
+	campaign_advancing = true
+	GameManager.advance_campaign_stage()
+
+func _open_campaign_defeat_overlay(ctx: Dictionary = {}) -> void:
 	if pause_menu:
 		pause_menu.set_process_input(false)
 	if not _defeat_overlay or not is_instance_valid(_defeat_overlay):
@@ -882,7 +1086,10 @@ func _open_campaign_defeat_overlay() -> void:
 		_defeat_overlay.main_menu_confirmed.connect(_on_campaign_defeat_main_menu)
 	var stage_idx: int = GameManager.campaign_stage_index
 	var is_boss: bool = (stage_idx >= GameManager.CAMPAIGN_TOTAL_STAGES or GameManager.p2_character == "the_first_fallen")
-	_defeat_overlay.open_defeat(stage_idx, is_boss)
+	if ctx.is_empty():
+		_defeat_overlay.open_defeat(stage_idx, is_boss)
+	else:
+		_defeat_overlay.open_defeat_with_context(stage_idx, is_boss, ctx)
 
 func _on_campaign_defeat_retry() -> void:
 	GameManager.retry_campaign_stage()

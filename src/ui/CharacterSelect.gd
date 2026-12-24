@@ -548,7 +548,10 @@ func _update_localized_texts() -> void:
 		header_title.text = "PLAYER VS COM" if is_vs_com else tr("CS_HEADER")
 	var hint := get_node_or_null("HintLabel") as Label
 	if hint:
-		hint.text = tr("CS_HINT_CONTROLS").replace("[ESC]", "[ESC / B]")
+		var sm := GameManager.ensure_settings_manager()
+		var confirm := "[%s / %s / A]" % [sm.key_label("keyboard_wasd", "attack"), sm.key_label("keyboard_arrows", "attack")]
+		var cancel := "[%s / %s / B]" % [sm.key_label("keyboard_wasd", "dodge"), sm.key_label("keyboard_arrows", "dodge")]
+		hint.text = tr("CS_HINT_CONTROLS").replace("[ESC]", "[ESC / B]").replace("[F / H / A]", confirm).replace("[SHIFT / U / B]", cancel)
 	if is_vs_com and not _com_diff_desc_labels.is_empty():
 		var lm := get_node_or_null("/root/LocalizationManager")
 		var is_id: bool = lm != null and lm.has_method("get_locale") and String(lm.call("get_locale")) == "id"
@@ -568,10 +571,8 @@ func _update_localized_texts() -> void:
 
 func _format_device_name(dev_type: String, dev_id: int) -> String:
 	match dev_type:
-		"keyboard_wasd":
-			return "KEYBOARD (WASD)"
-		"keyboard_arrows":
-			return "KEYBOARD (IJKL)"
+		"keyboard_wasd", "keyboard_arrows":
+			return "KEYBOARD (%s)" % GameManager.ensure_settings_manager().direction_label(dev_type)
 		"joypad":
 			return "CONTROLLER %d" % (dev_id + 1)
 		"ai_bot":
@@ -608,6 +609,7 @@ func _join_player(slot_idx: int, dev_type: String, dev_id: int, initial_char_idx
 		slot.cursor_idx = slot_idx % CHARACTERS.size()
 
 	slot.input_reader = PlayerInputScript.new()
+	slot.input_reader.player_slot = slot.player_num
 	match dev_type:
 		"keyboard_wasd":
 			slot.input_reader.device_type = slot.input_reader.DeviceType.KEYBOARD_WASD
@@ -856,8 +858,12 @@ func _input(event: InputEvent) -> void:
 			_on_random_com_pressed()
 			return
 
-		# Join Keyboard WASD ([F] / [SPACE])
-		if key_ev.physical_keycode == KEY_F or key_ev.physical_keycode == KEY_SPACE:
+		var sm_cfg := get_node_or_null("/root/SettingsManager")
+		var p1_atk_key: int = int(sm_cfg.call("get_keyboard_binding", "keyboard_wasd", "attack")) if sm_cfg else KEY_F
+		var p2_atk_key: int = int(sm_cfg.call("get_keyboard_binding", "keyboard_arrows", "attack")) if sm_cfg else KEY_H
+
+		# Join Keyboard P1 ([Bound Attack Key] / [SPACE])
+		if key_ev.physical_keycode == p1_atk_key or key_ev.physical_keycode == KEY_SPACE:
 			if not _is_device_already_joined("keyboard_wasd", -1):
 				var empty_idx := _find_first_empty_slot()
 				if empty_idx != -1:
@@ -865,8 +871,8 @@ func _input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 			return
 
-		# Join Keyboard IJKL ([H] / [ENTER] / [KP_ENTER])
-		if key_ev.physical_keycode == KEY_H or key_ev.physical_keycode == KEY_ENTER or key_ev.physical_keycode == KEY_KP_ENTER:
+		# Join Keyboard P2 ([Bound Attack Key] / [ENTER] / [KP_ENTER])
+		if key_ev.physical_keycode == p2_atk_key or key_ev.physical_keycode == KEY_ENTER or key_ev.physical_keycode == KEY_KP_ENTER:
 			if not _is_device_already_joined("keyboard_arrows", -1):
 				var empty_idx := _find_first_empty_slot()
 				if empty_idx != -1:

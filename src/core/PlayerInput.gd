@@ -2,7 +2,8 @@ class_name PlayerInput
 extends RefCounted
 
 ## Universal Input Reader for Fallen
-## Mendukung Keyboard WASD, Keyboard Arrows, dan Gamepad/Joystick (Device ID 0..3)
+## Supports Keyboard P1 (WASD profile), Keyboard P2 (IJKL profile), and Gamepads (Device ID 0..3)
+## Dynamically reads custom bindings from SettingsManager while isolating P1 and P2 profiles.
 
 enum DeviceType {
 	KEYBOARD_WASD,
@@ -12,6 +13,7 @@ enum DeviceType {
 
 var device_type: DeviceType = DeviceType.KEYBOARD_WASD
 var joypad_id: int = -1 # ID Gamepad (0, 1, 2, 3...) atau -1 untuk keyboard
+var player_slot: int = 1 # 1 = P1, 2 = P2, 3 = P3, 4 = P4 (isolates P1 vs P2 controller profiles)
 
 # State tombol saat ini dan sebelumnya untuk deteksi "just pressed"
 var _prev_jump: bool = false
@@ -46,74 +48,87 @@ var confirm_held: bool = false
 var cancel_held: bool = false
 var start_held: bool = false
 
+static func _get_settings_manager() -> Node:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		return (loop as SceneTree).root.get_node_or_null("SettingsManager")
+	return null
+
 func update() -> void:
-	var cur_jump = false
-	var cur_attack = false
-	var cur_dodge = false
-	var cur_down = false
-	var cur_up = false
-	var cur_left = false
-	var cur_right = false
-	var cur_start = false
-	var cur_confirm = false
-	var cur_cancel = false
-	var cur_axis = 0.0
+	var cur_jump := false
+	var cur_attack := false
+	var cur_dodge := false
+	var cur_down := false
+	var cur_up := false
+	var cur_left := false
+	var cur_right := false
+	var cur_start := false
+	var cur_confirm := false
+	var cur_cancel := false
+	var cur_axis := 0.0
+
+	var sm := _get_settings_manager()
 
 	match device_type:
 		DeviceType.KEYBOARD_WASD:
-			# Navigasi & Gerakan (WASD)
-			var left_press = Input.is_physical_key_pressed(KEY_A)
-			var right_press = Input.is_physical_key_pressed(KEY_D)
+			var k_left: int = int(sm.call("get_keyboard_binding", "keyboard_wasd", "move_left")) if sm else KEY_A
+			var k_right: int = int(sm.call("get_keyboard_binding", "keyboard_wasd", "move_right")) if sm else KEY_D
+			var k_jump: int = int(sm.call("get_keyboard_binding", "keyboard_wasd", "jump")) if sm else KEY_W
+			var k_down: int = int(sm.call("get_keyboard_binding", "keyboard_wasd", "down")) if sm else KEY_S
+			var k_attack: int = int(sm.call("get_keyboard_binding", "keyboard_wasd", "attack")) if sm else KEY_F
+			var k_dodge: int = int(sm.call("get_keyboard_binding", "keyboard_wasd", "dodge")) if sm else KEY_SHIFT
+
+			var left_press := Input.is_physical_key_pressed(k_left as Key)
+			var right_press := Input.is_physical_key_pressed(k_right as Key)
 			cur_left = left_press
 			cur_right = right_press
 			cur_axis = (1.0 if right_press else 0.0) - (1.0 if left_press else 0.0)
 
-			# Lompat (W / Space)
-			cur_jump = Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_SPACE)
-			cur_up = Input.is_physical_key_pressed(KEY_W)
-			cur_down = Input.is_physical_key_pressed(KEY_S)
+			cur_jump = Input.is_physical_key_pressed(k_jump as Key) or Input.is_physical_key_pressed(KEY_SPACE)
+			cur_up = Input.is_physical_key_pressed(k_jump as Key)
+			cur_down = Input.is_physical_key_pressed(k_down as Key)
 
-			# Aksi (F = Serang / Konfirmasi, Shift = Dodge / Batal, Space = Lompat / Start Menu)
-			cur_attack = Input.is_physical_key_pressed(KEY_F)
-			cur_dodge = Input.is_physical_key_pressed(KEY_SHIFT)
+			cur_attack = Input.is_physical_key_pressed(k_attack as Key)
+			cur_dodge = Input.is_physical_key_pressed(k_dodge as Key)
 			cur_confirm = cur_attack
 			cur_cancel = cur_dodge
 			cur_start = Input.is_physical_key_pressed(KEY_SPACE)
 
 		DeviceType.KEYBOARD_ARROWS:
-			# Navigasi & Gerakan P2 (IJKL: I=Up, J=Left, K=Down, L=Right)
-			var left_press = Input.is_physical_key_pressed(KEY_J)
-			var right_press = Input.is_physical_key_pressed(KEY_L)
+			var k2_left: int = int(sm.call("get_keyboard_binding", "keyboard_arrows", "move_left")) if sm else KEY_J
+			var k2_right: int = int(sm.call("get_keyboard_binding", "keyboard_arrows", "move_right")) if sm else KEY_L
+			var k2_jump: int = int(sm.call("get_keyboard_binding", "keyboard_arrows", "jump")) if sm else KEY_I
+			var k2_down: int = int(sm.call("get_keyboard_binding", "keyboard_arrows", "down")) if sm else KEY_K
+			var k2_attack: int = int(sm.call("get_keyboard_binding", "keyboard_arrows", "attack")) if sm else KEY_H
+			var k2_dodge: int = int(sm.call("get_keyboard_binding", "keyboard_arrows", "dodge")) if sm else KEY_U
+
+			var left_press := Input.is_physical_key_pressed(k2_left as Key)
+			var right_press := Input.is_physical_key_pressed(k2_right as Key)
 			cur_left = left_press
 			cur_right = right_press
 			cur_axis = (1.0 if right_press else 0.0) - (1.0 if left_press else 0.0)
 
-			# Lompat & Arah Atas/Bawah (I / K)
-			cur_jump = Input.is_physical_key_pressed(KEY_I)
-			cur_up = Input.is_physical_key_pressed(KEY_I)
-			cur_down = Input.is_physical_key_pressed(KEY_K)
+			cur_jump = Input.is_physical_key_pressed(k2_jump as Key)
+			cur_up = Input.is_physical_key_pressed(k2_jump as Key)
+			cur_down = Input.is_physical_key_pressed(k2_down as Key)
 
-			# Aksi (H = Serang / Konfirmasi, U = Block / Dash / Batal, Enter = Start Menu)
-			cur_attack = Input.is_physical_key_pressed(KEY_H)
-			cur_dodge = Input.is_physical_key_pressed(KEY_U)
+			cur_attack = Input.is_physical_key_pressed(k2_attack as Key)
+			cur_dodge = Input.is_physical_key_pressed(k2_dodge as Key)
 			cur_confirm = cur_attack
 			cur_cancel = cur_dodge
 			cur_start = Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER)
 
 		DeviceType.JOYPAD:
 			if joypad_id >= 0:
-				# Analog Stick Kiri
-				var stick_x = Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_X)
-				var stick_y = Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_Y)
+				var stick_x := Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_X)
+				var stick_y := Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_Y)
 
-				# D-Pad
-				var dpad_left = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_LEFT)
-				var dpad_right = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_RIGHT)
-				var dpad_up = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_UP)
-				var dpad_down = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_DOWN)
+				var dpad_left := Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_LEFT)
+				var dpad_right := Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_RIGHT)
+				var dpad_up := Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_UP)
+				var dpad_down := Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_DOWN)
 
-				# Hitung sumbu horizontal dengan deadzone 0.25
-				if abs(stick_x) > 0.25:
+				if absf(stick_x) > 0.25:
 					cur_axis = stick_x
 				elif dpad_right:
 					cur_axis = 1.0
@@ -125,20 +140,35 @@ func update() -> void:
 				cur_up = (stick_y < -0.5) or dpad_up
 				cur_down = (stick_y > 0.5) or dpad_down
 
-				# Tombol Lompat: A (Xbox A / PS Cross) atau Y
-				cur_jump = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_A) or Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_Y)
-				
-				# Tombol Serang: X (Xbox X / PS Square) atau B (Xbox B / PS Circle)
-				cur_attack = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_X) or Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_B)
+				var b_jump: int = JOY_BUTTON_A
+				var b_attack: int = JOY_BUTTON_X
+				var b_dodge: int = JOY_BUTTON_RIGHT_SHOULDER
+				if sm and player_slot in [1, 2]:
+					var joy_prof := "joypad_p2" if player_slot == 2 else "joypad_p1"
+					b_jump = int(sm.call("get_joypad_binding", joy_prof, "jump"))
+					b_attack = int(sm.call("get_joypad_binding", joy_prof, "attack"))
+					b_dodge = int(sm.call("get_joypad_binding", joy_prof, "dodge"))
 
-				# Tombol Dodge: RB (R1), LB (L1), atau R2 Trigger
+				var assigned := [b_jump, b_attack, b_dodge]
+
+				# Primary bound jump + classic Y/Triangle secondary alias if Y is not claimed by another action
+				cur_jump = Input.is_joy_button_pressed(joypad_id, b_jump as JoyButton)
+				if not cur_jump and not assigned.has(JOY_BUTTON_Y):
+					cur_jump = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_Y)
+
+				# Primary bound attack + classic B/Circle secondary alias if B is not claimed by another action
+				cur_attack = Input.is_joy_button_pressed(joypad_id, b_attack as JoyButton)
+				if not cur_attack and not assigned.has(JOY_BUTTON_B):
+					cur_attack = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_B)
+
+				# Primary bound dodge + classic LB/L1 (if unclaimed) + R2 Trigger
 				cur_dodge = (
-					Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_RIGHT_SHOULDER) or
-					Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_LEFT_SHOULDER) or
+					Input.is_joy_button_pressed(joypad_id, b_dodge as JoyButton) or
+					(not assigned.has(JOY_BUTTON_LEFT_SHOULDER) and Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_LEFT_SHOULDER)) or
 					Input.get_joy_axis(joypad_id, JOY_AXIS_TRIGGER_RIGHT) > 0.4
 				)
 
-				# Tombol Start / Menu & Menu Confirm (PS Cross / Xbox A) / Cancel (PS Circle / Xbox B)
+				# Menu UI Confirm (A / Cross), Cancel (B / Circle), and Start remain standardized
 				cur_start = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_START)
 				cur_confirm = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_A)
 				cur_cancel = Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_B)

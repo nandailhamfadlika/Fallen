@@ -50,6 +50,8 @@ var selected_stage: String = "temple_ruin":
 		selected_stage = "ruined_school" if value == "throne_platform" else value
 
 var practice_controls := preload("res://src/core/PracticeControls.gd").new()
+const SettingsManagerScript = preload("res://src/core/SettingsManager.gd")
+var settings_manager: Node = null
 var training_auto_regen: bool = true
 
 func is_vs_com_mode() -> bool:
@@ -140,6 +142,21 @@ func _ready() -> void:
 	_setup_app_icon()
 	_register_universal_ui_inputs()
 	Input.joy_connection_changed.connect(practice_controls.on_connection_changed)
+	call_deferred("ensure_settings_manager")
+
+func ensure_settings_manager() -> Node:
+	if settings_manager and is_instance_valid(settings_manager):
+		return settings_manager
+	var existing := get_tree().root.get_node_or_null("SettingsManager")
+	if existing:
+		settings_manager = existing
+		return settings_manager
+	var sm_node := Node.new()
+	sm_node.name = "SettingsManager"
+	sm_node.set_script(SettingsManagerScript)
+	get_tree().root.add_child(sm_node)
+	settings_manager = sm_node
+	return settings_manager
 
 func _register_universal_ui_inputs() -> void:
 	# Directions: WASD, IJKL, Arrows (built-in), D-Pad, Left Stick
@@ -384,8 +401,9 @@ func go_to_main_menu() -> void:
 	vs_ai_difficulty = "medium"
 	selected_stage = "temple_ruin"
 	target_stage_scene = ""
-	round_time_limit = 99
-	round_stocks = 3
+	var sm_cfg := get_tree().root.get_node_or_null("SettingsManager")
+	round_time_limit = int(sm_cfg.get("default_vs_time_limit")) if sm_cfg else 99
+	round_stocks = int(sm_cfg.get("default_vs_stocks")) if sm_cfg else 3
 	campaign_stage_index = 0
 	campaign_difficulty = "medium"
 	campaign_claimants = []

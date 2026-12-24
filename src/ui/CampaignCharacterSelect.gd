@@ -6,6 +6,7 @@ extends Control
 ## with live animated Neo-Geo idle preview and strict single-player device isolation.
 
 const CharacterPreviewSpriteScript = preload("res://src/ui/CharacterPreviewSprite.gd")
+const SettingsManagerScript = preload("res://src/core/SettingsManager.gd")
 const METAL_FONT = preload("res://assets/fonts/MetalMania-Regular.ttf")
 
 const STICK_ENGAGE_THRESHOLD: float = 0.58
@@ -539,6 +540,19 @@ func _filter_joypad_motion_hysteresis(motion: InputEventJoypadMotion) -> bool:
 			_step_focus_direction(Vector2i(0, dir_y))
 		return true
 
+func _get_profile_keys(profile: String, fallback: Array, include_dodge: bool = true) -> Array:
+	var sm := get_node_or_null("/root/SettingsManager")
+	if not sm:
+		return fallback
+	var bindings: Dictionary = sm.get_keyboard_profile_map(profile)
+	if not include_dodge:
+		bindings.erase("dodge")
+	return bindings.values()
+
+func _get_profile_attack_key(profile: String, fallback: int) -> int:
+	var sm := get_node_or_null("/root/SettingsManager")
+	return int(sm.get_keyboard_binding(profile, "attack")) if sm else fallback
+
 func _input(event: InputEvent) -> void:
 	if transition_started:
 		if not (event is InputEventMouseMotion):
@@ -555,11 +569,11 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_on_back_pressed()
 				return
-			if k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F, KEY_SHIFT]:
+			if k in _get_profile_keys("keyboard_wasd", [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F, KEY_SHIFT]):
 				get_viewport().set_input_as_handled()
 				_lock_campaign_control("keyboard_wasd", -1)
 				return
-			if k in [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H, KEY_U]:
+			if k in _get_profile_keys("keyboard_arrows", [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H, KEY_U]):
 				get_viewport().set_input_as_handled()
 				_lock_campaign_control("keyboard_arrows", -1)
 				return
@@ -608,11 +622,11 @@ func _input(event: InputEvent) -> void:
 		if k == KEY_ESCAPE:
 			return
 		if current_device_type == "keyboard_wasd":
-			if not (k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F]):
+			if not (k in _get_profile_keys("keyboard_wasd", [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F], false)):
 				get_viewport().set_input_as_handled()
 				return
 		elif current_device_type == "keyboard_arrows":
-			if not (k in [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H]):
+			if not (k in _get_profile_keys("keyboard_arrows", [KEY_I, KEY_J, KEY_K, KEY_L, KEY_H], false)):
 				get_viewport().set_input_as_handled()
 				return
 		elif current_device_type == "joypad":
@@ -649,11 +663,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	# Konfirmasi sesuai perangkat yang dikunci (fallback apabila fokus sedang kosong atau tombol START ditekan)
-	if current_device_type == "keyboard_wasd" and event is InputEventKey and event.pressed and not event.echo and _extract_keycode(event as InputEventKey) == KEY_F:
+	var p1_atk_k := _get_profile_attack_key("keyboard_wasd", KEY_F)
+	var p2_atk_k := _get_profile_attack_key("keyboard_arrows", KEY_H)
+	if current_device_type == "keyboard_wasd" and event is InputEventKey and event.pressed and not event.echo and _extract_keycode(event as InputEventKey) == p1_atk_k:
 		_on_start_pressed()
 		get_viewport().set_input_as_handled()
 		return
-	elif current_device_type == "keyboard_arrows" and event is InputEventKey and event.pressed and not event.echo and _extract_keycode(event as InputEventKey) == KEY_H:
+	elif current_device_type == "keyboard_arrows" and event is InputEventKey and event.pressed and not event.echo and _extract_keycode(event as InputEventKey) == p2_atk_k:
 		_on_start_pressed()
 		get_viewport().set_input_as_handled()
 		return
@@ -742,21 +758,19 @@ func _is_indonesian() -> bool:
 	return false
 
 func _get_confirm_key_badge() -> String:
-	match current_device_type:
-		"keyboard_arrows":
-			return "H"
-		"joypad":
-			return "A / CROSS"
-		_:
-			return "F"
+	if current_device_type == "joypad":
+		return "A / CROSS"
+	return GameManager.ensure_settings_manager().key_label(current_device_type, "attack")
+
+func _preset_text(profile: String) -> String:
+	var sm := GameManager.ensure_settings_manager()
+	return "%s + [%s]" % [sm.direction_label(profile), sm.key_label(profile, "attack")]
 
 func _update_device_status_prompts() -> void:
 	if not status_hint:
 		return
 	var is_id := _is_indonesian()
 	match current_device_type:
-		"keyboard_arrows":
-			status_hint.text = "[IJKL] Pilih Hero  •  [H] Mulai Story  •  [ESC] Kembali" if is_id else "[IJKL] Select Hero  •  [H] Start Story  •  [ESC] Back"
 		"joypad":
 			var pad_label := "PAD %d" % (current_device_id + 1)
 			status_hint.text = (
@@ -765,7 +779,8 @@ func _update_device_status_prompts() -> void:
 				else "%s: [D-PAD / LS] Select Hero  •  [A / Cross] Start Story  •  [B / Circle] Back" % pad_label
 			)
 		_:
-			status_hint.text = "[WASD] Pilih Hero  •  [F] Mulai Story  •  [ESC] Kembali" if is_id else "[WASD] Select Hero  •  [F] Start Story  •  [ESC] Back"
+			var directions: String = GameManager.ensure_settings_manager().direction_label(current_device_type)
+			status_hint.text = ("[%s] Pilih Hero  •  [%s] Mulai Story  •  [ESC] Kembali" if is_id else "[%s] Select Hero  •  [%s] Start Story  •  [ESC] Back") % [directions, _get_confirm_key_badge()]
 	status_hint.modulate = Color(0.75, 0.82, 0.92)
 	if btn_back:
 		var back_key := "[B / ESC]" if current_device_type == "joypad" else "[ESC]"
@@ -832,8 +847,8 @@ func _build_control_gate_overlay() -> void:
 	cards_row.add_theme_constant_override("separation", 14)
 	vbox.add_child(cards_row)
 
-	cards_row.add_child(_create_preset_badge("KEYBOARD 1", "WASD + [F]", Color(0.20, 0.85, 1.0), "keyboard_wasd"))
-	cards_row.add_child(_create_preset_badge("KEYBOARD 2", "IJKL + [H]", Color(1.0, 0.65, 0.25), "keyboard_arrows"))
+	cards_row.add_child(_create_preset_badge("KEYBOARD 1", _preset_text("keyboard_wasd"), Color(0.20, 0.85, 1.0), "keyboard_wasd"))
+	cards_row.add_child(_create_preset_badge("KEYBOARD 2", _preset_text("keyboard_arrows"), Color(1.0, 0.65, 0.25), "keyboard_arrows"))
 	cards_row.add_child(_create_preset_badge("CONTROLLER", "D-PAD / LS + [A]", Color(0.40, 0.92, 0.55), "joypad"))
 
 	_gate_hint_lbl = Label.new()
@@ -940,9 +955,9 @@ func _refresh_control_gate_texts() -> void:
 		)
 	if _gate_hint_lbl:
 		_gate_hint_lbl.text = (
-			"Tekan [F], [H], atau tombol [A / Cross] pada Controller untuk memulai  •  [ESC / B] Kembali"
+			"Tekan tombol sesuai pilihan di atas untuk memulai  •  [ESC / B] Kembali"
 			if is_id
-			else "Press [F], [H], or Controller [A / Cross] to begin  •  [ESC / B] Back"
+			else "Use one of the controls above to begin  •  [ESC / B] Back"
 		)
 		_gate_hint_lbl.add_theme_color_override("font_color", Color(0.72, 0.78, 0.88))
 	if _gate_back_btn:
@@ -990,8 +1005,8 @@ func _flash_gate_preset_reminder() -> void:
 		return
 	var is_id := _is_indonesian()
 	_gate_hint_lbl.text = (
-		"Gunakan salah satu dari 3 kendali di atas: tekan [WASD / F], [IJKL / H], atau [Controller D-Pad / A]!"
+		"Pilih salah satu kendali di atas untuk memulai."
 		if is_id
-		else "Please pick one of the 3 presets above: press [WASD / F], [IJKL / H], or [Controller D-Pad / A]!"
+		else "Choose one of the control presets above to begin."
 	)
 	_gate_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.28))

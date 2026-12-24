@@ -160,6 +160,7 @@ func _setup_player_inputs() -> void:
 		var device_type := str(player_data.get("device_type", ""))
 		var device_id := int(player_data.get("device_id", -1))
 		var reader: PlayerInput = PlayerInputScript.new()
+		reader.player_slot = int(player_data.get("player_id", 1))
 		match device_type:
 			"keyboard_wasd":
 				reader.device_type = reader.DeviceType.KEYBOARD_WASD
@@ -224,7 +225,7 @@ func _update_player_indicators() -> void:
 		if device_type == "ai_bot":
 			badge.text = "COM\n%s" % GameManager.get_difficulty_display_name(str(player_data.get("difficulty", "")))
 		else:
-			var device_label := "WASD" if device_type == "keyboard_wasd" else "IJKL" if device_type == "keyboard_arrows" else "PAD %d" % (int(player_data.get("device_id", -1)) + 1)
+			var device_label: String = GameManager.ensure_settings_manager().direction_label(device_type) if device_type.begins_with("keyboard_") else "PAD %d" % (int(player_data.get("device_id", -1)) + 1)
 			badge.text = "P%d\n%s" % [player_id, device_label]
 
 	player_roster.size.x = 16.0 + joined_count * 80.0

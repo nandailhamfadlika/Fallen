@@ -7,6 +7,7 @@ signal training_reset_positions
 
 var training_map_button: Button
 var training_regen_button: Button
+var settings_overlay: Control
 var training_select: Control
 
 @onready var panel: Control = $Control
@@ -71,7 +72,7 @@ func _ready() -> void:
 	_update_localized_texts()
 
 func _toggle_training_regen() -> void:
-	GameManager.training_auto_regen = not GameManager.training_auto_regen
+	GameManager.ensure_settings_manager().set_training_auto_regen(not GameManager.training_auto_regen)
 	_update_regen_label()
 
 func _update_regen_label() -> void:
@@ -109,7 +110,7 @@ func _update_localized_texts() -> void:
 		_setup_pause_ui()
 
 func _input(event: InputEvent) -> void:
-	if training_select:
+	if training_select or (settings_overlay and settings_overlay.visible):
 		return
 	var practice := GameManager.game_mode in ["training", "tutorial"]
 	if practice:
@@ -388,23 +389,17 @@ func _on_options_button_pressed() -> void:
 
 func _open_options_modal() -> void:
 	menu_panel.visible = false
-	options_modal.visible = true
-	if GameManager.game_mode == "campaign":
-		options_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
-	else:
-		options_title.add_theme_color_override("font_color", Color(0.3, 0.85, 1.0))
-	if audio_settings_group:
-		audio_settings_group.refresh()
-		var first_slider: Control = audio_settings_group.get_first_focusable()
-		if first_slider:
-			first_slider.grab_focus()
-			return
-	options_close_btn.grab_focus()
+	if not settings_overlay:
+		settings_overlay = preload("res://src/ui/SettingsOverlay.tscn").instantiate()
+		panel.add_child(settings_overlay)
+		settings_overlay.closed.connect(_close_options_modal)
+	settings_overlay.open_overlay()
 
 func _close_options_modal() -> void:
+	if training_regen_button:
+		_update_regen_label()
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
-		am.play_sfx("back")
 		am.suppress_select_for(80)
 	options_modal.visible = false
 	menu_panel.visible = true

@@ -1,9 +1,10 @@
 class_name CampaignDefeatOverlay
 extends CanvasLayer
 
-## CampaignDefeatOverlay - Post-defeat Story Mode panel with a 2-second anti-spam
-## cooldown lock, interactive Retry / Main Menu actions, and a confirmation modal
-## before leaving to the Main Menu.
+## CampaignDefeatOverlay - Redesigned Dark-Fantasy Story Mode Defeat Screen
+## Preserves 2-second anti-spam cooldown lock, Retry Stage / Main Menu actions,
+## and Leave Confirmation modal (which saves active Campaign progress via BaseStage),
+## while sharing the unified Neo-Geo MatchResultViewScript visual & controller system.
 
 signal retry_requested
 signal main_menu_confirmed
@@ -15,19 +16,24 @@ enum OverlayState {
 	CONFIRM_LEAVE
 }
 
+const MatchResultViewScript = preload("res://src/ui/MatchResultView.gd")
+
 @export var cooldown_duration: float = 2.0
 
 @onready var root_control: Control = $RootControl
 @onready var action_bar_margin: MarginContainer = $RootControl/ActionBarMargin
+@onready var action_panel: PanelContainer = $RootControl/ActionBarMargin/ActionCenter/ActionPanel
 @onready var status_label: Label = $RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/StatusLabel
 @onready var retry_button: Button = $RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/ActionButtons/RetryButton
 @onready var main_menu_button: Button = $RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/ActionButtons/MainMenuButton
 @onready var confirm_backdrop: ColorRect = $RootControl/ConfirmBackdrop
+@onready var confirm_panel: PanelContainer = $RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel
 @onready var confirm_title: Label = $RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer/ConfirmTitle
 @onready var confirm_message: Label = $RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer/ConfirmMessage
 @onready var confirm_yes_btn: Button = $RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer/ButtonBox/ConfirmYesBtn
 @onready var confirm_no_btn: Button = $RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer/ButtonBox/ConfirmNoBtn
 
+var _view: RefCounted
 var _state: OverlayState = OverlayState.HIDDEN
 var _cooldown_remaining: float = 0.0
 var _last_cooldown_sec: int = -1
@@ -37,11 +43,25 @@ var _action_emitted: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_view = MatchResultViewScript.new()
+	_view.build_into(root_control, action_panel)
+	_style_controls()
 	_wire_controls()
 	_wire_focus_neighbors()
 	_connect_localization()
 	_apply_texts()
 	close_overlay()
+
+func _style_controls() -> void:
+	MatchResultViewScript.style_command_button(retry_button, "defeat", true)
+	MatchResultViewScript.style_command_button(main_menu_button, "defeat", false)
+	MatchResultViewScript.style_command_button(confirm_yes_btn, "defeat", true)
+	MatchResultViewScript.style_command_button(confirm_no_btn, "defeat", false)
+	if confirm_panel:
+		confirm_panel.add_theme_stylebox_override(
+			"panel",
+			MatchResultViewScript.make_panel_style(Color(0.055, 0.032, 0.044, 0.97), Color(0.82, 0.18, 0.24, 0.96), 2, 7, 22)
+		)
 
 func _wire_controls() -> void:
 	var am := get_node_or_null("/root/AudioManager")
@@ -89,13 +109,20 @@ func get_state() -> OverlayState:
 	return _state
 
 func open_defeat(stage_index: int, is_boss_stage: bool) -> void:
+	open_defeat_with_context(stage_index, is_boss_stage, _build_fallback_context(stage_index, is_boss_stage))
+
+func open_defeat_with_context(stage_index: int, is_boss_stage: bool, ctx: Dictionary) -> void:
 	_stage_index = maxi(1, stage_index)
 	_is_boss_stage = is_boss_stage
 	_action_emitted = false
 	_cooldown_remaining = maxf(0.0, cooldown_duration)
 	_last_cooldown_sec = -1
 
+	_view.reset_navigation_state()
+	_view.apply_result_context(ctx)
+	_style_controls()
 	_apply_texts()
+
 	if root_control:
 		root_control.visible = true
 	if action_bar_margin:
@@ -113,6 +140,38 @@ func open_defeat(stage_index: int, is_boss_stage: bool) -> void:
 		_update_cooldown_label()
 	else:
 		_enter_menu_ready()
+
+	_view.play_entrance_transition(self, action_panel)
+
+func _build_fallback_context(stage_index: int, is_boss: bool) -> Dictionary:
+	var gm := get_node_or_null("/root/GameManager")
+	var hero_id: String = str(gm.get("p1_character")) if gm else "aron"
+	var opp_id: String = str(gm.get("p2_character")) if gm else ("the_first_fallen" if is_boss else "om_hami")
+	var st_id: String = str(gm.get("selected_stage")) if gm else ("throne_room" if is_boss else "temple_ruin")
+	var lm := get_node_or_null("/root/LocalizationManager")
+	var stage_name: String = str(lm.call("get_stage_name", st_id)) if (lm and lm.has_method("get_stage_name")) else st_id
+	var id_loc := MatchResultViewScript.is_id_locale()
+	var eyebrow := ("BABAK AKHIR  •  GUGUR DI HADAPAN TAKHTA" if id_loc else "FINAL TRIAL  •  FALLEN BEFORE THE THRONE") if is_boss else (("TANTANGAN SOUL  •  BABAK %d / 6 GAGAL" if id_loc else "SOUL TRIAL  •  STAGE %d / 6 FAILED") % stage_index)
+	return {
+		"theme_mode": "defeat",
+		"headline": "DEFEAT",
+		"eyebrow": eyebrow,
+		"featured_char_id": hero_id,
+		"featured_name": hero_id,
+		"featured_ribbon": ("—  PAHLAWAN GUGUR  •  P1  —" if id_loc else "—  FALLEN CHALLENGER  •  P1  —"),
+		"featured_accent": Color(0.86, 0.18, 0.24),
+		"verdict_title": "TANTANGAN GAGAL!" if id_loc else "TRIAL FAILED!",
+		"verdict_subtitle": ("DIKALAHKAN OLEH %s" if id_loc else "DEFEATED BY %s") % MatchResultViewScript.get_char_display_name(opp_id),
+		"end_cause": "KO",
+		"is_sudden_death": false,
+		"timer_text": "--",
+		"stage_name": stage_name,
+		"max_stocks": int(gm.get("round_stocks")) if gm else 3,
+		"combatants": [
+			{"char_id": hero_id, "name": hero_id, "role_tag": "P1", "color": Color(0.2, 0.85, 1.0), "stocks": 0, "hp_percent": 0.0, "is_winner": false},
+			{"char_id": opp_id, "name": opp_id, "role_tag": "BOSS" if is_boss else "CPU", "color": Color(1.0, 0.35, 0.2), "stocks": 1, "hp_percent": 100.0, "is_winner": true}
+		]
+	}
 
 func close_overlay() -> void:
 	_state = OverlayState.HIDDEN
@@ -174,7 +233,6 @@ func _enter_confirm_leave() -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.suppress_select_for(80)
-	# Default focus on NO / STAY for safety against accidental exit
 	if confirm_no_btn:
 		confirm_no_btn.grab_focus()
 
@@ -194,13 +252,13 @@ func _apply_confirm_texts() -> void:
 	if _is_boss_stage:
 		if confirm_title:
 			confirm_title.text = tr("DEFEAT_LEAVE_BOSS_TITLE")
-			confirm_title.add_theme_color_override("font_color", Color(1.0, 0.35, 0.28))
+			confirm_title.add_theme_color_override("font_color", Color(1.0, 0.35, 0.32))
 		if confirm_message:
 			confirm_message.text = tr("DEFEAT_LEAVE_BOSS_MSG")
 	else:
 		if confirm_title:
 			confirm_title.text = tr("DEFEAT_LEAVE_STAGE_TITLE")
-			confirm_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+			confirm_title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34))
 		if confirm_message:
 			confirm_message.text = tr("DEFEAT_LEAVE_STAGE_MSG") % _stage_index
 
@@ -213,75 +271,53 @@ func _input(event: InputEvent) -> void:
 	if _state == OverlayState.HIDDEN or _action_emitted:
 		return
 
-	# Swallow every press during the 2-second cooldown lock so combat spam never exits
 	if _state == OverlayState.LOCKED_COOLDOWN:
-		if (event is InputEventKey and event.pressed) or (event is InputEventJoypadButton and event.pressed) or (event is InputEventMouseButton and event.pressed):
+		if (event is InputEventKey and event.pressed) or (event is InputEventJoypadButton and event.pressed) or (event is InputEventMouseButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.35):
 			get_viewport().set_input_as_handled()
 		return
 
+	var gm := get_node_or_null("/root/GameManager")
+	var consumed := [false]
+	var nav_dir: int = int(_view.poll_navigation_direction(event, gm, consumed))
+
 	if _state == OverlayState.MENU_READY:
-		if event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
+		if nav_dir != 0:
+			get_viewport().set_input_as_handled()
+			var menu_btns: Array[Button] = [retry_button, main_menu_button]
+			MatchResultViewScript.step_button_focus(menu_btns, nav_dir, get_viewport())
+			return
+		if consumed[0]:
+			get_viewport().set_input_as_handled()
+			return
+		if (event.is_action_pressed("restart") and MatchResultViewScript.is_event_from_allowed_device(event, gm)) or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
 			get_viewport().set_input_as_handled()
 			_on_retry_pressed()
 			return
-		if _is_back_event(event):
+		if MatchResultViewScript.is_back_input(event, gm) or (event.is_action_pressed("pause") and MatchResultViewScript.is_event_from_allowed_device(event, gm)):
+			get_viewport().set_input_as_handled()
 			_on_main_menu_pressed()
-			get_viewport().set_input_as_handled()
 			return
-		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_A, KEY_D]:
-			_toggle_pair_focus(retry_button, main_menu_button)
-			get_viewport().set_input_as_handled()
-			return
-		if _is_campaign_confirm_event(event):
+		if MatchResultViewScript.is_confirm_input(event, gm):
 			get_viewport().set_input_as_handled()
 			_activate_focused_button([retry_button, main_menu_button], retry_button)
 			return
 	elif _state == OverlayState.CONFIRM_LEAVE:
-		if _is_back_event(event):
+		if nav_dir != 0:
+			get_viewport().set_input_as_handled()
+			var confirm_btns: Array[Button] = [confirm_yes_btn, confirm_no_btn]
+			MatchResultViewScript.step_button_focus(confirm_btns, nav_dir, get_viewport())
+			return
+		if consumed[0]:
+			get_viewport().set_input_as_handled()
+			return
+		if MatchResultViewScript.is_back_input(event, gm) or (event.is_action_pressed("pause") and MatchResultViewScript.is_event_from_allowed_device(event, gm)):
+			get_viewport().set_input_as_handled()
 			_on_confirm_no_pressed()
-			get_viewport().set_input_as_handled()
 			return
-		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_A, KEY_D]:
-			_toggle_pair_focus(confirm_yes_btn, confirm_no_btn)
-			get_viewport().set_input_as_handled()
-			return
-		if _is_campaign_confirm_event(event):
+		if MatchResultViewScript.is_confirm_input(event, gm):
 			get_viewport().set_input_as_handled()
 			_activate_focused_button([confirm_yes_btn, confirm_no_btn], confirm_no_btn)
 			return
-
-func _is_back_event(event: InputEvent) -> bool:
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
-		return true
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
-		return true
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B:
-		return true
-	return false
-
-func _is_campaign_confirm_event(event: InputEvent) -> bool:
-	var gm := get_node_or_null("/root/GameManager")
-	var dev_type: String = gm.campaign_player_device_type if gm else "keyboard_wasd"
-	var dev_id: int = gm.campaign_player_device_id if gm else -1
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-			return true
-		if dev_type == "keyboard_wasd" and event.physical_keycode == KEY_F:
-			return true
-		if dev_type == "keyboard_arrows" and event.physical_keycode == KEY_H:
-			return true
-	if dev_type == "joypad" and event is InputEventJoypadButton and event.pressed and event.device == dev_id and event.button_index == JOY_BUTTON_A:
-		return true
-	return false
-
-func _toggle_pair_focus(btn_a: Button, btn_b: Button) -> void:
-	if not btn_a or not btn_b:
-		return
-	var focused := get_viewport().gui_get_focus_owner()
-	if focused == btn_a:
-		btn_b.grab_focus()
-	else:
-		btn_a.grab_focus()
 
 func _activate_focused_button(candidates: Array[Button], fallback: Button) -> void:
 	var focused := get_viewport().gui_get_focus_owner()

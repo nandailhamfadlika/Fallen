@@ -707,6 +707,8 @@ func _input(event: InputEvent) -> void:
 	GameManager.practice_controls.observe(event)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if settings_overlay and settings_overlay.visible:
+		return
 	# Let native focus navigation handle every move unless focus was lost.
 	if get_viewport().gui_get_focus_owner() == null and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		var up := event.is_action_pressed("ui_up")
@@ -826,17 +828,18 @@ func _on_close_tutorial() -> void:
 		btn_tutorial.grab_focus()
 
 
+var settings_overlay: Control
+
 func _on_settings_pressed() -> void:
 	_set_menu_root_visible(false)
-	settings_modal.show()
-	if audio_settings_group:
-		audio_settings_group.refresh()
+	if not settings_overlay:
+		settings_overlay = preload("res://src/ui/SettingsOverlay.tscn").instantiate()
+		add_child(settings_overlay)
+		settings_overlay.closed.connect(_on_close_settings)
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.suppress_select_for(80)
-
-	if btn_close_settings:
-		btn_close_settings.grab_focus()
+	settings_overlay.open_overlay()
 
 
 func _on_close_settings() -> void:

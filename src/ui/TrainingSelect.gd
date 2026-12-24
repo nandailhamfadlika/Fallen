@@ -130,7 +130,8 @@ func _update_hint() -> void:
 	if controls.joypad_id >= 0:
 		status_hint.text = prefix + "[D-Pad / LS]   [%s]   [%s]" % [controls.button("ui_accept"), controls.button("ui_cancel")]
 	else:
-		status_hint.text = prefix + ("[W/S]" if arena_page.visible else "[WASD / IJKL]") + "   [ENTER / F / H]   [ESC]"
+		var sm := GameManager.ensure_settings_manager()
+		status_hint.text = prefix + "[%s / %s]   [ENTER / %s / %s]   [ESC]" % [sm.direction_label("keyboard_wasd"), sm.direction_label("keyboard_arrows"), sm.key_label("keyboard_wasd", "attack"), sm.key_label("keyboard_arrows", "attack")]
 
 func _build_arena_list() -> void:
 	_arena_buttons.clear()

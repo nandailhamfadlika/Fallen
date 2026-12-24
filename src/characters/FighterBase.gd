@@ -86,6 +86,7 @@ func set_device(device_type_str: String, dev_id: int = -1, custom_difficulty: St
 
 	ai_controller = null
 	player_input = PlayerInputScript.new()
+	player_input.player_slot = player_id
 	match device_type_str:
 		"keyboard_wasd":
 			player_input.device_type = player_input.DeviceType.KEYBOARD_WASD

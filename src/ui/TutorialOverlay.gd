@@ -77,6 +77,7 @@ func _ready() -> void:
 		_title_font = load(FONT_PATH) as FontFile
 	_build_ui()
 	GameManager.practice_controls.device_changed.connect(_refresh_prompts)
+	GameManager.ensure_settings_manager().bindings_changed.connect(_on_binding_changed)
 
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed"):
@@ -458,7 +459,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_attack"):
 		advance_pressed = true
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_F]:
+		if event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			advance_pressed = true
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		advance_pressed = true
@@ -598,11 +599,22 @@ func _update_advance_hint() -> void:
 	if controls.joypad_id >= 0:
 		_advance_lbl.text = ("[%s] Lanjut   [%s] Menu" if _is_indonesian() else "[%s] Next   [%s] Menu") % [controls.button("ui_accept"), controls.button("ui_cancel")]
 	else:
-		_advance_lbl.text = "Tekan [F] / [Enter] / [Space] atau Klik untuk lanjut ▶" if _is_indonesian() else "Press [F] / [Enter] / [Space] or Click to continue ▶"
+		_advance_lbl.text = _prompt_text("Tekan [F] / [Enter] / [Space] atau Klik untuk lanjut ▶" if _is_indonesian() else "Press [F] / [Enter] / [Space] or Click to continue ▶")
+
+func _on_binding_changed(profile: String) -> void:
+	if profile in ["keyboard_wasd", "joypad_p1"]:
+		_refresh_prompts()
 
 func _prompt_text(line: String) -> String:
 	var controls := GameManager.practice_controls
 	if controls.joypad_id < 0:
+		var sm := GameManager.ensure_settings_manager()
+		var tokens := {"[A]": "move_left", "[D]": "move_right", "[W]": "jump", "[S]": "down", "[F]": "attack", "Shift": "dodge"}
+		for token: String in tokens:
+			line = line.replace(token, "{" + tokens[token] + "}")
+		for action: String in tokens.values():
+			var label: String = sm.key_label("keyboard_wasd", action)
+			line = line.replace("{" + action + "}", label if action == "dodge" else "[" + label + "]")
 		return line
 	if _is_indonesian():
 		line = line.replace("[A]", "[LS Kiri]").replace("[D]", "[LS Kanan]").replace("[S]", "[LS Bawah]")

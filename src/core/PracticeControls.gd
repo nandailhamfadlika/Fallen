@@ -39,6 +39,9 @@ func button(action: StringName) -> String:
 				JOY_BUTTON_X: return "X / Square"
 				JOY_BUTTON_Y: return "Y / Triangle"
 				JOY_BUTTON_LEFT_SHOULDER: return "LB / L1"
+				JOY_BUTTON_RIGHT_SHOULDER: return "RB / R1"
+				JOY_BUTTON_LEFT_STICK: return "L3"
+				JOY_BUTTON_RIGHT_STICK: return "R3"
 				JOY_BUTTON_BACK: return "Back / Share"
 				JOY_BUTTON_START: return "Start / Options"
 			return event.as_text()
