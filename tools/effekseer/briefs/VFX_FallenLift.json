@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_FallenLift",
+  "role": "Fallen Abyssal Vault",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Abyssal crimson-violet rune seal and shock ring bursting dark void dust and rising embers.",
+  "palette": {
+    "core": [
+      255,
+      224,
+      248
+    ],
+    "body": [
+      232,
+      34,
+      62
+    ],
+    "dark": [
+      24,
+      8,
+      32
+    ],
+    "matter": [
+      158,
+      42,
+      238
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 9,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 17,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Throne Shadow",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "1:Vault Snap",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 3"
+    },
+    {
+      "name": "2:Void Seal",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "3:Vault Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "4:Vault Ring Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "5:Void Dust",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    },
+    {
+      "name": "6:Abyss Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    }
+  ],
+  "acceptance": [
+    "Abyssal crimson-violet rune seal and shock ring bursting dark void dust and rising embers.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the boss",
+    "A full-screen white flash blob"
+  ]
+}

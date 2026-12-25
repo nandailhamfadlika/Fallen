@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_FallenDash",
+  "role": "Fallen Shadow Lunge",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Swept crimson-violet sovereign shadow arc trailing dark void smoke and sharp magenta embers.",
+  "palette": {
+    "core": [
+      255,
+      224,
+      248
+    ],
+    "body": [
+      232,
+      34,
+      62
+    ],
+    "dark": [
+      24,
+      8,
+      32
+    ],
+    "matter": [
+      158,
+      42,
+      238
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 6,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 12,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Void Arc Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "1:Void Arc Violet",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "2:Void Arc Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "3:Void Arc Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "4:Void Wake",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "5:Abyss Embers",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    }
+  ],
+  "acceptance": [
+    "Swept crimson-violet sovereign shadow arc trailing dark void smoke and sharp magenta embers.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the boss",
+    "A full-screen white flash blob"
+  ]
+}

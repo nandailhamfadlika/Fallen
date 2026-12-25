@@ -13,11 +13,18 @@ func _ready() -> void:
 	GameManager.game_mode = "training"
 	stage = preload("res://src/stages/TempleRuinStage.tscn").instantiate()
 	add_child(stage)
-	stage.get_node("AronEffects").child_entered_tree.connect(_record)
+	stage.get_node("FighterEffects").child_entered_tree.connect(_record)
 	var aron: Aron = stage.fighters[0]
 	var target: DummyTarget = stage.fighters[1]
 	aron.player_input = controls
 	await _ticks(168)
+	while not aron.input_enabled:
+		await _ticks(1)
+	await _ticks(2)
+	var fx: FighterEffects = stage.get_node("FighterEffects")
+	var aron_aura := aron.get_node_or_null("AuraParticles") as GPUParticles2D
+	_check("native AuraParticles active", aron_aura != null and aron_aura.emitting)
+	_check("no effekseer aron aura", not fx.has_aura(aron))
 	controls.jump_just_pressed = true
 	await _ticks(1)
 	controls.jump_just_pressed = false
@@ -28,6 +35,7 @@ func _ready() -> void:
 	controls.jump_just_pressed = false
 	await _ticks(5)
 	_check("double jump", events == ["Lift"])
+	_check("no fallback double jump", get_tree().get_nodes_in_group("double_jump_effect").is_empty())
 	await _capture("lift")
 	await _ticks(68)
 	controls.move_axis = 1
@@ -82,19 +90,23 @@ func _ready() -> void:
 	await _capture("left")
 	controls.move_axis = 0
 	await _ticks(50)
-	_check("no active emitters", stage.get_node("AronEffects").get_child_count() == 0)
-	AudioManager.stop_bgm(0)
-	for player in AudioManager.get_children():
-		if player is AudioStreamPlayer:
-			player.stop()
-	await _ticks(20)
+	_check("idle emitter count=0", stage.get_node("FighterEffects").get_child_count() == 0)
+	if is_instance_valid(stage):
+		stage.queue_free()
+	AudioManager.stop_all_audio(true)
+	await _ticks(2)
+	OS.delay_msec(120)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	print("ARON FX ", events, " ", "FAIL" if failed else "OK")
 	get_tree().quit(1 if failed else 0)
 
 func _record(child: Node) -> void:
 	if child.is_class("EffekseerEmitter2D"):
 		var effect: Resource = child.get("effect")
-		events.append(effect.resource_path.get_file().get_basename().trim_prefix("VFX_Aron"))
+		var short_name := effect.resource_path.get_file().get_basename().trim_prefix("VFX_Aron")
+		if short_name != "Aura":
+			events.append(short_name)
 
 func _check(label: String, ok: bool) -> void:
 	print("PASS " if ok else "FAIL ", label)

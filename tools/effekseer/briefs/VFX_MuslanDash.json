@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_MuslanDash",
+  "role": "Muslan Acoustic Dash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Tilted acoustic bass ring with three parallel plucked-string vibration waves and emerald-gold motes.",
+  "palette": {
+    "core": [
+      182,
+      255,
+      218
+    ],
+    "body": [
+      56,
+      232,
+      152
+    ],
+    "dark": [
+      14,
+      52,
+      36
+    ],
+    "matter": [
+      248,
+      204,
+      84
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 6,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 12,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Chord Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "1:Chord Ring Emerald",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "2:String Back Top",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "3:String Back Mid",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "4:String Back Low",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "5:String Top",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "6:String Mid",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "7:String Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "8:String Core Mid",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "9:Acoustic Motes",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    }
+  ],
+  "acceptance": [
+    "Tilted acoustic bass ring with three parallel plucked-string vibration waves and emerald-gold motes.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

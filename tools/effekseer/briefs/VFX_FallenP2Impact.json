@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_FallenP2Impact",
+  "role": "Fallen Beast Void Claws",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Three arched serrated void-crimson and royal-violet beast claw rends bursting dark smoke and sparks.",
+  "palette": {
+    "core": [
+      255,
+      224,
+      248
+    ],
+    "body": [
+      232,
+      34,
+      62
+    ],
+    "dark": [
+      24,
+      8,
+      32
+    ],
+    "matter": [
+      158,
+      42,
+      238
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 8,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 16,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Beast Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "1:Rend Flash",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 3"
+    },
+    {
+      "name": "2:Claw Rim Top",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "3:Claw Rim Mid",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "4:Claw Rim Low",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "5:Claw Top",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "6:Claw Mid",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "7:Claw Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "8:Claw Core Mid",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "9:Void Plume",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "10:Void Rend Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    }
+  ],
+  "acceptance": [
+    "Three arched serrated void-crimson and royal-violet beast claw rends bursting dark smoke and sparks.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the boss",
+    "A full-screen white flash blob"
+  ]
+}

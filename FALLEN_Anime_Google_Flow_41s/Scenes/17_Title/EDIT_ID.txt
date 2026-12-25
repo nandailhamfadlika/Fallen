@@ -1,5 +1,0 @@
-Editor Video (CapCut / Premiere / DaVinci / Kdenlive) • 16:9 • Durasi: 3.0 detik (72 frame @ 24 fps | Timeline 38.0s–41.0s)
-1. Jangan generate ulang tulisan logo dengan AI. Pakai Logo.png asli di folder ini.
-2. Buat 3 frame putih penuh (White Flash) tepat di detik 38.00 saat lompatan Scene 16 dipotong sebelum tabrakan.
-3. Munculkan Logo.png di tengah layar hitam dengan sedikit efek hentakan (zoom 108% ke 100% dalam 4 frame), masukkan dentuman akhir BGM + SFX pedang/ko_blast.wav + suara Narator penutup: "Eight rose. Only one would sit."
-4. Fade to black di 0.5 detik terakhir (detik 40.5–41.0) agar transisi di Godot OpeningVideoScene.tscn ke TitleScreen.tscn terasa mulus.

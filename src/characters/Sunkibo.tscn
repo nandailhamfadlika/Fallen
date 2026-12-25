@@ -77,54 +77,6 @@ height = 86.0
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
 size = Vector2(76, 54)
 
-[sub_resource type="Gradient" id="Gradient_celestial_aura"]
-offsets = PackedFloat32Array(0, 0.2, 0.65, 1)
-colors = PackedColorArray(1, 0.95, 0.7, 0.95, 1, 0.82, 0.2, 0.9, 0.9, 0.5, 0.1, 0.7, 0.4, 0.15, 0.02, 0)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_celestial_aura"]
-gradient = SubResource("Gradient_celestial_aura")
-
-[sub_resource type="Curve" id="Curve_celestial_aura_scale"]
-_data = [Vector2(0, 0.9), 0.0, 0.0, 0, 0, Vector2(0.3, 1.35), 0.0, 0.0, 0, 0, Vector2(1, 0.1), 0.0, 0.0, 0, 0]
-point_count = 3
-
-[sub_resource type="CurveTexture" id="CurveTexture_celestial_aura"]
-curve = SubResource("Curve_celestial_aura_scale")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_celestial_aura"]
-particle_flag_disable_z = true
-emission_shape = 3
-emission_box_extents = Vector3(18, 40, 1)
-direction = Vector3(0, -1, 0)
-spread = 25.0
-initial_velocity_min = 28.0
-initial_velocity_max = 58.0
-gravity = Vector3(0, -75, 0)
-scale_min = 2.4
-scale_max = 4.2
-scale_curve = SubResource("CurveTexture_celestial_aura")
-color_ramp = SubResource("GradientTexture1D_celestial_aura")
-
-[sub_resource type="Gradient" id="Gradient_gold_sparks"]
-offsets = PackedFloat32Array(0, 0.3, 0.75, 1)
-colors = PackedColorArray(1, 1, 0.9, 1, 1, 0.88, 0.3, 0.95, 0.95, 0.55, 0.15, 0.75, 0.7, 0.25, 0.05, 0)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_gold_sparks"]
-gradient = SubResource("Gradient_gold_sparks")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_gold_sparks"]
-particle_flag_disable_z = true
-emission_shape = 3
-emission_box_extents = Vector3(16, 38, 1)
-direction = Vector3(0, -1, 0)
-spread = 45.0
-initial_velocity_min = 35.0
-initial_velocity_max = 85.0
-gravity = Vector3(0, -100, 0)
-scale_min = 1.2
-scale_max = 2.4
-color_ramp = SubResource("GradientTexture1D_gold_sparks")
-
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
 length = 0.65
@@ -580,27 +532,11 @@ script = ExtResource("1_sunkibo")
 position = Vector2(0, -40)
 shape = SubResource("CapsuleShape2D_body")
 
-[node name="CelestialGoldAura" type="GPUParticles2D" parent="."]
-show_behind_parent = true
-position = Vector2(0, -42)
-amount = 38
-process_material = SubResource("ParticleProcessMaterial_celestial_aura")
-lifetime = 0.55
-preprocess = 0.5
-
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -52)
 scale = Vector2(0.31, 0.31)
 texture = ExtResource("2_idle01")
-
-[node name="GoldSparks" type="GPUParticles2D" parent="."]
-z_index = 1
-position = Vector2(0, -42)
-amount = 24
-process_material = SubResource("ParticleProcessMaterial_gold_sparks")
-lifetime = 0.48
-preprocess = 0.5
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 8

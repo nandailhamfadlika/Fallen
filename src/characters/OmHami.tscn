@@ -1,4 +1,4 @@
-[gd_scene load_steps=87 format=3 uid="uid://omhamifighter01"]
+[gd_scene load_steps=92 format=3 uid="uid://omhamifighter01"]
 
 [ext_resource type="Script" path="res://src/characters/OmHami.gd" id="1_om_hami"]
 [ext_resource type="Texture2D" path="res://assets/characters/om_hami/idle/idle_01.png" id="2_idle01"]
@@ -76,13 +76,13 @@ size = Vector2(80, 48)
 
 [sub_resource type="Gradient" id="Gradient_smoke"]
 offsets = PackedFloat32Array(0, 0.25, 0.7, 1)
-colors = PackedColorArray(0.9, 0.9, 0.92, 0.7, 0.72, 0.72, 0.75, 0.55, 0.45, 0.45, 0.48, 0.3, 0.3, 0.3, 0.32, 0)
+colors = PackedColorArray(0.92, 0.92, 0.95, 0.88, 0.76, 0.76, 0.8, 0.72, 0.5, 0.5, 0.55, 0.42, 0.32, 0.32, 0.36, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_smoke"]
 gradient = SubResource("Gradient_smoke")
 
 [sub_resource type="Curve" id="Curve_smoke_scale"]
-_data = [Vector2(0, 0.6), 0.0, 1.2, 0, 0, Vector2(1, 1.8), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0.75), 0.0, 1.3, 0, 0, Vector2(1, 2.1), 0.0, 0.0, 0, 0]
 point_count = 2
 
 [sub_resource type="CurveTexture" id="CurveTexture_smoke"]
@@ -91,14 +91,14 @@ curve = SubResource("Curve_smoke_scale")
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_smoke"]
 particle_flag_disable_z = true
 emission_shape = 1
-emission_sphere_radius = 5.0
+emission_sphere_radius = 7.5
 direction = Vector3(0.5, -1, 0)
-spread = 35.0
-initial_velocity_min = 12.0
-initial_velocity_max = 28.0
-gravity = Vector3(0, -24, 0)
-scale_min = 2.0
-scale_max = 3.6
+spread = 38.0
+initial_velocity_min = 16.0
+initial_velocity_max = 38.0
+gravity = Vector3(0, -28, 0)
+scale_min = 3.6
+scale_max = 6.4
 scale_curve = SubResource("CurveTexture_smoke")
 color_ramp = SubResource("GradientTexture1D_smoke")
 
@@ -564,10 +564,11 @@ texture = ExtResource("2_idle01")
 
 [node name="SmokeParticles" type="GPUParticles2D" parent="."]
 position = Vector2(10, -62)
-amount = 20
+amount = 46
 process_material = SubResource("ParticleProcessMaterial_smoke")
-lifetime = 0.9
-explosiveness = 0.05
+lifetime = 1.15
+preprocess = 0.6
+explosiveness = 0.04
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 8

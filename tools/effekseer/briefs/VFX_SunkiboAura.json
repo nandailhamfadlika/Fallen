@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_SunkiboAura",
+  "role": "Sunkibo Celestial Gold Aura",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Radiant sun-gold ki shroud wrapped by a precessing celestial halo band, sparks, and twinkling stars.",
+  "palette": {
+    "core": [
+      255,
+      246,
+      212
+    ],
+    "body": [
+      255,
+      204,
+      54
+    ],
+    "dark": [
+      72,
+      34,
+      8
+    ],
+    "matter": [
+      255,
+      240,
+      188
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 19,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 38,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 76,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Golden Ki Outer",
+      "role": "body",
+      "primitive": "model",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "1:Golden Ki Inner",
+      "role": "anticipation",
+      "primitive": "model",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "2:Celestial Band Orbit",
+      "role": "body",
+      "primitive": "ring",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "3:Celestial Crest",
+      "role": "body",
+      "primitive": "ring",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "4:Golden Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "5:Celestial Stars",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Cycles cleanly"
+    }
+  ],
+  "acceptance": [
+    "Radiant sun-gold ki shroud wrapped by a precessing celestial halo band, sparks, and twinkling stars.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

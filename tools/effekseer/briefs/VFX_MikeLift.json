@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_MikeLift",
+  "role": "Mike Heavy Jump",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Tilted steel stomp shock ring, radial street dust, and upward welding sparks.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      255
+    ],
+    "body": [
+      176,
+      206,
+      232
+    ],
+    "dark": [
+      32,
+      38,
+      46
+    ],
+    "matter": [
+      255,
+      134,
+      42
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 9,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 17,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Kick Shadow",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "1:Stomp Flash",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 3"
+    },
+    {
+      "name": "2:Ground Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "3:Ground Ring Steel",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "4:Weld Fountain",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    },
+    {
+      "name": "5:Street Dust",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    }
+  ],
+  "acceptance": [
+    "Tilted steel stomp shock ring, radial street dust, and upward welding sparks.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

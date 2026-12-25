@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_KemetDash",
+  "role": "Kemet feral dash lunge",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Three parallel arched serrated bio-acid claw-rake ribbons shedding sharp fading claw slivers.",
+  "palette": {
+    "core": [
+      242,
+      255,
+      236
+    ],
+    "body": [
+      122,
+      252,
+      72
+    ],
+    "dark": [
+      12,
+      46,
+      18
+    ],
+    "matter": [
+      34,
+      208,
+      88
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 1,
+      "name": "Triple Ignition",
+      "expect": "Three parallel arched serrated claws ignite with green body, dark rim, and white core"
+    },
+    {
+      "frame": 3,
+      "name": "Claw Peak",
+      "expect": "White-hot spines peak cleanly inside all three unbroken acid-emerald claw ribbons"
+    },
+    {
+      "frame": 6,
+      "name": "Monotonic Tear",
+      "expect": "Serraeted ribbons erode continuously without wrap-back pops while sharp slivers trail left"
+    },
+    {
+      "frame": 11,
+      "name": "Sliver Tail",
+      "expect": "Sharp acid-emerald slivers taper and fade cleanly before empty f18"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Claw Back High",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "1:Claw Back Mid",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "2:Claw Back Low",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "3:Claw High",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "4:Claw Mid",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "5:Claw Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "6:Claw Core High",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "7:Claw Core Mid",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "8:Claw Core Low",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "9:Claw Slivers",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    }
+  ],
+  "acceptance": [
+    "Three parallel arched serrated claw ribbons dissolve monotonically with zero vertical wipe seam.",
+    "Sharp trailing slivers match the serrated claw shape language and fade smoothly into f12."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

@@ -124,6 +124,11 @@ func _handle_state_physics(delta: float) -> void:
 			change_state(State.FALL)
 
 func _on_enter_state(new_state: State) -> void:
+	var aura_on := (new_state != State.DEAD)
+	if astral_aura:
+		astral_aura.emitting = aura_on
+	if gold_sparks:
+		gold_sparks.emitting = aura_on
 	if new_state != State.WALL_SLIDE:
 		if sprite:
 			sprite.position.x = 0
@@ -135,10 +140,6 @@ func _on_enter_state(new_state: State) -> void:
 	match new_state:
 		State.IDLE:
 			anim_player.play("idle")
-			if astral_aura:
-				astral_aura.emitting = true
-			if gold_sparks:
-				gold_sparks.emitting = true
 		State.RUN:
 			anim_player.play("run")
 		State.JUMP:
@@ -157,16 +158,8 @@ func _on_enter_state(new_state: State) -> void:
 			anim_player.play("dash")
 		State.DEAD:
 			anim_player.play("death")
-			if astral_aura:
-				astral_aura.emitting = false
-			if gold_sparks:
-				gold_sparks.emitting = false
 		State.VICTORY:
 			anim_player.play("victory")
-			if astral_aura:
-				astral_aura.emitting = true
-			if gold_sparks:
-				gold_sparks.emitting = true
 
 func start_combo() -> void:
 	is_air_combo = false
@@ -236,6 +229,10 @@ func enable_hitbox() -> void:
 func disable_hitbox() -> void:
 	if attack_hitbox:
 		attack_hitbox.monitoring = false
+	if astral_aura:
+		astral_aura.emitting = true
+	if gold_sparks:
+		gold_sparks.emitting = true
 
 func open_combo_window() -> void:
 	can_chain_combo = true

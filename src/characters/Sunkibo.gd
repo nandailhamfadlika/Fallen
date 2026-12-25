@@ -3,8 +3,6 @@ extends FighterBase
 
 @onready var attack_hitbox: Hitbox = $AttackHitbox
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
-@onready var celestial_aura: GPUParticles2D = get_node_or_null("CelestialGoldAura")
-@onready var gold_sparks: GPUParticles2D = get_node_or_null("GoldSparks")
 
 var combo_step: int = 0
 var is_air_combo: bool = false
@@ -24,10 +22,6 @@ func _ready() -> void:
 	if attack_hitbox:
 		attack_hitbox.attacker_node = self
 		attack_hitbox.monitoring = false
-	if celestial_aura:
-		celestial_aura.emitting = true
-	if gold_sparks:
-		gold_sparks.emitting = true
 
 func _handle_state_physics(delta: float) -> void:
 	if current_state == State.DEAD or current_state == State.VICTORY:
@@ -135,10 +129,6 @@ func _on_enter_state(new_state: State) -> void:
 	match new_state:
 		State.IDLE:
 			anim_player.play("idle")
-			if celestial_aura:
-				celestial_aura.emitting = true
-			if gold_sparks:
-				gold_sparks.emitting = true
 		State.RUN:
 			anim_player.play("run")
 		State.JUMP:
@@ -157,16 +147,8 @@ func _on_enter_state(new_state: State) -> void:
 			anim_player.play("dash")
 		State.DEAD:
 			anim_player.play("death")
-			if celestial_aura:
-				celestial_aura.emitting = false
-			if gold_sparks:
-				gold_sparks.emitting = false
 		State.VICTORY:
 			anim_player.play("victory")
-			if celestial_aura:
-				celestial_aura.emitting = true
-			if gold_sparks:
-				gold_sparks.emitting = true
 
 func start_combo() -> void:
 	is_air_combo = false
@@ -199,12 +181,6 @@ func _play_combo_step(step: int) -> void:
 	_play_attack_sfx(step)
 	# Forward momentum step on staff strikes
 	velocity.x = facing_direction * (160.0 if step < 3 else 230.0)
-
-	# Dynamic particle surge on attacks
-	if celestial_aura:
-		celestial_aura.speed_scale = 1.35 + (step * 0.25)
-	if gold_sparks:
-		gold_sparks.speed_scale = 1.35 + (step * 0.25)
 
 	match step:
 		1:
@@ -248,10 +224,6 @@ func finish_combo_animation() -> void:
 	has_buffered_attack = false
 	combo_step = 0
 	is_air_combo = false
-	if celestial_aura:
-		celestial_aura.speed_scale = 1.0
-	if gold_sparks:
-		gold_sparks.speed_scale = 1.0
 	if current_state == State.ATTACK:
 		change_state(State.IDLE if is_on_floor() else State.FALL)
 
@@ -259,10 +231,6 @@ func _play_air_combo_step(step: int) -> void:
 	_play_attack_sfx(step)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 135.0
-	if celestial_aura:
-		celestial_aura.speed_scale = 1.35 + (step * 0.25)
-	if gold_sparks:
-		gold_sparks.speed_scale = 1.35 + (step * 0.25)
 	match step:
 		1:
 			attack_hitbox.damage = 6.5

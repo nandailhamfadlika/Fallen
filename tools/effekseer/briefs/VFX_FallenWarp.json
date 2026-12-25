@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_FallenWarp",
+  "role": "Fallen Void Rift Warp",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Vertical crimson-violet void rift tear with spinning portal seal, dark smoke, and swirling motes.",
+  "palette": {
+    "core": [
+      255,
+      224,
+      248
+    ],
+    "body": [
+      232,
+      34,
+      62
+    ],
+    "dark": [
+      24,
+      8,
+      32
+    ],
+    "matter": [
+      158,
+      42,
+      238
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 4,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 12,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 23,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Rift Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 20"
+    },
+    {
+      "name": "1:Rift Tear",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Rift Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "3:Rift Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 18"
+    },
+    {
+      "name": "4:Portal Seal",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 20"
+    },
+    {
+      "name": "5:Rift Smoke",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 21"
+    },
+    {
+      "name": "6:Rift Motes",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 21"
+    }
+  ],
+  "acceptance": [
+    "Vertical crimson-violet void rift tear with spinning portal seal, dark smoke, and swirling motes.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the boss",
+    "A full-screen white flash blob"
+  ]
+}

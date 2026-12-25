@@ -3,7 +3,7 @@ extends FighterBase
 
 @onready var attack_hitbox: Hitbox = $AttackHitbox
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
-@onready var cloth_particles: GPUParticles2D = $ClothParticles
+@onready var cloth_particles: GPUParticles2D = get_node_or_null("ClothParticles")
 
 var combo_step: int = 0
 var is_air_combo: bool = false
@@ -115,6 +115,8 @@ func _handle_state_physics(delta: float) -> void:
 			change_state(State.FALL)
 
 func _on_enter_state(new_state: State) -> void:
+	if cloth_particles:
+		cloth_particles.emitting = (new_state != State.DEAD)
 	if new_state != State.WALL_SLIDE:
 		set_facing(facing_direction)
 
@@ -188,6 +190,8 @@ func _advance_combo() -> void:
 
 func _play_combo_step(step: int) -> void:
 	_play_attack_sfx(step)
+	if cloth_particles:
+		cloth_particles.speed_scale = 1.25 + (step * 0.2)
 	velocity.x = facing_direction * (130.0 if step < 3 else 190.0)
 
 	match step:
@@ -231,6 +235,8 @@ func enable_hitbox() -> void:
 func disable_hitbox() -> void:
 	if attack_hitbox:
 		attack_hitbox.monitoring = false
+	if cloth_particles:
+		cloth_particles.emitting = true
 
 func open_combo_window() -> void:
 	can_chain_combo = true
@@ -243,11 +249,15 @@ func finish_combo_animation() -> void:
 	has_buffered_attack = false
 	combo_step = 0
 	is_air_combo = false
+	if cloth_particles:
+		cloth_particles.speed_scale = 1.0
 	if current_state == State.ATTACK:
 		change_state(State.IDLE if is_on_floor() else State.FALL)
 
 func _play_air_combo_step(step: int) -> void:
 	_play_attack_sfx(step)
+	if cloth_particles:
+		cloth_particles.speed_scale = 1.25 + (step * 0.2)
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 120.0
 	match step:

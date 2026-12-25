@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_FallenAura",
+  "role": "The First Fallen Void Aura",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Tall crimson-violet abyssal void shroud with precessing sovereign crown band, dark haze, and rising embers.",
+  "palette": {
+    "core": [
+      255,
+      224,
+      248
+    ],
+    "body": [
+      232,
+      34,
+      62
+    ],
+    "dark": [
+      24,
+      8,
+      32
+    ],
+    "matter": [
+      158,
+      42,
+      238
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 19,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 39,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 78,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Void Haze",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "1:Void Shroud Outer",
+      "role": "anticipation",
+      "primitive": "model",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "2:Void Shroud Inner",
+      "role": "body",
+      "primitive": "model",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "3:Sovereign Crown Orbit",
+      "role": "body",
+      "primitive": "ring",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "4:Sovereign Crest",
+      "role": "body",
+      "primitive": "ring",
+      "exit": "Cycles cleanly"
+    },
+    {
+      "name": "5:Abyssal Embers",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Cycles cleanly"
+    }
+  ],
+  "acceptance": [
+    "Tall crimson-violet abyssal void shroud with precessing sovereign crown band, dark haze, and rising embers.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the boss",
+    "A full-screen white flash blob"
+  ]
+}

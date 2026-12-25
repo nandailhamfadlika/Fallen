@@ -1,4 +1,4 @@
-[gd_scene load_steps=80 format=3 uid="uid://butlerfighter01"]
+[gd_scene load_steps=86 format=3 uid="uid://butlerfighter01"]
 
 [ext_resource type="Script" path="res://src/characters/Butler.gd" id="1_butler"]
 [ext_resource type="Texture2D" path="res://assets/characters/butler/idle/idle_01.png" id="2_idle01"]
@@ -67,16 +67,19 @@ height = 86.0
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
 size = Vector2(74, 40)
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_cloth_add"]
+blend_mode = 1
+
 [sub_resource type="Gradient" id="Gradient_cloth"]
 offsets = PackedFloat32Array(0, 0.22, 0.65, 1)
-colors = PackedColorArray(1, 0.96, 0.7, 1, 1, 0.62, 0.12, 1, 0.85, 0.18, 0.08, 0.85, 0.45, 0.05, 0.05, 0)
+colors = PackedColorArray(1, 0.96, 0.72, 1, 1, 0.64, 0.14, 1, 0.92, 0.2, 0.08, 0.9, 0.48, 0.05, 0.05, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_cloth"]
 gradient = SubResource("Gradient_cloth")
 
 [sub_resource type="Curve" id="Curve_cloth_scale"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
-point_count = 2
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.35, 1.35), 0.0, 0.0, 0, 0, Vector2(1, 0.25), 0.0, 0.0, 0, 0]
+point_count = 3
 
 [sub_resource type="CurveTexture" id="CurveTexture_cloth"]
 curve = SubResource("Curve_cloth_scale")
@@ -84,14 +87,14 @@ curve = SubResource("Curve_cloth_scale")
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_cloth"]
 particle_flag_disable_z = true
 emission_shape = 1
-emission_sphere_radius = 12.0
+emission_sphere_radius = 22.0
 direction = Vector3(0, -1, 0)
-spread = 40.0
-initial_velocity_min = 16.0
-initial_velocity_max = 38.0
-gravity = Vector3(0, -32, 0)
-scale_min = 1.8
-scale_max = 2.8
+spread = 45.0
+initial_velocity_min = 24.0
+initial_velocity_max = 58.0
+gravity = Vector3(0, -48, 0)
+scale_min = 3.2
+scale_max = 5.8
 scale_curve = SubResource("CurveTexture_cloth")
 color_ramp = SubResource("GradientTexture1D_cloth")
 
@@ -552,11 +555,15 @@ scale = Vector2(0.31, 0.31)
 texture = ExtResource("2_idle01")
 
 [node name="ClothParticles" type="GPUParticles2D" parent="."]
+material = SubResource("CanvasItemMaterial_cloth_add")
+show_behind_parent = true
+z_index = -1
 position = Vector2(12, -42)
-amount = 24
+amount = 56
 process_material = SubResource("ParticleProcessMaterial_cloth")
-lifetime = 0.65
-explosiveness = 0.05
+lifetime = 0.72
+preprocess = 0.5
+explosiveness = 0.04
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 8

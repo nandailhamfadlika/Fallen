@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_MuslanLift",
+  "role": "Muslan Bass Drop Leap",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Double concentric emerald and brass-gold acoustic bass rings launching upward wave streaks and motes.",
+  "palette": {
+    "core": [
+      182,
+      255,
+      218
+    ],
+    "body": [
+      56,
+      232,
+      152
+    ],
+    "dark": [
+      14,
+      52,
+      36
+    ],
+    "matter": [
+      248,
+      204,
+      84
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 9,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 17,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Bass Shadow",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "1:Chord Snap",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 3"
+    },
+    {
+      "name": "2:Bass Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "3:Bass Ring Emerald",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "4:Bass Ring Brass",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "5:Wave Left",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "6:Wave Right",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "7:Bass Motes",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    }
+  ],
+  "acceptance": [
+    "Double concentric emerald and brass-gold acoustic bass rings launching upward wave streaks and motes.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

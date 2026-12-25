@@ -7,6 +7,7 @@ signal campaign_save_updated()
 
 const SAVE_PATH: String = "user://campaign_save.json"
 const SAVE_VERSION: int = 1
+const PLAYABLE_HERO_IDS: Array[String] = ["aron", "om_hami", "kemet", "butler", "mike", "muslan", "rin", "sunkibo"]
 
 # Metadata dictionary for characters
 const HERO_METADATA: Dictionary = {
@@ -96,6 +97,61 @@ func get_active_campaign() -> Dictionary:
 		load_campaign_data()
 	return _cached_save_data.duplicate(true)
 
+func _extract_completed_heroes(data: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	var raw: Variant = data.get("completed_heroes", [])
+	if raw is Array:
+		for item: Variant in raw:
+			var hero_key: String = str(item).strip_edges().to_lower()
+			if hero_key in PLAYABLE_HERO_IDS and not result.has(hero_key):
+				result.append(hero_key)
+	return result
+
+func _write_save_file() -> bool:
+	var json_str: String = JSON.stringify(_cached_save_data, "\t")
+	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if not file:
+		push_error("SaveManager: Gagal membuka file save untuk menulis: %d" % FileAccess.get_open_error())
+		return false
+	file.store_string(json_str)
+	file.close()
+	return true
+
+func get_completed_heroes() -> Array[String]:
+	if not _is_loaded:
+		load_campaign_data()
+	return _extract_completed_heroes(_cached_save_data)
+
+func is_hero_completed(hero_id: String) -> bool:
+	var key: String = hero_id.strip_edges().to_lower()
+	return get_completed_heroes().has(key)
+
+func get_completed_count() -> int:
+	return get_completed_heroes().size()
+
+func get_total_playable_heroes() -> int:
+	return PLAYABLE_HERO_IDS.size()
+
+func mark_hero_completed(hero_id: String) -> bool:
+	if not _is_loaded:
+		load_campaign_data()
+	var key: String = hero_id.strip_edges().to_lower()
+	if not (key in PLAYABLE_HERO_IDS):
+		return false
+	var completed: Array[String] = _extract_completed_heroes(_cached_save_data)
+	if completed.has(key):
+		return true
+	completed.append(key)
+	_cached_save_data["version"] = SAVE_VERSION
+	if not _cached_save_data.has("has_active_run"):
+		_cached_save_data["has_active_run"] = false
+	_cached_save_data["completed_heroes"] = completed
+	var ok: bool = _write_save_file()
+	if ok:
+		_is_loaded = true
+		campaign_save_updated.emit()
+	return ok
+
 ## Simpan progres campaign saat ini
 func save_campaign_progress(
 	hero_id: String,
@@ -106,8 +162,9 @@ func save_campaign_progress(
 	dev_type: String = "keyboard_wasd",
 	dev_id: int = -1
 ) -> bool:
-	var date_dict = Time.get_datetime_dict_from_system()
-	var formatted_time = "%04d-%02d-%02d %02d:%02d" % [
+	var preserved: Array[String] = get_completed_heroes()
+	var date_dict: Dictionary = Time.get_datetime_dict_from_system()
+	var formatted_time: String = "%04d-%02d-%02d %02d:%02d" % [
 		date_dict.year, date_dict.month, date_dict.day,
 		date_dict.hour, date_dict.minute
 	]
@@ -122,35 +179,31 @@ func save_campaign_progress(
 		"device_type": dev_type,
 		"device_id": dev_id,
 		"campaign_claimants": claimants.duplicate(),
-		"campaign_stages": stages.duplicate()
+		"campaign_stages": stages.duplicate(),
+		"completed_heroes": preserved
 	}
 
-	var json_str := JSON.stringify(_cached_save_data, "\t")
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if not file:
-		push_error("SaveManager: Gagal membuka file save untuk menulis: %d" % FileAccess.get_open_error())
+	if not _write_save_file():
 		return false
-
-	file.store_string(json_str)
-	file.close()
 	_is_loaded = true
 	campaign_save_updated.emit()
 	return true
 
 ## Bersihkan data active run (misal setelah tamat atau jika New Game dipilih)
 func clear_campaign_save() -> bool:
+	var preserved: Array[String] = get_completed_heroes()
 	_cached_save_data = {
 		"version": SAVE_VERSION,
-		"has_active_run": false
+		"has_active_run": false,
+		"completed_heroes": preserved
 	}
-	if FileAccess.file_exists(SAVE_PATH):
-		var err = DirAccess.remove_absolute(SAVE_PATH)
-		if err != OK and err != ERR_FILE_NOT_FOUND:
-			# Fallback: timpa dengan data kosong
-			var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-			if file:
-				file.store_string(JSON.stringify(_cached_save_data, "\t"))
-				file.close()
+	if preserved.is_empty():
+		if FileAccess.file_exists(SAVE_PATH):
+			var err: Error = DirAccess.remove_absolute(SAVE_PATH)
+			if err != OK and err != ERR_FILE_NOT_FOUND:
+				_write_save_file()
+	else:
+		_write_save_file()
 	_is_loaded = true
 	campaign_save_updated.emit()
 	return true
@@ -161,23 +214,25 @@ func load_campaign_data() -> Dictionary:
 	if not FileAccess.file_exists(SAVE_PATH):
 		_cached_save_data = {
 			"version": SAVE_VERSION,
-			"has_active_run": false
+			"has_active_run": false,
+			"completed_heroes": []
 		}
 		return _cached_save_data
 
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if not file:
-		_cached_save_data = { "has_active_run": false }
+		_cached_save_data = { "has_active_run": false, "completed_heroes": [] }
 		return _cached_save_data
 
-	var content := file.get_as_text()
+	var content: String = file.get_as_text()
 	file.close()
 
-	var parsed = JSON.parse_string(content)
+	var parsed: Variant = JSON.parse_string(content)
 	if parsed is Dictionary and parsed.has("has_active_run"):
 		_cached_save_data = parsed
+		_cached_save_data["completed_heroes"] = _extract_completed_heroes(_cached_save_data)
 	else:
-		_cached_save_data = { "has_active_run": false }
+		_cached_save_data = { "has_active_run": false, "completed_heroes": [] }
 
 	return _cached_save_data
 

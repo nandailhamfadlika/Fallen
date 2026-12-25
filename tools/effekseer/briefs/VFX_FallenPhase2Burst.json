@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_FallenPhase2Burst",
+  "role": "Fallen Phase 2 Awakening",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Colossal crimson-violet Phase 2 cataclysm burst with twin abyssal shockwaves, rune seal, dark smoke, and debris.",
+  "palette": {
+    "core": [
+      255,
+      224,
+      248
+    ],
+    "body": [
+      232,
+      34,
+      62
+    ],
+    "dark": [
+      24,
+      8,
+      32
+    ],
+    "matter": [
+      158,
+      42,
+      238
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 4,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 19,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 38,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Cataclysm Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 30"
+    },
+    {
+      "name": "1:Awakening Flash",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "2:Awakening Flare",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "3:Void Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 33"
+    },
+    {
+      "name": "4:Void Ring Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 29"
+    },
+    {
+      "name": "5:Void Ring Violet",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 34"
+    },
+    {
+      "name": "6:Abyssal Seal",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 30"
+    },
+    {
+      "name": "7:Void Explosion",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 36"
+    },
+    {
+      "name": "8:Cataclysm Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 31"
+    },
+    {
+      "name": "9:Obsidian Debris",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 33"
+    }
+  ],
+  "acceptance": [
+    "Colossal crimson-violet Phase 2 cataclysm burst with twin abyssal shockwaves, rune seal, dark smoke, and debris.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the boss",
+    "A full-screen white flash blob"
+  ]
+}

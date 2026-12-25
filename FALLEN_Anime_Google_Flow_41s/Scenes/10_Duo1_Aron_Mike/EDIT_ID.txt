@@ -1,4 +1,0 @@
-Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 3.0 detik (72 frame @ 24 fps | Timeline 15.0s–18.0s)
-Tahap 1 (Wajib Buat Key Art Duo Dulu): Lampirkan Design/Arena.jpg + Design/Aron_Model.jpeg + Design/Mike_Model.jpeg + Style_Anchor/2D_Anime_Style_Ref_1.png (jika slot tersisa tambahkan Aron_Face & Mike_Face). Tempel 1_KEY_ART_EN.txt sampai dapat 1 frame 2D anime Aron & Mike berdampingan melawan 2 siluet hitam.
-Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art Duo 1, tempel 2_VIDEO_EN.txt (4 detik).
-Edit: Ambil 72 frame (3.0s) paling tajam yang mencakup kombo uppercut petir biru Aron disusul hantaman kursi lipat Mike hingga siluet hancur. Simpan sebagai 10_Duo1_Aron_Mike.mp4.

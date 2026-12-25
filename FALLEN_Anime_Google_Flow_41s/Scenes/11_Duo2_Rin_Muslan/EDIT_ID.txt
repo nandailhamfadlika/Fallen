@@ -1,4 +1,0 @@
-Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 3.0 detik (72 frame @ 24 fps | Timeline 18.0s–21.0s)
-Tahap 1 (Wajib Buat Key Art Duo Dulu): Lampirkan Design/Arena.jpg + Design/Rin_Model.jpeg + Design/Muslan_Model.jpeg + Style_Anchor/2D_Anime_Style_Ref_1.png. Tempel 1_KEY_ART_EN.txt (pastikan hardcase gitar biru Muslan POLOS tanpa teks 'Supmree', dan hijab Rin rapi).
-Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art Duo 2, tempel 2_VIDEO_EN.txt (4 detik).
-Edit: Ambil 72 frame (3.0s) saat tangkisan hardcase gitar Muslan menyambung mulus ke tebasan spiral pita cahaya Rin. Simpan sebagai 11_Duo2_Rin_Muslan.mp4.

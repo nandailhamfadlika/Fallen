@@ -3,6 +3,7 @@ extends FighterBase
 
 @onready var attack_hitbox: Hitbox = $AttackHitbox
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var aura_particles: GPUParticles2D = get_node_or_null("AuraParticles")
 
 # Combo Management
 var combo_step: int = 0
@@ -29,6 +30,8 @@ func _ready() -> void:
 	if attack_hitbox:
 		attack_hitbox.attacker_node = self
 		attack_hitbox.monitoring = false
+	if aura_particles:
+		aura_particles.emitting = true
 
 func get_sfx_char_id() -> String:
 	return "aron"
@@ -230,6 +233,8 @@ func _advance_combo() -> void:
 
 func _play_combo_step(step: int) -> void:
 	_play_attack_sfx(step)
+	if aura_particles:
+		aura_particles.speed_scale = 1.3 + (step * 0.2)
 	match step:
 		1:
 			# Hit 1: Left Jab
@@ -259,6 +264,8 @@ func _play_combo_step(step: int) -> void:
 
 func _play_air_combo_step(step: int) -> void:
 	_play_attack_sfx(step)
+	if aura_particles:
+		aura_particles.speed_scale = 1.3 + (step * 0.2)
 	# Air combos halt vertical drop slightly for crisp fighting feel
 	velocity.y = min(velocity.y * 0.25, 40.0)
 	velocity.x = facing_direction * 110.0
@@ -301,6 +308,8 @@ func enable_hitbox() -> void:
 func disable_hitbox() -> void:
 	if attack_hitbox:
 		attack_hitbox.monitoring = false
+	if aura_particles:
+		aura_particles.emitting = true
 
 func open_combo_window() -> void:
 	can_chain_combo = true
@@ -321,6 +330,8 @@ func finish_combo_animation() -> void:
 	has_buffered_attack = false
 	combo_step = 0
 	is_air_combo = false
+	if aura_particles:
+		aura_particles.speed_scale = 1.0
 	if current_state == State.ATTACK:
 		change_state(State.IDLE if is_on_floor() else State.FALL)
 
@@ -330,6 +341,8 @@ func finish_air_combo_animation() -> void:
 	has_buffered_attack = false
 	combo_step = 0
 	is_air_combo = false
+	if aura_particles:
+		aura_particles.speed_scale = 1.0
 	if current_state == State.ATTACK:
 		change_state(State.IDLE if is_on_floor() else State.FALL)
 
@@ -394,6 +407,8 @@ func take_damage(data: CombatData) -> void:
 # STATE ENTRY & ANIMATION PLAYBACK
 # =============================================================================
 func _on_enter_state(new_state: State) -> void:
+	if aura_particles:
+		aura_particles.emitting = (new_state != State.DEAD)
 	if new_state != State.WALL_SLIDE:
 		if sprite:
 			sprite.position.x = 0

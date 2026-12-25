@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_SunkiboDash",
+  "role": "Sunkibo Nimbus Dash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Twin swept sun-gold wind arcs trailing ivory-gold nimbus clouds and spinning celestial stars.",
+  "palette": {
+    "core": [
+      255,
+      246,
+      212
+    ],
+    "body": [
+      255,
+      204,
+      54
+    ],
+    "dark": [
+      72,
+      34,
+      8
+    ],
+    "matter": [
+      255,
+      240,
+      188
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 6,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 12,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Nimbus Arc Dark Top",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "1:Nimbus Arc Dark Low",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "2:Nimbus Arc Top",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "3:Nimbus Arc Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "4:Nimbus Arc Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "5:Nimbus Cloud",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "6:Golden Stars",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    }
+  ],
+  "acceptance": [
+    "Twin swept sun-gold wind arcs trailing ivory-gold nimbus clouds and spinning celestial stars.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

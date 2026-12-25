@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_ButlerLift",
+  "role": "Butler air jump",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Rising crimson-gold flame crown launching tapered ember streaks past the caster head.",
+  "palette": {
+    "core": [
+      255,
+      250,
+      232
+    ],
+    "body": [
+      224,
+      48,
+      42
+    ],
+    "dark": [
+      118,
+      78,
+      72
+    ],
+    "matter": [
+      118,
+      78,
+      72
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Heat Ring",
+      "expect": "Flat crimson ring expands beneath feet"
+    },
+    {
+      "frame": 2,
+      "name": "Flame Crown",
+      "expect": "Rising layered flame crown shoots upward"
+    },
+    {
+      "frame": 9,
+      "name": "Updraft",
+      "expect": "Flame tongues launch past caster head"
+    },
+    {
+      "frame": 18,
+      "name": "Embers",
+      "expect": "Tapered rising embers and warm smoke disperse"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Heat Ring",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "1:Ignite Kick",
+      "role": "contact",
+      "primitive": "sprite",
+      "exit": "Gone by frame 3"
+    },
+    {
+      "name": "2:Flame Crown Outer",
+      "role": "body",
+      "primitive": "model",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "3:Flame Core Inner",
+      "role": "anticipation",
+      "primitive": "model",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "4:Rising Flame Embers",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "5:Lift Smoke",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    }
+  ],
+  "acceptance": [
+    "Flame crown rises vertically past the caster head instead of stalling low.",
+    "Flat ground ring anchors takeoff cleanly."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

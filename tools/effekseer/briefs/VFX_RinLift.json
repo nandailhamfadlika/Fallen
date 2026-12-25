@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_RinLift",
+  "role": "Rin astral rune air jump",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Centered flat rose-gold woven rune seal and rim lifting twinkling stars beneath feet.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      248
+    ],
+    "body": [
+      255,
+      74,
+      172
+    ],
+    "dark": [
+      92,
+      18,
+      64
+    ],
+    "matter": [
+      255,
+      226,
+      114
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Seed",
+      "expect": "Rose astral glow beneath feet"
+    },
+    {
+      "frame": 2,
+      "name": "Star Kick",
+      "expect": "White-gold star glint pops on launch"
+    },
+    {
+      "frame": 8,
+      "name": "Rune Seal",
+      "expect": "Centered flat ornate rune seal and gold rim spin beneath feet"
+    },
+    {
+      "frame": 22,
+      "name": "Ascend",
+      "expect": "Golden stars drift upward as seal fades"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Astral Seed",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "1:Star Kick",
+      "role": "contact",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "2:Woven Seal",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 27"
+    },
+    {
+      "name": "3:Star Rim",
+      "role": "body",
+      "primitive": "ring",
+      "exit": "Gone by frame 24"
+    },
+    {
+      "name": "4:Ascend Stars",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 26"
+    }
+  ],
+  "acceptance": [
+    "Rune seal and full gold rim center cleanly beneath caster feet.",
+    "Caster stands inside lotus center with depth test."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_MuslanImpact",
+  "role": "Muslan Acoustic Chord Hit",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Concentric emerald and brass-gold acoustic shock rings with plucked string lines and resonance motes.",
+  "palette": {
+    "core": [
+      182,
+      255,
+      218
+    ],
+    "body": [
+      56,
+      232,
+      152
+    ],
+    "dark": [
+      14,
+      52,
+      36
+    ],
+    "matter": [
+      248,
+      204,
+      84
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 8,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 15,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Chord Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "1:Chord Snap",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Bass Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "3:Bass Ring Emerald",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "4:Treble Ring Brass",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "5:String High",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "6:String Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "7:Resonance Motes",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    }
+  ],
+  "acceptance": [
+    "Concentric emerald and brass-gold acoustic shock rings with plucked string lines and resonance motes.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

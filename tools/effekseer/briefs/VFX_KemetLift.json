@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_KemetLift",
+  "role": "Kemet feral claw air jump",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Bold eroding X-cross crimson-lime claw impulse with fast cores and bio shards.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      244
+    ],
+    "body": [
+      232,
+      36,
+      56
+    ],
+    "dark": [
+      36,
+      12,
+      16
+    ],
+    "matter": [
+      108,
+      92,
+      96
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Pit Mark",
+      "expect": "Dark slash backing below boots"
+    },
+    {
+      "frame": 2,
+      "name": "Cross X",
+      "expect": "Thick crimson and lime claw bars form crisp X"
+    },
+    {
+      "frame": 7,
+      "name": "Shards",
+      "expect": "Heavy shards arc downward under gravity"
+    },
+    {
+      "frame": 14,
+      "name": "Dust",
+      "expect": "Kick dust and shards dissipate cleanly"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Pit Mark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "1:Kick Snap",
+      "role": "contact",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Cross Claw A Rim",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "3:Cross Claw A Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 8"
+    },
+    {
+      "name": "4:Cross Claw B Rim",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "5:Cross Claw B Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 9"
+    },
+    {
+      "name": "6:Bio Shards",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 18"
+    },
+    {
+      "name": "7:Kick Dust",
+      "role": "contact",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    }
+  ],
+  "acceptance": [
+    "Bold tilted X-cross silhouette reads clearly under feet.",
+    "Shards and dust remain legible past f12."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

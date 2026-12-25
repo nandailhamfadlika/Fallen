@@ -8,8 +8,8 @@ signal match_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase)
 ## camera target tracking, DeathZone wiring, and audio/announcements.
 
 const HitImpactEffectScript = preload("res://src/combat/HitImpactEffect.gd")
-const AronEffects = preload("res://src/combat/AronEffects.gd")
-var _aron_effects: AronEffects
+const FighterEffects = preload("res://src/combat/FighterEffects.gd")
+var _fighter_effects: FighterEffects
 const FighterOverheadTagScript = preload("res://src/ui/FighterOverheadTag.gd")
 const CampaignDefeatOverlayScene = preload("res://src/ui/CampaignDefeatOverlay.tscn")
 const MatchResultOverlayScene = preload("res://src/ui/MatchResultOverlay.tscn")
@@ -171,13 +171,13 @@ func _ready() -> void:
 		var hud_slot: int = p_info.get("player_id", i + 1)
 		fighter.hp_changed.connect(func(cur, max_hp): _on_fighter_hp_changed(hud_slot, cur, max_hp))
 		fighter.died.connect(func(cause): _on_fighter_died(fighter, cause))
-		if fighter is Aron:
-			if not _aron_effects:
-				_aron_effects = AronEffects.new()
-				_aron_effects.name = "AronEffects"
-				add_child(_aron_effects)
-				move_child(_aron_effects, hud.get_index())
-			_aron_effects.track(fighter)
+		if char_key != "dummy":
+			if not _fighter_effects:
+				_fighter_effects = FighterEffects.new()
+				_fighter_effects.name = "FighterEffects"
+				add_child(_fighter_effects)
+				move_child(_fighter_effects, hud.get_index())
+			_fighter_effects.track(fighter, char_key)
 		if "attack_hitbox" in fighter and fighter.attack_hitbox:
 			fighter.attack_hitbox.hit_landed.connect(_on_hit_landed.bind(fighter))
 
@@ -531,8 +531,9 @@ func _on_hit_landed(target: Node2D, data: CombatData, attacker: FighterBase) -> 
 		return
 	var attacker_col: Color = _fighter_colors.get(attacker.player_id, Color(1.0, 0.78, 0.31))
 	var target_blocking: bool = target is FighterBase and target.current_state == FighterBase.State.BLOCK
-	if not target_blocking and attacker is Aron and _aron_effects:
-		if _aron_effects.impact(impact_position, attacker.combo_step, attack_direction):
+	if not target_blocking and _fighter_effects:
+		var combo_step_val: int = int(attacker.get("combo_step")) if "combo_step" in attacker else 1
+		if _fighter_effects.impact(attacker, impact_position, combo_step_val, attack_direction):
 			return
 	var effect := Node2D.new()
 	effect.set_script(HitImpactEffectScript)

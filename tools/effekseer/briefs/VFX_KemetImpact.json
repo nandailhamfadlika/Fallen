@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_KemetImpact",
+  "role": "Kemet confirmed triple-claw slash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Three staggered curved eroding crimson-white-acid claw arcs tearing sharp shards.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      245
+    ],
+    "body": [
+      235,
+      36,
+      56
+    ],
+    "dark": [
+      54,
+      10,
+      18
+    ],
+    "matter": [
+      96,
+      76,
+      82
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Backing",
+      "expect": "Dark tear shadow sets claw contrast"
+    },
+    {
+      "frame": 2,
+      "name": "Claw Bite",
+      "expect": "Tight white flash and top crimson curved arc"
+    },
+    {
+      "frame": 5,
+      "name": "Triple Tear",
+      "expect": "Three staggered curved crimson-white-acid claw arcs slice chest"
+    },
+    {
+      "frame": 13,
+      "name": "Shards",
+      "expect": "Sharp bio sparks and dark shards tear rightward"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Tear Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "1:Claw Bite",
+      "role": "contact",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Claw Rim Top",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "3:Claw Crimson Top",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "4:Claw Acid Mid",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "5:Claw White Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "6:Claw Crimson Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "7:Bio Spray",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "8:Dark Shards",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    }
+  ],
+  "acceptance": [
+    "Three curved claw arcs read distinctly with zero soft round bokeh dots.",
+    "All secondary debris shares sharp hard-edged shape language."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

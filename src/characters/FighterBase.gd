@@ -40,6 +40,7 @@ var air_jumps_left: int = 1
 var hitstun_timer: float = 0.0
 var hitstop_timer: float = 0.0
 var is_invulnerable: bool = false
+var has_effekseer_lift_vfx: bool = false
 
 # Shared Dash & Block Defense Support (for fighters using base helpers)
 var supports_block: bool = false
@@ -181,7 +182,7 @@ func _ready() -> void:
 	set_facing(facing_direction)
 
 func _on_jump_visual_requested(is_double_jump: bool) -> void:
-	if not is_double_jump or not is_inside_tree():
+	if not is_double_jump or has_effekseer_lift_vfx or not is_inside_tree():
 		return
 	var effect := Node2D.new()
 	effect.set_script(DoubleJumpEffectScript)

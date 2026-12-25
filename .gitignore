@@ -22,3 +22,6 @@ skills-lock.json
 # Python cache
 __pycache__/
 *.pyc
+
+# Effekseer scratch/preview renders (final exports live in assets/vfx/)
+vfx/

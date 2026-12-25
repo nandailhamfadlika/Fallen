@@ -1,4 +1,4 @@
-[gd_scene load_steps=87 format=3 uid="uid://rinchar01"]
+[gd_scene load_steps=96 format=3 uid="uid://rinchar01"]
 
 [ext_resource type="Script" path="res://src/characters/Rin.gd" id="1_rin"]
 [ext_resource type="Texture2D" path="res://assets/characters/rin/idle/idle_01.png" id="2_idle01"]
@@ -71,15 +71,18 @@ height = 86.0
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
 size = Vector2(74, 52)
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_rin_add"]
+blend_mode = 1
+
 [sub_resource type="Gradient" id="Gradient_astral_aura"]
 offsets = PackedFloat32Array(0, 0.2, 0.65, 1)
-colors = PackedColorArray(1, 0.75, 0.9, 0.95, 0.95, 0.2, 0.6, 0.9, 0.75, 0.08, 0.45, 0.7, 0.35, 0.02, 0.2, 0)
+colors = PackedColorArray(1, 0.8, 0.94, 1, 0.98, 0.22, 0.64, 0.95, 0.8, 0.1, 0.5, 0.78, 0.38, 0.02, 0.22, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_astral_aura"]
 gradient = SubResource("Gradient_astral_aura")
 
 [sub_resource type="Curve" id="Curve_astral_aura_scale"]
-_data = [Vector2(0, 0.9), 0.0, 0.0, 0, 0, Vector2(0.3, 1.35), 0.0, 0.0, 0, 0, Vector2(1, 0.1), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0.95), 0.0, 0.0, 0, 0, Vector2(0.3, 1.45), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="CurveTexture" id="CurveTexture_astral_aura"]
@@ -88,20 +91,20 @@ curve = SubResource("Curve_astral_aura_scale")
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_astral_aura"]
 particle_flag_disable_z = true
 emission_shape = 3
-emission_box_extents = Vector3(18, 38, 1)
+emission_box_extents = Vector3(23, 42, 1)
 direction = Vector3(0, -1, 0)
-spread = 24.0
-initial_velocity_min = 26.0
-initial_velocity_max = 54.0
-gravity = Vector3(0, -70, 0)
-scale_min = 2.4
-scale_max = 4.2
+spread = 28.0
+initial_velocity_min = 30.0
+initial_velocity_max = 68.0
+gravity = Vector3(0, -78, 0)
+scale_min = 4.0
+scale_max = 7.2
 scale_curve = SubResource("CurveTexture_astral_aura")
 color_ramp = SubResource("GradientTexture1D_astral_aura")
 
 [sub_resource type="Gradient" id="Gradient_gold_sparks"]
 offsets = PackedFloat32Array(0, 0.3, 0.75, 1)
-colors = PackedColorArray(1, 1, 0.9, 1, 1, 0.85, 0.25, 0.9, 0.95, 0.5, 0.1, 0.75, 0.8, 0.2, 0.05, 0)
+colors = PackedColorArray(1, 1, 0.92, 1, 1, 0.86, 0.28, 0.95, 0.98, 0.54, 0.12, 0.8, 0.82, 0.22, 0.05, 0)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_gold_sparks"]
 gradient = SubResource("Gradient_gold_sparks")
@@ -109,14 +112,14 @@ gradient = SubResource("Gradient_gold_sparks")
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_gold_sparks"]
 particle_flag_disable_z = true
 emission_shape = 3
-emission_box_extents = Vector3(16, 36, 1)
+emission_box_extents = Vector3(20, 40, 1)
 direction = Vector3(0, -1, 0)
-spread = 42.0
-initial_velocity_min = 32.0
-initial_velocity_max = 80.0
-gravity = Vector3(0, -95, 0)
-scale_min = 1.2
-scale_max = 2.2
+spread = 45.0
+initial_velocity_min = 36.0
+initial_velocity_max = 88.0
+gravity = Vector3(0, -100, 0)
+scale_min = 2.0
+scale_max = 3.8
 color_ramp = SubResource("GradientTexture1D_gold_sparks")
 
 [sub_resource type="Animation" id="Animation_idle"]
@@ -573,12 +576,15 @@ position = Vector2(0, -40)
 shape = SubResource("CapsuleShape2D_body")
 
 [node name="AstralAura" type="GPUParticles2D" parent="."]
+material = SubResource("CanvasItemMaterial_rin_add")
 show_behind_parent = true
+z_index = -1
 position = Vector2(0, -42)
-amount = 38
+amount = 76
 process_material = SubResource("ParticleProcessMaterial_astral_aura")
-lifetime = 0.55
-preprocess = 0.5
+lifetime = 0.65
+preprocess = 0.6
+explosiveness = 0.04
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -587,11 +593,12 @@ scale = Vector2(0.31, 0.31)
 texture = ExtResource("2_idle01")
 
 [node name="GoldSparks" type="GPUParticles2D" parent="."]
+material = SubResource("CanvasItemMaterial_rin_add")
 z_index = 1
 position = Vector2(0, -42)
-amount = 22
+amount = 42
 process_material = SubResource("ParticleProcessMaterial_gold_sparks")
-lifetime = 0.48
+lifetime = 0.56
 preprocess = 0.5
 
 [node name="Hurtbox" type="Area2D" parent="."]

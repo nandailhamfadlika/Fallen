@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_RinImpact",
+  "role": "Rin confirmed astral ribbon hit",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Torso-centered crossing X-slash rose-gold ribbons with braided cores and stars.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      248
+    ],
+    "body": [
+      255,
+      68,
+      168
+    ],
+    "dark": [
+      78,
+      14,
+      52
+    ],
+    "matter": [
+      255,
+      228,
+      114
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Backing",
+      "expect": "Soft velvet shadow behind torso"
+    },
+    {
+      "frame": 2,
+      "name": "Star Contact",
+      "expect": "Crisp white star flash at chest"
+    },
+    {
+      "frame": 6,
+      "name": "Cross Ribbons",
+      "expect": "Rose and gold slash arcs cross directly through target torso"
+    },
+    {
+      "frame": 16,
+      "name": "Starlight",
+      "expect": "Unified starlight motes rise smoothly"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Velvet Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "1:Star Contact",
+      "role": "contact",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Rose Underlay",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "3:Rose Crescent",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "4:Rose Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "5:Gold Underlay",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "6:Gold Crescent",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "7:Gold Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "8:Astral Stars",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "9:Ribbon Flecks",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    }
+  ],
+  "acceptance": [
+    "Both ribbons intersect across the target torso hit point.",
+    "Unified star sparkles carry tail cleanly through final frames."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

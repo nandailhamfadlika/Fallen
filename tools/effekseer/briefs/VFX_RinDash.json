@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_RinDash",
+  "role": "Rin hover ribbon dash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Anchored rose-gold pressure ring pair, unified ribbon slipstream, and swirling star wake.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      248
+    ],
+    "body": [
+      255,
+      72,
+      174
+    ],
+    "dark": [
+      82,
+      16,
+      56
+    ],
+    "matter": [
+      255,
+      224,
+      112
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Burst",
+      "expect": "Rose glow ignites behind caster"
+    },
+    {
+      "frame": 2,
+      "name": "Astral Break",
+      "expect": "3D rose-gold pressure rings open cleanly"
+    },
+    {
+      "frame": 6,
+      "name": "Slipstream",
+      "expect": "Unified multi-layered ribbon wake extends backward"
+    },
+    {
+      "frame": 14,
+      "name": "Star Wake",
+      "expect": "Swirling golden stars drift backward"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Hover Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "1:Ribbon Break",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Rose Underlay",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "3:Rose Crescent",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "4:Gold Crescent",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "5:Slip High",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 9"
+    },
+    {
+      "name": "6:Slip Mid",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "7:Slip Mid Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 7"
+    },
+    {
+      "name": "8:Slip Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "9:Star Wake",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    }
+  ],
+  "acceptance": [
+    "Pressure rings and ribbon wake anchor directly to caster back.",
+    "Swirling star wake replaces ruler-straight lines."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

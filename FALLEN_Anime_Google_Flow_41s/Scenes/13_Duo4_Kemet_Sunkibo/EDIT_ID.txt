@@ -1,4 +1,0 @@
-Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 3.0 detik (72 frame @ 24 fps | Timeline 24.0s–27.0s)
-Tahap 1 (Wajib Buat Key Art Duo Dulu): Lampirkan Design/Arena.jpg + Design/Kemet_Model.jpeg + Design/Sunkibo_Model.png + Style_Anchor/2D_Anime_Style_Ref_1.png. Tempel 1_KEY_ART_EN.txt.
-Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art Duo 4, tempel 2_VIDEO_EN.txt (4 detik).
-Edit: Ambil 72 frame (3.0s) dari hantaman tongkat emas Sunkibo dilanjutkan tebasan cakar Kemet hingga siluet terakhir roboh menghadap tangga tahta (pengantar sempurna ke Scene 14!). Simpan sebagai 13_Duo4_Kemet_Sunkibo.mp4.

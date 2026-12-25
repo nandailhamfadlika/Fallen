@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_OmHamiLift",
+  "role": "Om Hami Smoke Leap",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Billowing ash-smoke leap ring with glowing orange ember ring and rising cigarette embers.",
+  "palette": {
+    "core": [
+      255,
+      228,
+      152
+    ],
+    "body": [
+      255,
+      118,
+      34
+    ],
+    "dark": [
+      48,
+      42,
+      40
+    ],
+    "matter": [
+      178,
+      176,
+      172
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "ground",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 9,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 17,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Soot Mark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "1:Ember Snap",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 3"
+    },
+    {
+      "name": "2:Ember Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "3:Ember Ring Hot",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "4:Ash Ring",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    },
+    {
+      "name": "5:Rising Embers",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    }
+  ],
+  "acceptance": [
+    "Billowing ash-smoke leap ring with glowing orange ember ring and rising cigarette embers.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

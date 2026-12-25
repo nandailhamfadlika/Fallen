@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_FallenP1Impact",
+  "role": "Fallen Greatsword Cleave",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Heavy obsidian-crimson greatsword cleave arc with royal-violet rim, cross flash, and void shards.",
+  "palette": {
+    "core": [
+      255,
+      224,
+      248
+    ],
+    "body": [
+      232,
+      34,
+      62
+    ],
+    "dark": [
+      24,
+      8,
+      32
+    ],
+    "matter": [
+      158,
+      42,
+      238
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 8,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 16,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Abyss Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "1:Sovereign Flash",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 3"
+    },
+    {
+      "name": "2:Crimson Cross",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "3:Blade Rim",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "4:Blade Violet",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "5:Blade Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "6:Blade Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "7:Void Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "8:Obsidian Shards",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    }
+  ],
+  "acceptance": [
+    "Heavy obsidian-crimson greatsword cleave arc with royal-violet rim, cross flash, and void shards.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the boss",
+    "A full-screen white flash blob"
+  ]
+}

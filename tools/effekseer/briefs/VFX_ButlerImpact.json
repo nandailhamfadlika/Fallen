@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_ButlerImpact",
+  "role": "Butler confirmed cloth-rapier slash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "A tilted crimson-gold silk rapier arc with a sharp needle edge peeling into rising embers.",
+  "palette": {
+    "core": [
+      255,
+      248,
+      228
+    ],
+    "body": [
+      225,
+      38,
+      52
+    ],
+    "dark": [
+      72,
+      16,
+      18
+    ],
+    "matter": [
+      115,
+      78,
+      72
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Heat Seed",
+      "expect": "Warm amber spark at target chest"
+    },
+    {
+      "frame": 2,
+      "name": "Flash",
+      "expect": "Compact white contact flash with crimson backing"
+    },
+    {
+      "frame": 6,
+      "name": "Silk Arc",
+      "expect": "Crimson-gold tilted blade sweep and needle edge"
+    },
+    {
+      "frame": 20,
+      "name": "Embers",
+      "expect": "Warm orange-red embers drift upward through faint ash"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Velvet Cut",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "1:Needle Flash",
+      "role": "contact",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Arc Underlay",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "3:Arc Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "4:Arc Amber",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "5:Arc Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "6:Arc Whip",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "7:Rapier Cut Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "8:Rapier Cut Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 6"
+    },
+    {
+      "name": "9:Silk Shards",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "10:Ember Flecks",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    }
+  ],
+  "acceptance": [
+    "Crimson-gold tilted arc reads sharply after the 4-frame contact flash.",
+    "Rising embers clear cleanly before duration without covering Butler."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_MikeImpact",
+  "role": "Mike Steel Chair Bash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Heavy steel-silver chair bash cross, tilted shock ring, hot welding sparks, and dark iron debris.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      255
+    ],
+    "body": [
+      176,
+      206,
+      232
+    ],
+    "dark": [
+      32,
+      38,
+      46
+    ],
+    "matter": [
+      255,
+      134,
+      42
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 8,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 15,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Iron Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "1:Bash Flash",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Steel Cross",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "3:Shock Ring Dark",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "4:Shock Ring Steel",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "5:Welding Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "6:Iron Shards",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "7:Impact Dust",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    }
+  ],
+  "acceptance": [
+    "Heavy steel-silver chair bash cross, tilted shock ring, hot welding sparks, and dark iron debris.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

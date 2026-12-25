@@ -1,4 +1,0 @@
-Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 1.5 detik (36 frame @ 24 fps | Timeline 10.5s–12.0s)
-Tahap 1 (Unify 2D Anime Key Art): Lampirkan FIRST.jpg + Design/Model.jpeg + Style_Anchor/2D_Anime_Style_Ref_1.png, tempel 1_KEY_ART_EN.txt untuk membuang black bar atas-bawah dan menyeragamkan shading 2D anime.
-Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art baru, tempel 2_VIDEO_EN.txt (4 detik).
-Edit: Ambil 36 frame (1.5s) tepat sebelum dan saat mata Kemet menyala terbuka & kaca tabung bergetar (puncak transisi ke Omen!). Simpan sebagai 08_Life_kemet.mp4.

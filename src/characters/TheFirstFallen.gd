@@ -6,6 +6,8 @@ extends FighterBase
 ## Features massive HP, heavy poise (absorbs knockback), anti-ring-out immunity, and challenging AI.
 
 signal phase_changed(new_phase: int)
+signal phase_2_shockwave_triggered(origin: Vector2)
+signal void_warp_triggered(origin: Vector2)
 
 enum BossPhase {
 	PHASE_1_ARMORED,
@@ -17,7 +19,6 @@ enum BossPhase {
 
 @onready var attack_hitbox: Hitbox = $AttackHitbox
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
-@onready var void_particles: GPUParticles2D = get_node_or_null("VoidParticles")
 
 # Boss State & AI Variables
 var target_player: CharacterBody2D = null
@@ -239,11 +240,13 @@ func _enforce_arena_bounds() -> void:
 	# Emergency fallback only if boss falls deep past the kill pit (y > 680)
 	if global_position.y > 680.0 and _recovery_teleport_cooldown <= 0.0:
 		_recovery_teleport_cooldown = 1.5
+		void_warp_triggered.emit(global_position + Vector2(0.0, -55.0))
 		global_position = Vector2(clamp(global_position.x, 380.0, 900.0), 340.0)
 		velocity = Vector2(0.0, -120.0)
 		air_jumps_left = 1
 		disable_hitbox()
 		change_state(State.FALL)
+		void_warp_triggered.emit(global_position + Vector2(0.0, -55.0))
 		_trigger_hit_flash()
 
 func _has_floor_ahead(dir: float, look_ahead: float = 55.0) -> bool:
@@ -277,6 +280,7 @@ func _handle_pit_recovery(delta: float) -> bool:
 		air_jumps_left -= 1
 		_ai_jump_cooldown = 0.35
 		change_state(State.JUMP)
+		jumped.emit(true)
 	return true
 
 func _process_boss_ai(delta: float) -> void:
@@ -341,7 +345,9 @@ func _process_boss_ai(delta: float) -> void:
 		ai_reaction_timer = float(prof["p2_anti_air_cd"]) if is_p2 else 0.95
 		velocity.y = jump_velocity
 		change_state(State.JUMP)
-		get_tree().create_timer(0.18).timeout.connect(func():
+		var anti_air_tw := create_tween()
+		anti_air_tw.tween_interval(0.18)
+		anti_air_tw.tween_callback(func():
 			if is_inside_tree() and not _is_transforming_phase_2 and current_state != State.DEAD and current_state != State.VICTORY and current_state != State.HURT:
 				start_combo()
 		)
@@ -615,6 +621,7 @@ func _execute_phase_2_shockwave() -> void:
 		sprite.modulate = Color.WHITE
 
 	apply_phase(BossPhase.PHASE_2_BEAST)
+	phase_2_shockwave_triggered.emit(global_position + Vector2(0.0, -55.0))
 
 	# Reset boss to 3 full Soul Stocks + reset round timer to 120s for Phase 2!
 	if stage:
@@ -634,10 +641,17 @@ func _execute_phase_2_shockwave() -> void:
 		var hud = stage.hud if stage else tree.get_first_node_in_group("hud")
 		if hud and hud.has_method("show_banner"):
 			hud.show_banner("PHASE 2 UNLEASHED!", "BEAST OF THE VOID AWAKENS!")
-			tree.create_timer(1.8).timeout.connect(func():
-				if is_instance_valid(hud) and hud.has_method("hide_banner"):
-					if not stage or not stage.match_over:
-						hud.hide_banner()
+			var hud_ref: WeakRef = weakref(hud)
+			var stage_ref: WeakRef = weakref(stage)
+			var banner_tw: Tween = hud.create_tween()
+			banner_tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			banner_tw.tween_interval(1.8)
+			banner_tw.tween_callback(func():
+				var h: Node = hud_ref.get_ref()
+				var s: Node = stage_ref.get_ref()
+				if h and h.has_method("hide_banner"):
+					if not s or not s.match_over:
+						h.hide_banner()
 			)
 
 	# Dramatic Transformation flash & shockwave
@@ -735,8 +749,6 @@ func _update_facing_nodes(dir: int) -> void:
 			attack_hitbox.call("set_facing_dir", dir)
 		else:
 			attack_hitbox.position.x = abs(attack_hitbox.position.x) * dir
-	if void_particles:
-		void_particles.position.x = abs(void_particles.position.x) * dir
 
 func play_phase_anim(anim_name: String) -> void:
 	if not anim_player:
@@ -777,9 +789,11 @@ func trigger_ring_out() -> void:
 		return
 	# Ignore ring-out death! Teleport back to stage center with clean velocity & cooldown
 	_recovery_teleport_cooldown = 1.5
+	void_warp_triggered.emit(global_position + Vector2(0.0, -55.0))
 	global_position = Vector2(clamp(global_position.x, 400.0, 880.0), 340.0)
 	velocity = Vector2(0.0, -120.0)
 	air_jumps_left = 1
 	disable_hitbox()
 	change_state(State.FALL)
+	void_warp_triggered.emit(global_position + Vector2(0.0, -55.0))
 	_trigger_hit_flash()

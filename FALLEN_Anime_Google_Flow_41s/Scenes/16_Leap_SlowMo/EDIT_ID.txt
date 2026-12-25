@@ -1,7 +1,0 @@
-Google Flow • 16:9 • Durasi Generate: 6 detik • Dipakai di Edit: 5.5 detik (132 frame @ 24 fps | Timeline 32.5s–38.0s)
-UJI PERTAMA & HEMAT KUOTA: Tidak perlu generate gambar baru.
-Di Google Flow pilih Frames to Video (Veo 3.1), atur durasi ke 6 DETIK:
-- Masukkan FIRST.png ke kotak START FRAME.
-- Masukkan LAST.png ke kotak END FRAME.
-- Tempel isi 2_VIDEO_EN.txt.
-Edit: Ambil 132 frame (5.5s) terbaik mulai dari hentakan lutut (batu retak), tolakan serentak ber-8, hingga melayang slow-motion dramatis mendekati The First Fallen. POTONG TEPAT SEBELUM BENTURAN untuk masuk ke flash putih Judul! Simpan sebagai 16_Leap_SlowMo.mp4.

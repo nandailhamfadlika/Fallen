@@ -5,12 +5,15 @@ extends Control
 ## Handles:
 ## 1. Prologue: Universal Prologue (11 slides) -> Character Prologue -> Campaign Stage 1
 ## 2. Facing The Fallen: Pre-Boss Intro Cutscene -> Final Boss Stage 6
-## 3. Epilogue: Character Epilogue after defeating The First Fallen -> Main Menu
+## 3. Epilogue: Character Epilogue after defeating The First Fallen -> Ending Credits -> Congrats -> Main Menu
+
+const CampaignEndingOverlayScript = preload("res://src/ui/cutscenes/CampaignEndingOverlay.gd")
 
 @onready var vn_player: VisualNovelPlayer = $VisualNovelPlayer
 
 var current_character: String = "aron"
 var story_mode: String = "prologue"
+var _ending_overlay: CampaignEndingOverlay = null
 
 func _ready() -> void:
 	var gm = get_node_or_null("/root/GameManager")
@@ -71,8 +74,31 @@ func _on_facing_the_fallen_done() -> void:
 		gm.start_campaign_stage(6)
 
 func _on_epilogue_done() -> void:
-	# Campaign fully completed, return to Main Menu
-	var gm = get_node_or_null("/root/GameManager")
+	# Safeguard completion tracking (idempotent) then show Ending Credits -> Congrats Panel
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if sm and sm.has_method("mark_hero_completed"):
+		sm.call("mark_hero_completed", current_character)
+
+	if vn_player:
+		vn_player.visible = false
+		vn_player.set_process(false)
+		vn_player.set_process_input(false)
+
+	var gm: Node = get_node_or_null("/root/GameManager")
+	var diff: String = "medium"
+	if gm and "campaign_difficulty" in gm:
+		diff = str(gm.campaign_difficulty)
+
+	if not _ending_overlay:
+		_ending_overlay = CampaignEndingOverlayScript.new()
+		_ending_overlay.name = "CampaignEndingOverlay"
+		add_child(_ending_overlay)
+		_ending_overlay.return_to_menu_requested.connect(_return_to_main_menu)
+	_ending_overlay.start_ending(current_character, diff)
+
+
+func _return_to_main_menu() -> void:
+	var gm: Node = get_node_or_null("/root/GameManager")
 	if gm:
 		gm.game_mode = "pvp"
 		gm.campaign_story_mode = "prologue"

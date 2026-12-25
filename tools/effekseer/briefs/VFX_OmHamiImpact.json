@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_OmHamiImpact",
+  "role": "Om Hami Smoke Cane Smash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Heavy cane smash flash bursting billowing ash smoke and glowing cigarette embers.",
+  "palette": {
+    "core": [
+      255,
+      228,
+      152
+    ],
+    "body": [
+      255,
+      118,
+      34
+    ],
+    "dark": [
+      48,
+      42,
+      40
+    ],
+    "matter": [
+      178,
+      176,
+      172
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 8,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 16,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Soot Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 14"
+    },
+    {
+      "name": "1:Cane Flash",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Ember Flare",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 6"
+    },
+    {
+      "name": "3:Ash Billow",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 17"
+    },
+    {
+      "name": "4:Cigarette Embers",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    },
+    {
+      "name": "5:Cinder Chunks",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 16"
+    }
+  ],
+  "acceptance": [
+    "Heavy cane smash flash bursting billowing ash smoke and glowing cigarette embers.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

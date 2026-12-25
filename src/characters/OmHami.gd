@@ -28,6 +28,8 @@ func _ready() -> void:
 		attack_hitbox.monitoring = false
 
 	if smoke_particles:
+		if smoke_particles.process_material:
+			smoke_particles.process_material = smoke_particles.process_material.duplicate()
 		smoke_particles.emitting = true
 
 	if anim_player:
@@ -141,6 +143,8 @@ func _handle_state_physics(delta: float) -> void:
 			change_state(State.FALL)
 
 func _on_enter_state(new_state: State) -> void:
+	if smoke_particles:
+		smoke_particles.emitting = (new_state != State.DEAD)
 	if new_state != State.WALL_SLIDE:
 		if sprite:
 			sprite.position.x = 0
@@ -236,7 +240,7 @@ func _play_combo_step(step: int) -> void:
 			attack_hitbox.hitstun_duration = 0.40
 			attack_hitbox.hitstop_duration = 0.12
 			if smoke_particles:
-				smoke_particles.amount = 40
+				smoke_particles.amount = 84
 			anim_player.play("combo_smash")
 
 func enable_hitbox() -> void:
@@ -259,7 +263,7 @@ func finish_combo_animation() -> void:
 	combo_step = 1
 	is_air_combo = false
 	if smoke_particles:
-		smoke_particles.amount = 20
+		smoke_particles.amount = 46
 	if current_state == State.ATTACK:
 		change_state(State.IDLE if is_on_floor() else State.FALL)
 

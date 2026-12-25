@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_SunkiboImpact",
+  "role": "Sunkibo Golden Staff Impact",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Sun-gold staff crescent with celestial cross flash, golden sparks, and spinning star bursts.",
+  "palette": {
+    "core": [
+      255,
+      246,
+      212
+    ],
+    "body": [
+      255,
+      204,
+      54
+    ],
+    "dark": [
+      72,
+      34,
+      8
+    ],
+    "matter": [
+      255,
+      240,
+      188
+    ]
+  },
+  "delivery": {
+    "kind": "melee"
+  },
+  "anchor": "impact",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 8,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 15,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Bronze Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "1:Solar Bite",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "2:Celestial Cross",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 6"
+    },
+    {
+      "name": "3:Staff Rim",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 13"
+    },
+    {
+      "name": "4:Staff Gold",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "5:Staff Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "6:Solar Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    },
+    {
+      "name": "7:Gold Stars",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 15"
+    }
+  ],
+  "acceptance": [
+    "Sun-gold staff crescent with celestial cross flash, golden sparks, and spinning star bursts.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

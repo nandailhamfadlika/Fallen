@@ -28,6 +28,7 @@ const SELECT_DEBOUNCE_MS: int = 35
 const BGM_PATHS: Dictionary = {
 	"main_menu": "res://assets/musics/bgm/main_menu.ogg",
 	"story_prologue": "res://assets/musics/bgm/story_prologue.ogg",
+	"story_ending": "res://assets/musics/bgm/story_ending.mp3",
 	"stage_rooftop": "res://assets/musics/bgm/stage_rooftop.ogg",
 	"stage_magic_waterfall": "res://assets/musics/bgm/stage_magic_waterfall.ogg",
 	"stage_mad_lab": "res://assets/musics/bgm/stage_mad_lab.ogg",
@@ -151,6 +152,13 @@ func _ready() -> void:
 	_load_audio_settings()
 	_setup_players()
 	_preload_sfx()
+
+func _exit_tree() -> void:
+	stop_all_audio(true)
+	_bgm_cache.clear()
+	_sfx_cache.clear()
+	if DisplayServer.get_name() == "headless" or AudioServer.get_driver_name() == "Dummy":
+		OS.delay_msec(80)
 
 func _setup_audio_buses() -> void:
 	for bus_name in [BUS_BGM, BUS_SFX]:
@@ -277,6 +285,20 @@ func stop_bgm(fade_duration: float = 0.4) -> void:
 			_bgm_player.stop()
 			_bgm_player.volume_db = _get_effective_bgm_db()
 	)
+
+## Stops BGM and all SFX players immediately; optionally clears stream references for clean teardown.
+func stop_all_audio(clear_streams: bool = false) -> void:
+	_current_bgm_key = ""
+	_kill_bgm_tween()
+	if _bgm_player and is_instance_valid(_bgm_player):
+		_bgm_player.stop()
+		if clear_streams:
+			_bgm_player.stream = null
+	for p in _sfx_players:
+		if is_instance_valid(p):
+			p.stop()
+			if clear_streams:
+				p.stream = null
 
 ## Smoothly lowers or restores BGM volume (e.g., while PauseMenu is open).
 func set_bgm_ducked(ducked: bool, fade_duration: float = 0.2) -> void:

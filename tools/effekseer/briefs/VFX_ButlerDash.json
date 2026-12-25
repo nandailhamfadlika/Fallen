@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_ButlerDash",
+  "role": "Butler dash takeoff",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Anchored 3D crimson-gold pressure break and unified silk ribbon wake with rising embers.",
+  "palette": {
+    "core": [
+      255,
+      250,
+      236
+    ],
+    "body": [
+      235,
+      52,
+      62
+    ],
+    "dark": [
+      68,
+      12,
+      18
+    ],
+    "matter": [
+      115,
+      72,
+      68
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Ignite Seed",
+      "expect": "Scarlet glow behind caster shoulder"
+    },
+    {
+      "frame": 2,
+      "name": "Cloth Break",
+      "expect": "3D gold pressure ring breaks open"
+    },
+    {
+      "frame": 6,
+      "name": "Silk Wake",
+      "expect": "Layered crimson-gold ribbon wake extends behind dash"
+    },
+    {
+      "frame": 14,
+      "name": "Embers",
+      "expect": "Warm soot and gold embers drift upward"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Dash Backing",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 9"
+    },
+    {
+      "name": "1:Crescent Underlay",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "2:Crescent Crimson",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "3:Crescent Amber",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "4:Crescent Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 5"
+    },
+    {
+      "name": "5:Silk High",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 9"
+    },
+    {
+      "name": "6:Silk Mid",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "7:Silk Mid Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 4"
+    },
+    {
+      "name": "8:Silk Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 10"
+    },
+    {
+      "name": "9:Silk Slivers",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    }
+  ],
+  "acceptance": [
+    "Pressure break and silk ribbon wake anchor cleanly to caster back.",
+    "Dash wake clears cleanly with visible ember tail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

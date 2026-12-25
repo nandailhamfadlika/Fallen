@@ -147,14 +147,18 @@ func _ready() -> void:
 func ensure_settings_manager() -> Node:
 	if settings_manager and is_instance_valid(settings_manager):
 		return settings_manager
-	var existing := get_tree().root.get_node_or_null("SettingsManager")
+	var root := get_tree().root
+	var existing := root.get_node_or_null("SettingsManager")
 	if existing:
 		settings_manager = existing
 		return settings_manager
 	var sm_node := Node.new()
 	sm_node.name = "SettingsManager"
 	sm_node.set_script(SettingsManagerScript)
-	get_tree().root.add_child(sm_node)
+	if root.is_node_ready():
+		root.add_child(sm_node)
+	else:
+		root.add_child.call_deferred(sm_node)
 	settings_manager = sm_node
 	return settings_manager
 
@@ -582,10 +586,12 @@ func retry_campaign_stage() -> void:
 	start_campaign_stage(campaign_stage_index)
 
 func go_to_campaign_victory() -> void:
-	# Clear active run karena campaign telah sukses ditamatkan
-	var sm = get_node_or_null("/root/SaveManager")
+	# Simpan tanda tamat karakter lalu bersihkan active run
+	var sm: Node = get_node_or_null("/root/SaveManager")
 	if sm:
-		sm.clear_campaign_save()
+		if sm.has_method("mark_hero_completed"):
+			sm.call("mark_hero_completed", p1_character)
+		sm.call("clear_campaign_save")
 	campaign_story_mode = "epilogue"
 	active_players = [
 		{

@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "effect_id": "VFX_MikeDash",
+  "role": "Mike Heavy Steel Dash",
+  "style": "Stylized pixel fighter, clear at 720p",
+  "dominant_shape": "Blunt steel-silver shock arc, twin kinetic bars, street dust, and hot welding sparks.",
+  "palette": {
+    "core": [
+      255,
+      255,
+      255
+    ],
+    "body": [
+      176,
+      206,
+      232
+    ],
+    "dark": [
+      32,
+      38,
+      46
+    ],
+    "matter": [
+      255,
+      134,
+      42
+    ]
+  },
+  "delivery": {
+    "kind": "self"
+  },
+  "anchor": "body",
+  "beats": [
+    {
+      "frame": 0,
+      "name": "Start",
+      "expect": "Opening beat reads cleanly"
+    },
+    {
+      "frame": 2,
+      "name": "Peak",
+      "expect": "Peak contrast and core energy"
+    },
+    {
+      "frame": 6,
+      "name": "Body",
+      "expect": "Signature shape and motion"
+    },
+    {
+      "frame": 12,
+      "name": "Tail",
+      "expect": "Clean fade/loop exit"
+    }
+  ],
+  "layer_plan": [
+    {
+      "name": "0:Shock Underlay",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "1:Shock Steel",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "2:Shock Core",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "3:Bar Back Top",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "4:Bar Back Low",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "5:Bar Top",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "6:Bar Low",
+      "role": "body",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "7:Bar Core Top",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "8:Bar Core Low",
+      "role": "anticipation",
+      "primitive": "sprite",
+      "exit": "Gone by frame 11"
+    },
+    {
+      "name": "9:Street Dust",
+      "role": "contrast",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    },
+    {
+      "name": "10:Weld Sparks",
+      "role": "secondary",
+      "primitive": "sprite",
+      "exit": "Gone by frame 12"
+    }
+  ],
+  "acceptance": [
+    "Blunt steel-silver shock arc, twin kinetic bars, street dust, and hot welding sparks.",
+    "Zero blank render or misplaced forward trail."
+  ],
+  "avoid": [
+    "Opaque clouds covering the fighter",
+    "A full-screen white flash blob"
+  ]
+}

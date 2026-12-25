@@ -1,4 +1,0 @@
-Google Flow • 16:9 • Durasi Generate: 4 detik • Dipakai di Edit: 3.0 detik (72 frame @ 24 fps | Timeline 12.0s–15.0s)
-Tahap 1 (Unify 2D Anime Key Art): Lampirkan FIRST_Ref.jpg + Design/Throne.jpg + Style_Anchor/2D_Anime_Style_Ref_1.png, tempel 1_KEY_ART_EN.txt untuk mengubah gaya pixel-art/CRT border menjadi 2D Action Anime sinematik penuh. Pastikan kursi tahta masih KOSONG.
-Tahap 2 (Video): Frames to Video (Veo 3.1), Start = Key Art baru, tempel 2_VIDEO_EN.txt (4 detik).
-Edit: Ambil 72 frame (3.0s) penuh dari dentuman tahta turun, rantai menegang, hingga semburan gelombang bayangan hitam (Rift Pull) yang membuka babak pertarungan. Simpan sebagai 09_Omen_Throne.mp4.
