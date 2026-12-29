@@ -413,6 +413,8 @@ func go_to_main_menu() -> void:
 	campaign_claimants = []
 	campaign_stages = []
 	campaign_story_mode = "prologue"
+	campaign_cutscene_replay_only = false
+	campaign_last_match_reward = {}
 	campaign_player_device_type = "keyboard_wasd"
 	campaign_player_device_id = -1
 	get_tree().change_scene_to_file("res://src/ui/MainMenu.tscn")
@@ -421,9 +423,11 @@ func go_to_main_menu() -> void:
 # CAMPAIGN / STORY MODE
 # ==============================================================================
 
+const ProgressionData = preload("res://src/core/CampaignProgressionData.gd")
+
 const CAMPAIGN_TIME_LIMIT: int = 120
 const CAMPAIGN_STOCKS: int = 3
-const CAMPAIGN_TOTAL_STAGES: int = 6 # 5 Claimants + 1 Final Boss
+const CAMPAIGN_TOTAL_STAGES: int = 8 # 7 Claimants + 1 Final Boss
 
 var campaign_difficulty: String = "medium" # "easy", "medium", "hard"
 var campaign_stage_index: int = 0
@@ -432,48 +436,59 @@ var campaign_stages: Array[String] = []
 var campaign_player_device_type: String = "keyboard_wasd"
 var campaign_player_device_id: int = -1
 var campaign_story_mode: String = "prologue" # "prologue", "facing_the_fallen", "epilogue"
+var campaign_cutscene_replay_only: bool = false
+var campaign_last_match_reward: Dictionary = {}
 
-func setup_campaign(difficulty: String = "medium") -> void:
-	campaign_difficulty = difficulty
+func setup_campaign(difficulty: String = "") -> void:
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if difficulty.is_empty():
+		campaign_difficulty = sm.get_last_campaign_difficulty() if sm and sm.has_method("get_last_campaign_difficulty") else "medium"
+	else:
+		campaign_difficulty = difficulty
+		if sm and sm.has_method("set_last_campaign_difficulty"):
+			sm.set_last_campaign_difficulty(campaign_difficulty)
 	round_time_limit = CAMPAIGN_TIME_LIMIT
 	round_stocks = CAMPAIGN_STOCKS
 	game_mode = "campaign"
+	campaign_cutscene_replay_only = false
 	go_to_campaign_character_select()
 
-func start_campaign(chosen_char: String = "aron", dev_type: String = "keyboard_wasd", dev_id: int = -1) -> void:
+func go_to_campaign_level_select(hero_id: String = "") -> void:
 	game_mode = "campaign"
-	campaign_story_mode = "prologue"
-	p1_character = chosen_char
-	campaign_player_device_type = dev_type
-	campaign_player_device_id = dev_id
-	campaign_stage_index = 0
-	round_time_limit = CAMPAIGN_TIME_LIMIT
-	round_stocks = CAMPAIGN_STOCKS
-	
-	# Pilih 5 claimant unik dari 7 claimant lainnya
-	var all_claimants: Array[String] = ["aron", "om_hami", "kemet", "butler", "mike", "muslan", "rin", "sunkibo"]
-	all_claimants.erase(chosen_char)
-	all_claimants.shuffle()
-	campaign_claimants = all_claimants.slice(0, 5)
-	
-	# Rotasi stage acak untuk 5 pertarungan pertama
-	var available_stages: Array[String] = ["temple_ruin", "magic_waterfall", "heaven_secret", "rooftop", "wild_west", "mad_lab", "ruined_school", "grand_velvet_lounge"]
-	available_stages.shuffle()
-	campaign_stages = available_stages.slice(0, 5)
-	
-	active_players = [
-		{"player_id": 1, "device_type": campaign_player_device_type, "device_id": campaign_player_device_id, "character": p1_character, "color": PLAYER_COLORS[0]}
-	]
-	load_stage_with_screen("res://src/ui/cutscenes/CampaignStoryScene.tscn")
+	campaign_cutscene_replay_only = false
+	if not hero_id.is_empty():
+		p1_character = hero_id
+		var sm: Node = get_node_or_null("/root/SaveManager")
+		if sm and sm.has_method("set_last_campaign_hero"):
+			sm.set_last_campaign_hero(hero_id)
+	get_tree().change_scene_to_file("res://src/ui/CampaignLevelSelect.tscn")
 
-func start_campaign_stage(stage_idx: int) -> void:
-	campaign_stage_index = stage_idx
+func _sync_deterministic_hero_journey(hero_id: String) -> void:
+	var rounds: Array[Dictionary] = ProgressionData.get_hero_rounds(hero_id)
+	campaign_claimants.clear()
+	campaign_stages.clear()
+	for i in range(rounds.size() - 1):
+		campaign_claimants.append(str(rounds[i].get("opponent_id", "om_hami")))
+		campaign_stages.append(str(rounds[i].get("stage_id", "temple_ruin")))
+
+func launch_campaign_round_battle(hero_id: String, round_idx: int) -> void:
+	var clamped_round := clampi(round_idx, 1, CAMPAIGN_TOTAL_STAGES)
+	var chosen_hero := hero_id if not hero_id.is_empty() else p1_character
+	_sync_deterministic_hero_journey(chosen_hero)
+	var round_data: Dictionary = ProgressionData.get_hero_round(chosen_hero, clamped_round)
+	var opp_char := str(round_data.get("opponent_id", "the_first_fallen"))
+	var stage_key := str(round_data.get("stage_id", "throne_room"))
+
+	game_mode = "campaign"
+	campaign_cutscene_replay_only = false
+	campaign_stage_index = clamped_round
+	p1_character = chosen_hero
+	p2_character = opp_char
+	selected_stage = stage_key
 	round_time_limit = CAMPAIGN_TIME_LIMIT
 	round_stocks = CAMPAIGN_STOCKS
-	game_mode = "campaign"
-	
-	# Auto-save campaign state
-	var sm = get_node_or_null("/root/SaveManager")
+
+	var sm: Node = get_node_or_null("/root/SaveManager")
 	if sm:
 		sm.save_campaign_progress(
 			p1_character,
@@ -484,22 +499,7 @@ func start_campaign_stage(stage_idx: int) -> void:
 			campaign_player_device_type,
 			campaign_player_device_id
 		)
-	
-	var opp_char: String = ""
-	var stage_key: String = ""
-	
-	if stage_idx <= 5:
-		var c_idx = stage_idx - 1
-		opp_char = campaign_claimants[c_idx] if c_idx < campaign_claimants.size() else "om_hami"
-		stage_key = campaign_stages[c_idx] if c_idx < campaign_stages.size() else "temple_ruin"
-	else:
-		# Final Boss: The First Fallen di Throne Room
-		opp_char = "the_first_fallen"
-		stage_key = "throne_room"
-	
-	p2_character = opp_char
-	selected_stage = stage_key
-	
+
 	active_players = [
 		{
 			"player_id": 1,
@@ -518,35 +518,98 @@ func start_campaign_stage(stage_idx: int) -> void:
 			"difficulty": campaign_difficulty
 		}
 	]
-	
 	launch_match()
+
+func start_campaign_round(hero_id: String, round_idx: int, difficulty: String = "", force_cutscene: bool = false) -> void:
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	var chosen_hero := hero_id if not hero_id.is_empty() else p1_character
+	var clamped_round := clampi(round_idx, 1, CAMPAIGN_TOTAL_STAGES)
+
+	p1_character = chosen_hero
+	if not difficulty.is_empty():
+		campaign_difficulty = difficulty
+		if sm and sm.has_method("set_last_campaign_difficulty"):
+			sm.set_last_campaign_difficulty(campaign_difficulty)
+	elif sm and sm.has_method("get_last_campaign_difficulty"):
+		campaign_difficulty = sm.get_last_campaign_difficulty()
+
+	if sm and sm.has_method("set_last_campaign_hero"):
+		sm.set_last_campaign_hero(chosen_hero)
+
+	campaign_stage_index = clamped_round
+	campaign_cutscene_replay_only = false
+	round_time_limit = CAMPAIGN_TIME_LIMIT
+	round_stocks = CAMPAIGN_STOCKS
+	game_mode = "campaign"
+	_sync_deterministic_hero_journey(chosen_hero)
+
+	var prologue_seen: bool = sm.is_cutscene_seen(chosen_hero, "prologue") if sm and sm.has_method("is_cutscene_seen") else false
+	var preboss_seen: bool = sm.is_cutscene_seen(chosen_hero, "preboss") if sm and sm.has_method("is_cutscene_seen") else false
+
+	if clamped_round == 1 and (force_cutscene or not prologue_seen):
+		campaign_story_mode = "prologue"
+		active_players = [
+			{"player_id": 1, "device_type": campaign_player_device_type, "device_id": campaign_player_device_id, "character": p1_character, "color": PLAYER_COLORS[0]}
+		]
+		load_stage_with_screen("res://src/ui/cutscenes/CampaignStoryScene.tscn")
+	elif clamped_round == CAMPAIGN_TOTAL_STAGES and (force_cutscene or not preboss_seen):
+		campaign_story_mode = "facing_the_fallen"
+		active_players = [
+			{
+				"player_id": 1,
+				"device_type": campaign_player_device_type,
+				"device_id": campaign_player_device_id,
+				"character": p1_character,
+				"color": PLAYER_COLORS[0]
+			},
+			{
+				"player_id": 2,
+				"device_type": "ai_bot",
+				"device_id": -1,
+				"character": "mystery_challenger",
+				"color": Color(0.72, 0.24, 0.92)
+			}
+		]
+		load_stage_with_screen("res://src/ui/cutscenes/CampaignStoryScene.tscn")
+	else:
+		launch_campaign_round_battle(chosen_hero, clamped_round)
+
+func play_campaign_cutscene_replay(hero_id: String, mode: String) -> void:
+	game_mode = "campaign"
+	p1_character = hero_id if not hero_id.is_empty() else p1_character
+	campaign_story_mode = mode
+	campaign_cutscene_replay_only = true
+	active_players = [
+		{"player_id": 1, "device_type": campaign_player_device_type, "device_id": campaign_player_device_id, "character": p1_character, "color": PLAYER_COLORS[0]}
+	]
+	load_stage_with_screen("res://src/ui/cutscenes/CampaignStoryScene.tscn")
+
+func start_campaign(chosen_char: String = "aron", dev_type: String = "keyboard_wasd", dev_id: int = -1) -> void:
+	campaign_player_device_type = dev_type
+	campaign_player_device_id = dev_id
+	start_campaign_round(chosen_char, 1, campaign_difficulty, false)
+
+func start_campaign_stage(stage_idx: int) -> void:
+	launch_campaign_round_battle(p1_character, stage_idx)
 
 func resume_saved_campaign() -> bool:
 	var sm = get_node_or_null("/root/SaveManager")
 	if not sm or not sm.has_active_campaign():
 		return false
-	
+
 	var save_data: Dictionary = sm.get_active_campaign()
 	p1_character = save_data.get("hero_id", "aron")
 	campaign_difficulty = save_data.get("difficulty", "medium")
-	campaign_stage_index = int(save_data.get("stage_index", 1))
+	campaign_stage_index = clampi(int(save_data.get("stage_index", 1)), 1, CAMPAIGN_TOTAL_STAGES)
 	campaign_player_device_type = save_data.get("device_type", "keyboard_wasd")
 	campaign_player_device_id = int(save_data.get("device_id", -1))
-	
-	campaign_claimants.clear()
-	for c in save_data.get("campaign_claimants", []):
-		campaign_claimants.append(str(c))
-		
-	campaign_stages.clear()
-	for s in save_data.get("campaign_stages", []):
-		campaign_stages.append(str(s))
-		
+
+	_sync_deterministic_hero_journey(p1_character)
 	round_time_limit = CAMPAIGN_TIME_LIMIT
 	round_stocks = CAMPAIGN_STOCKS
 	game_mode = "campaign"
-	
-	# Langsung menuju loading screen stage yang sedang berjalan
-	start_campaign_stage(campaign_stage_index)
+
+	launch_campaign_round_battle(p1_character, campaign_stage_index)
 	return true
 
 # Backwards compatibility alias
@@ -554,45 +617,28 @@ func start_campaign_stage_1() -> void:
 	start_campaign_stage(1)
 
 func advance_campaign_stage() -> void:
-	var next_idx = campaign_stage_index + 1
+	var next_idx := campaign_stage_index + 1
 	if next_idx <= CAMPAIGN_TOTAL_STAGES:
-		if next_idx == CAMPAIGN_TOTAL_STAGES:
-			# Final Boss: Facing The Fallen pre-boss cutscene (show Hero VS ??? on LoadingScreen!)
-			campaign_stage_index = next_idx
-			campaign_story_mode = "facing_the_fallen"
-			active_players = [
-				{
-					"player_id": 1,
-					"device_type": campaign_player_device_type,
-					"device_id": campaign_player_device_id,
-					"character": p1_character,
-					"color": PLAYER_COLORS[0]
-				},
-				{
-					"player_id": 2,
-					"device_type": "ai_bot",
-					"device_id": -1,
-					"character": "mystery_challenger",
-					"color": Color(0.72, 0.24, 0.92)
-				}
-			]
-			load_stage_with_screen("res://src/ui/cutscenes/CampaignStoryScene.tscn")
-		else:
-			start_campaign_stage(next_idx)
+		start_campaign_round(p1_character, next_idx, campaign_difficulty)
 	else:
-		go_to_campaign_victory()
+		var sm: Node = get_node_or_null("/root/SaveManager")
+		var epilogue_seen: bool = sm.is_cutscene_seen(p1_character, "epilogue") if sm and sm.has_method("is_cutscene_seen") else false
+		if not epilogue_seen:
+			go_to_campaign_victory()
+		else:
+			go_to_campaign_level_select(p1_character)
 
 func retry_campaign_stage() -> void:
-	start_campaign_stage(campaign_stage_index)
+	launch_campaign_round_battle(p1_character, campaign_stage_index)
 
 func go_to_campaign_victory() -> void:
-	# Simpan tanda tamat karakter lalu bersihkan active run
 	var sm: Node = get_node_or_null("/root/SaveManager")
 	if sm:
 		if sm.has_method("mark_hero_completed"):
 			sm.call("mark_hero_completed", p1_character)
 		sm.call("clear_campaign_save")
 	campaign_story_mode = "epilogue"
+	campaign_cutscene_replay_only = false
 	active_players = [
 		{
 			"player_id": 1,

@@ -55,6 +55,17 @@ var stat_finish_val: Label
 var stat_time_val: Label
 var stat_stage_val: Label
 
+var reward_strip_panel: PanelContainer
+var reward_stars_row: HBoxContainer
+var reward_star_labels: Array[Label] = []
+var reward_time_label: Label
+var reward_new_best_panel: PanelContainer
+var reward_new_best_label: Label
+var reward_coins_panel: PanelContainer
+var reward_coins_label: Label
+var reward_unlock_panel: PanelContainer
+var reward_unlock_label: Label
+
 var command_dock: PanelContainer
 var _stick_latched: Dictionary = {}
 var _last_nav_msec: int = -999
@@ -414,6 +425,9 @@ func build_into(root: Control, existing_action_dock: Control = null) -> void:
 	standings_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chron_vbox.add_child(standings_vbox)
 
+	# Campaign Star & Reward Strip (shown only for Campaign results)
+	_build_reward_strip(chron_vbox)
+
 	# Bottom Telemetry Strip (Finish Type | Time | Battlefield)
 	var telemetry_grid := HBoxContainer.new()
 	telemetry_grid.add_theme_constant_override("separation", 10)
@@ -542,6 +556,174 @@ func apply_result_context(ctx: Dictionary) -> void:
 
 	# Populate Combatants Standings
 	_populate_combatants(ctx.get("combatants", []), int(ctx.get("max_stocks", 3)))
+	_apply_campaign_rewards(ctx)
+
+func _build_reward_strip(parent: VBoxContainer) -> void:
+	reward_strip_panel = PanelContainer.new()
+	reward_strip_panel.name = "CampaignRewardStrip"
+	reward_strip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reward_strip_panel.visible = false
+	parent.add_child(reward_strip_panel)
+
+	var rm := MarginContainer.new()
+	rm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rm.add_theme_constant_override("margin_left", 12)
+	rm.add_theme_constant_override("margin_right", 12)
+	rm.add_theme_constant_override("margin_top", 7)
+	rm.add_theme_constant_override("margin_bottom", 7)
+	reward_strip_panel.add_child(rm)
+
+	var outer_vb := VBoxContainer.new()
+	outer_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outer_vb.add_theme_constant_override("separation", 5)
+	rm.add_child(outer_vb)
+
+	var top_hb := HBoxContainer.new()
+	top_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_hb.add_theme_constant_override("separation", 12)
+	outer_vb.add_child(top_hb)
+
+	reward_stars_row = HBoxContainer.new()
+	reward_stars_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reward_stars_row.add_theme_constant_override("separation", 5)
+	top_hb.add_child(reward_stars_row)
+
+	reward_star_labels.clear()
+	for i in range(3):
+		var s := _make_label(28, Color(1.0, 0.86, 0.24), 4)
+		s.text = "★"
+		s.custom_minimum_size = Vector2(28.0, 28.0)
+		s.pivot_offset = Vector2(14.0, 14.0)
+		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		s.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		reward_stars_row.add_child(s)
+		reward_star_labels.append(s)
+
+	reward_time_label = _make_label(14, Color(0.92, 0.88, 0.78), 2)
+	top_hb.add_child(reward_time_label)
+
+	reward_new_best_panel = PanelContainer.new()
+	reward_new_best_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reward_new_best_panel.add_theme_stylebox_override("panel", make_panel_style(Color(0.28, 0.19, 0.04, 0.96), Color(1.0, 0.84, 0.28, 1.0), 1, 4, 0))
+	top_hb.add_child(reward_new_best_panel)
+	reward_new_best_label = _make_label(12, Color(1.0, 0.90, 0.42), 2)
+	reward_new_best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var nb_m := MarginContainer.new()
+	nb_m.add_theme_constant_override("margin_left", 7)
+	nb_m.add_theme_constant_override("margin_right", 7)
+	nb_m.add_theme_constant_override("margin_top", 2)
+	nb_m.add_theme_constant_override("margin_bottom", 2)
+	nb_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nb_m.add_child(reward_new_best_label)
+	reward_new_best_panel.add_child(nb_m)
+
+	reward_coins_panel = PanelContainer.new()
+	reward_coins_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reward_coins_panel.add_theme_stylebox_override("panel", make_panel_style(Color(0.16, 0.12, 0.04, 0.95), Color(0.92, 0.72, 0.24, 0.92), 1, 4, 0))
+	top_hb.add_child(reward_coins_panel)
+	reward_coins_label = _make_label(14, Color(1.0, 0.88, 0.44), 2)
+	reward_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var c_m := MarginContainer.new()
+	c_m.add_theme_constant_override("margin_left", 9)
+	c_m.add_theme_constant_override("margin_right", 9)
+	c_m.add_theme_constant_override("margin_top", 2)
+	c_m.add_theme_constant_override("margin_bottom", 2)
+	c_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c_m.add_child(reward_coins_label)
+	reward_coins_panel.add_child(c_m)
+
+	reward_unlock_panel = PanelContainer.new()
+	reward_unlock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reward_unlock_panel.visible = false
+	reward_unlock_panel.add_theme_stylebox_override("panel", make_panel_style(Color(0.08, 0.18, 0.16, 0.96), Color(0.32, 0.94, 0.78, 0.96), 1, 4, 8))
+	outer_vb.add_child(reward_unlock_panel)
+	reward_unlock_label = _make_label(13, Color(0.62, 1.0, 0.88), 2)
+	reward_unlock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var u_m := MarginContainer.new()
+	u_m.add_theme_constant_override("margin_left", 10)
+	u_m.add_theme_constant_override("margin_right", 10)
+	u_m.add_theme_constant_override("margin_top", 3)
+	u_m.add_theme_constant_override("margin_bottom", 3)
+	u_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	u_m.add_child(reward_unlock_label)
+	reward_unlock_panel.add_child(u_m)
+
+func _apply_campaign_rewards(ctx: Dictionary) -> void:
+	if not reward_strip_panel:
+		return
+	var has_stars := ctx.has("campaign_stars")
+	var coins_awarded := int(ctx.get("campaign_coins_awarded", 0))
+	if not has_stars and coins_awarded <= 0:
+		reward_strip_panel.visible = false
+		return
+
+	reward_strip_panel.visible = true
+	var is_vic := (str(ctx.get("theme_mode", "victory")) == "victory")
+	var bg := Color(0.10, 0.08, 0.04, 0.92) if is_vic else Color(0.10, 0.04, 0.06, 0.90)
+	var border := Color(0.92, 0.70, 0.24, 0.90) if is_vic else Color(0.68, 0.24, 0.28, 0.78)
+	reward_strip_panel.add_theme_stylebox_override("panel", make_panel_style(bg, border, 1, 5, 0))
+
+	if reward_stars_row:
+		reward_stars_row.visible = has_stars
+	if has_stars:
+		var earned := clampi(int(ctx.get("campaign_stars", 0)), 0, 3)
+		for i in range(reward_star_labels.size()):
+			var lbl := reward_star_labels[i]
+			var active := i < earned
+			lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22) if active else Color(0.32, 0.30, 0.34, 0.55))
+			lbl.scale = Vector2.ONE
+
+	if reward_time_label:
+		reward_time_label.visible = has_stars and ctx.has("campaign_elapsed_sec")
+		if reward_time_label.visible:
+			reward_time_label.text = "%.1fs" % float(ctx.get("campaign_elapsed_sec", 0.0))
+
+	if reward_new_best_panel and reward_new_best_label:
+		var is_new_best := has_stars and bool(ctx.get("campaign_new_best", false))
+		reward_new_best_panel.visible = is_new_best
+		if is_new_best:
+			var nb_txt := TranslationServer.translate("RES_NEW_BEST")
+			reward_new_best_label.text = nb_txt if nb_txt != "RES_NEW_BEST" else "NEW BEST!"
+
+	if reward_coins_panel and reward_coins_label:
+		reward_coins_panel.visible = coins_awarded > 0
+		var c_fmt := TranslationServer.translate("RES_COINS_EARNED")
+		if c_fmt != "RES_COINS_EARNED" and c_fmt.contains("%d"):
+			reward_coins_label.text = c_fmt % coins_awarded
+		else:
+			reward_coins_label.text = "+%d SOUL COINS" % coins_awarded
+
+	if reward_unlock_panel and reward_unlock_label:
+		var unlocked_arr: Array = ctx.get("campaign_newly_unlocked_heroes", [])
+		if not unlocked_arr.is_empty():
+			var names: PackedStringArray = PackedStringArray()
+			for h_id in unlocked_arr:
+				names.append(get_char_display_name(str(h_id)))
+			var u_fmt := TranslationServer.translate("RES_HERO_UNLOCKED")
+			var joined := ", ".join(names)
+			if u_fmt != "RES_HERO_UNLOCKED" and u_fmt.contains("%s"):
+				reward_unlock_label.text = u_fmt % joined
+			else:
+				reward_unlock_label.text = "NEW STORY UNLOCKED: %s!" % joined
+			reward_unlock_panel.visible = true
+		else:
+			reward_unlock_panel.visible = false
+
+func _play_reward_stars_pop(host: Node) -> void:
+	if not reward_strip_panel or not reward_strip_panel.visible or not reward_stars_row or not reward_stars_row.visible:
+		return
+	var active_gold := Color(1.0, 0.86, 0.22)
+	for i in range(reward_star_labels.size()):
+		var lbl := reward_star_labels[i]
+		var col := lbl.get_theme_color("font_color")
+		if col.is_equal_approx(active_gold):
+			lbl.scale = Vector2(0.15, 0.15)
+			var tw := host.create_tween()
+			tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			tw.tween_interval(0.14 + float(i) * 0.14)
+			tw.tween_property(lbl, "scale", Vector2(1.22, 1.22), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(lbl, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _populate_combatants(combatants: Array, max_stocks: int) -> void:
 	if not standings_vbox:
@@ -670,6 +852,7 @@ func play_entrance_transition(host: Node, action_dock: Control = null) -> void:
 	tw.tween_property(content_root, "position:y", 0.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if action_dock:
 		tw.tween_property(action_dock, "modulate:a", 1.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_play_reward_stars_pop(host)
 
 func reset_navigation_state() -> void:
 	_stick_latched.clear()

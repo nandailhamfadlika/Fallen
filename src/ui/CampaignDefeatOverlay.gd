@@ -7,6 +7,7 @@ extends CanvasLayer
 ## while sharing the unified Neo-Geo MatchResultViewScript visual & controller system.
 
 signal retry_requested
+signal level_select_requested
 signal main_menu_confirmed
 
 enum OverlayState {
@@ -26,6 +27,7 @@ const MatchResultViewScript = preload("res://src/ui/MatchResultView.gd")
 @onready var status_label: Label = $RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/StatusLabel
 @onready var retry_button: Button = $RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/ActionButtons/RetryButton
 @onready var main_menu_button: Button = $RootControl/ActionBarMargin/ActionCenter/ActionPanel/MarginContainer/VBoxContainer/ActionButtons/MainMenuButton
+var level_select_button: Button = null
 @onready var confirm_backdrop: ColorRect = $RootControl/ConfirmBackdrop
 @onready var confirm_panel: PanelContainer = $RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel
 @onready var confirm_title: Label = $RootControl/ConfirmBackdrop/ConfirmCenterContainer/ConfirmPanel/MarginContainer/VBoxContainer/ConfirmTitle
@@ -43,6 +45,7 @@ var _action_emitted: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_ensure_level_select_button()
 	_view = MatchResultViewScript.new()
 	_view.build_into(root_control, action_panel)
 	_style_controls()
@@ -52,8 +55,23 @@ func _ready() -> void:
 	_apply_texts()
 	close_overlay()
 
+func _ensure_level_select_button() -> void:
+	if level_select_button and is_instance_valid(level_select_button):
+		return
+	if not retry_button or not retry_button.get_parent():
+		return
+	var parent_box := retry_button.get_parent()
+	level_select_button = Button.new()
+	level_select_button.name = "LevelSelectButton"
+	level_select_button.custom_minimum_size = retry_button.custom_minimum_size
+	level_select_button.size_flags_horizontal = retry_button.size_flags_horizontal
+	parent_box.add_child(level_select_button)
+	parent_box.move_child(level_select_button, retry_button.get_index() + 1)
+
 func _style_controls() -> void:
 	MatchResultViewScript.style_command_button(retry_button, "defeat", true)
+	if level_select_button:
+		MatchResultViewScript.style_command_button(level_select_button, "defeat", false)
 	MatchResultViewScript.style_command_button(main_menu_button, "defeat", false)
 	MatchResultViewScript.style_command_button(confirm_yes_btn, "defeat", true)
 	MatchResultViewScript.style_command_button(confirm_no_btn, "defeat", false)
@@ -65,7 +83,7 @@ func _style_controls() -> void:
 
 func _wire_controls() -> void:
 	var am := get_node_or_null("/root/AudioManager")
-	var buttons: Array[Button] = [retry_button, main_menu_button, confirm_yes_btn, confirm_no_btn]
+	var buttons: Array[Button] = [retry_button, level_select_button, main_menu_button, confirm_yes_btn, confirm_no_btn]
 	for btn in buttons:
 		if not btn:
 			continue
@@ -74,6 +92,8 @@ func _wire_controls() -> void:
 
 	if retry_button and not retry_button.pressed.is_connected(_on_retry_pressed):
 		retry_button.pressed.connect(_on_retry_pressed)
+	if level_select_button and not level_select_button.pressed.is_connected(_on_level_select_pressed):
+		level_select_button.pressed.connect(_on_level_select_pressed)
 	if main_menu_button and not main_menu_button.pressed.is_connected(_on_main_menu_pressed):
 		main_menu_button.pressed.connect(_on_main_menu_pressed)
 	if confirm_yes_btn and not confirm_yes_btn.pressed.is_connected(_on_confirm_yes_pressed):
@@ -82,13 +102,13 @@ func _wire_controls() -> void:
 		confirm_no_btn.pressed.connect(_on_confirm_no_pressed)
 
 func _wire_focus_neighbors() -> void:
-	if retry_button and main_menu_button:
-		var retry_path := retry_button.get_path()
-		var menu_path := main_menu_button.get_path()
-		retry_button.focus_neighbor_left = menu_path
-		retry_button.focus_neighbor_right = menu_path
-		main_menu_button.focus_neighbor_left = retry_path
-		main_menu_button.focus_neighbor_right = retry_path
+	var menu_btns: Array[Button] = []
+	for b in [retry_button, level_select_button, main_menu_button]:
+		if b:
+			menu_btns.append(b)
+	for i in range(menu_btns.size()):
+		menu_btns[i].focus_neighbor_left = menu_btns[i - 1].get_path()
+		menu_btns[i].focus_neighbor_right = menu_btns[(i + 1) % menu_btns.size()].get_path()
 	if confirm_yes_btn and confirm_no_btn:
 		var yes_path := confirm_yes_btn.get_path()
 		var no_path := confirm_no_btn.get_path()
@@ -151,7 +171,7 @@ func _build_fallback_context(stage_index: int, is_boss: bool) -> Dictionary:
 	var lm := get_node_or_null("/root/LocalizationManager")
 	var stage_name: String = str(lm.call("get_stage_name", st_id)) if (lm and lm.has_method("get_stage_name")) else st_id
 	var id_loc := MatchResultViewScript.is_id_locale()
-	var eyebrow := ("BABAK AKHIR  •  GUGUR DI HADAPAN TAKHTA" if id_loc else "FINAL TRIAL  •  FALLEN BEFORE THE THRONE") if is_boss else (("TANTANGAN SOUL  •  BABAK %d / 6 GAGAL" if id_loc else "SOUL TRIAL  •  STAGE %d / 6 FAILED") % stage_index)
+	var eyebrow := ("BABAK AKHIR  •  GUGUR DI HADAPAN TAKHTA" if id_loc else "FINAL TRIAL  •  FALLEN BEFORE THE THRONE") if is_boss else (("TANTANGAN SOUL  •  RONDE %d / 8 GAGAL" if id_loc else "SOUL TRIAL  •  ROUND %d / 8 FAILED") % stage_index)
 	return {
 		"theme_mode": "defeat",
 		"headline": "DEFEAT",
@@ -198,12 +218,10 @@ func _update_cooldown_label() -> void:
 		status_label.text = tr("DEFEAT_LOCK_WAIT") % secs_left
 
 func _set_action_buttons_disabled(is_disabled: bool) -> void:
-	if retry_button:
-		retry_button.disabled = is_disabled
-		retry_button.focus_mode = Control.FOCUS_NONE if is_disabled else Control.FOCUS_ALL
-	if main_menu_button:
-		main_menu_button.disabled = is_disabled
-		main_menu_button.focus_mode = Control.FOCUS_NONE if is_disabled else Control.FOCUS_ALL
+	for btn in [retry_button, level_select_button, main_menu_button]:
+		if btn:
+			btn.disabled = is_disabled
+			btn.focus_mode = Control.FOCUS_NONE if is_disabled else Control.FOCUS_ALL
 
 func _enter_menu_ready(focus_target: Button = null) -> void:
 	_state = OverlayState.MENU_READY
@@ -239,6 +257,8 @@ func _enter_confirm_leave() -> void:
 func _apply_texts() -> void:
 	if retry_button:
 		retry_button.text = tr("DEFEAT_RETRY_BTN")
+	if level_select_button:
+		level_select_button.text = tr("RES_LEVEL_SELECT")
 	if main_menu_button:
 		main_menu_button.text = tr("DEFEAT_MAIN_MENU_BTN")
 	if _state == OverlayState.LOCKED_COOLDOWN:
@@ -283,7 +303,7 @@ func _input(event: InputEvent) -> void:
 	if _state == OverlayState.MENU_READY:
 		if nav_dir != 0:
 			get_viewport().set_input_as_handled()
-			var menu_btns: Array[Button] = [retry_button, main_menu_button]
+			var menu_btns: Array[Button] = [retry_button, level_select_button, main_menu_button]
 			MatchResultViewScript.step_button_focus(menu_btns, nav_dir, get_viewport())
 			return
 		if consumed[0]:
@@ -299,7 +319,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if MatchResultViewScript.is_confirm_input(event, gm):
 			get_viewport().set_input_as_handled()
-			_activate_focused_button([retry_button, main_menu_button], retry_button)
+			_activate_focused_button([retry_button, level_select_button, main_menu_button], retry_button)
 			return
 	elif _state == OverlayState.CONFIRM_LEAVE:
 		if nav_dir != 0:
@@ -337,6 +357,16 @@ func _on_retry_pressed() -> void:
 		am.play_sfx("confirm")
 	close_overlay()
 	retry_requested.emit()
+
+func _on_level_select_pressed() -> void:
+	if _state != OverlayState.MENU_READY or _action_emitted:
+		return
+	_action_emitted = true
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.play_sfx("confirm")
+	close_overlay()
+	level_select_requested.emit()
 
 func _on_main_menu_pressed() -> void:
 	if _state != OverlayState.MENU_READY or _action_emitted:

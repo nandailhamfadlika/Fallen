@@ -524,15 +524,7 @@ func stop_button_tween(button: Button) -> void:
 # ====================================
 
 func _on_campaign_pressed() -> void:
-	var sm = get_node_or_null("/root/SaveManager")
-	var has_save: bool = (sm != null and sm.has_active_campaign())
-	
-	if has_save and campaign_choice_modal:
-		_open_campaign_choice_modal()
-	elif difficulty_modal:
-		_open_difficulty_modal()
-	else:
-		GameManager.setup_campaign("medium")
+	GameManager.setup_campaign()
 
 func _set_menu_root_visible(is_visible: bool) -> void:
 	if is_visible:

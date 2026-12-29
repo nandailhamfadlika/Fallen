@@ -7,6 +7,8 @@ extends Control
 
 const CharacterPreviewSpriteScript = preload("res://src/ui/CharacterPreviewSprite.gd")
 const SettingsManagerScript = preload("res://src/core/SettingsManager.gd")
+const StarShopOverlayScene: PackedScene = preload("res://src/ui/StarShopOverlay.tscn")
+const ProgressionData = preload("res://src/core/CampaignProgressionData.gd")
 const METAL_FONT = preload("res://assets/fonts/MetalMania-Regular.ttf")
 
 const STICK_ENGAGE_THRESHOLD: float = 0.58
@@ -147,6 +149,19 @@ var _gate_title_lbl: Label = null
 var _gate_sub_lbl: Label = null
 var _gate_hint_lbl: Label = null
 var _gate_back_btn: Button = null
+var _star_shop: CanvasLayer = null
+var _econ_total_lbl: Label = null
+var _econ_coins_lbl: Label = null
+var _econ_shop_btn: Button = null
+var _tile_star_pills: Array[PanelContainer] = []
+var _tile_star_labels: Array[Label] = []
+var _tile_cleared_marks: Array[PanelContainer] = []
+var _tile_unlock_bursts: Array[ColorRect] = []
+var _playing_unlock_anim: bool = false
+var _pending_preview_locks: Array[String] = []
+var _unlock_banner: PanelContainer = null
+var _unlock_banner_title: Label = null
+var _unlock_banner_sub: Label = null
 
 var _idle_preview: Control = null
 var _preview_tween: Tween = null
@@ -208,7 +223,15 @@ func _ready() -> void:
 
 	_setup_roster_buttons()
 	_wire_roster_focus_neighbors()
+	_build_economy_header_strip()
+	_build_unlock_banner()
 	_build_control_gate_overlay()
+
+	var sm_init := get_node_or_null("/root/SaveManager")
+	if sm_init and sm_init.has_method("get_pending_unlock_celebrations"):
+		_pending_preview_locks = sm_init.get_pending_unlock_celebrations()
+		if not _pending_preview_locks.is_empty():
+			_refresh_all_tiles()
 
 	var lm := get_node_or_null("/root/LocalizationManager")
 	if lm and lm.has_signal("locale_changed") and not lm.locale_changed.is_connected(_on_campaign_locale_changed):
@@ -286,13 +309,81 @@ func _setup_roster_buttons() -> void:
 			btn.pivot_offset = btn.size / 2.0
 
 			if char_idx < CHARACTERS.size():
-				var is_locked = CHARACTERS[char_idx].get("locked", false)
-				var tex = btn.get_node_or_null("Texture")
-				var lock_icon = btn.get_node_or_null("LockIcon")
-				if lock_icon:
-					lock_icon.visible = is_locked
-				if tex:
-					tex.modulate = Color(0.4, 0.4, 0.45, 0.8) if is_locked else Color.WHITE
+				var c_id := str(CHARACTERS[char_idx]["id"])
+				# Top-center star requirement pill (ONLY visible when locked)
+				var star_pill := PanelContainer.new()
+				star_pill.name = "StarReqPill"
+				star_pill.anchor_left = 0.5
+				star_pill.anchor_right = 0.5
+				star_pill.anchor_top = 0.0
+				star_pill.anchor_bottom = 0.0
+				star_pill.offset_left = -36.0
+				star_pill.offset_right = 36.0
+				star_pill.offset_top = 4.0
+				star_pill.offset_bottom = 24.0
+				star_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var sp_sb := StyleBoxFlat.new()
+				sp_sb.bg_color = Color(0.04, 0.04, 0.08, 0.92)
+				sp_sb.set_border_width_all(1)
+				sp_sb.border_color = Color(0.95, 0.72, 0.25, 0.95)
+				sp_sb.set_corner_radius_all(6)
+				star_pill.add_theme_stylebox_override("panel", sp_sb)
+				var sp_lbl := Label.new()
+				sp_lbl.name = "ReqLabel"
+				sp_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+				sp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				sp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				sp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				sp_lbl.add_theme_font_size_override("font_size", 12)
+				sp_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.28))
+				sp_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.95))
+				sp_lbl.add_theme_constant_override("outline_size", 3)
+				star_pill.add_child(sp_lbl)
+				btn.add_child(star_pill)
+				_tile_star_pills.append(star_pill)
+				_tile_star_labels.append(sp_lbl)
+
+				# Top-right cleared checkmark badge (ONLY visible when unlocked & completed)
+				var cleared_mark := PanelContainer.new()
+				cleared_mark.name = "ClearedMark"
+				cleared_mark.anchor_left = 1.0
+				cleared_mark.anchor_right = 1.0
+				cleared_mark.anchor_top = 0.0
+				cleared_mark.anchor_bottom = 0.0
+				cleared_mark.offset_left = -24.0
+				cleared_mark.offset_right = -4.0
+				cleared_mark.offset_top = 4.0
+				cleared_mark.offset_bottom = 24.0
+				cleared_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var cm_sb := StyleBoxFlat.new()
+				cm_sb.bg_color = Color(0.18, 0.13, 0.03, 0.95)
+				cm_sb.set_border_width_all(1)
+				cm_sb.border_color = Color(1.0, 0.86, 0.28, 1.0)
+				cm_sb.set_corner_radius_all(10)
+				cleared_mark.add_theme_stylebox_override("panel", cm_sb)
+				var cm_lbl := Label.new()
+				cm_lbl.text = "✓"
+				cm_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+				cm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				cm_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				cm_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cm_lbl.add_theme_font_size_override("font_size", 13)
+				cm_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
+				cleared_mark.add_child(cm_lbl)
+				btn.add_child(cleared_mark)
+				_tile_cleared_marks.append(cleared_mark)
+
+				# Full-rect gold flash burst for unlock celebration
+				var burst := ColorRect.new()
+				burst.name = "UnlockBurst"
+				burst.set_anchors_preset(Control.PRESET_FULL_RECT)
+				burst.color = Color(1.0, 0.90, 0.42, 0.0)
+				burst.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				burst.z_index = 5
+				btn.add_child(burst)
+				_tile_unlock_bursts.append(burst)
+
+				_sync_tile_lock_visual(char_idx, c_id)
 
 			btn.pressed.connect(func(): _on_button_clicked(char_idx))
 			btn.focus_entered.connect(func(): _on_button_focused(char_idx))
@@ -334,13 +425,12 @@ func _on_button_focused(idx: int) -> void:
 	_animate_button(button_nodes[idx], true)
 
 func _on_button_clicked(idx: int) -> void:
+	if _playing_unlock_anim:
+		return
 	_select_character(idx)
 	var data = CHARACTERS[idx]
-	if data.get("locked", false):
-		var am := get_node_or_null("/root/AudioManager")
-		if am:
-			am.play_sfx("error")
-		_show_warning("Karakter %s masih terkunci!" % data["name"])
+	if _is_char_locked(str(data["id"])):
+		_open_star_shop(str(data["id"]))
 	else:
 		_confirm_and_start()
 
@@ -357,6 +447,8 @@ func _update_locale_ui() -> void:
 		roster_hdr.text = "PETARUNG PILIHAN" if _is_indonesian() else "ROSTER OF WARRIORS"
 	if btn_back:
 		btn_back.text = "◀ " + tr("UI_BACK") + " [ESC]"
+	_refresh_economy_strip()
+	_refresh_all_tiles()
 	_refresh_control_gate_texts()
 	_update_device_status_prompts()
 	_select_character(selected_index)
@@ -393,7 +485,7 @@ func _select_character(idx: int) -> void:
 	elif ResourceLoader.exists(data["preview"]):
 		portrait_texture.texture = load(data["preview"])
 
-	var is_locked: bool = data.get("locked", false)
+	var is_locked: bool = _is_char_locked(char_id)
 	if _idle_preview:
 		var prev_char_id: String = str(_idle_preview.get("character_id"))
 		_idle_preview.set_character(char_id, accent, false)
@@ -408,13 +500,27 @@ func _select_character(idx: int) -> void:
 			_preview_tween.tween_property(portrait_texture, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_preview_tween.tween_property(portrait_texture, "modulate:a", 1.0, 0.16)
 
+	var sm := get_node_or_null("/root/SaveManager")
 	if is_locked:
+		var req := int(sm.get_hero_unlock_requirement(char_id)) if sm else 0
+		var cur := int(sm.get_total_stars()) if sm else 0
+		var missing := maxi(0, req - cur)
 		lock_badge.visible = true
-		btn_start.disabled = true
-		btn_start.text = tr("CS_LOCKED")
-		btn_start.modulate = Color(0.6, 0.6, 0.6)
+		lock_badge.text = (
+			"🔒 Butuh %d★ total (kurang %d★)" % [req, missing]
+			if _is_indonesian()
+			else "🔒 Need %d★ total (%d★ more)" % [req, missing]
+		)
+		lock_badge.add_theme_color_override("font_color", Color(1.0, 0.55, 0.40))
+		btn_start.disabled = false
+		btn_start.text = "★ " + tr("CS_BUY_STARS_CTA") + " [%s]" % _get_confirm_key_badge()
+		btn_start.modulate = Color(1.0, 0.72, 0.28)
 	else:
-		lock_badge.visible = false
+		var hero_stars := int(sm.get_hero_earned_stars(char_id)) if sm else 0
+		var completed := bool(sm.is_hero_completed(char_id)) if sm else false
+		lock_badge.visible = true
+		lock_badge.text = "★ %d / %d" % [hero_stars, ProgressionData.MAX_STARS_PER_HERO] + (("  ✓ " + tr("CS_COMPLETED_BADGE")) if completed else "")
+		lock_badge.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
 		btn_start.disabled = false
 		btn_start.text = tr("CS_START_CAMPAIGN") + " ▶ [%s]" % _get_confirm_key_badge()
 		btn_start.modulate = Color(1.0, 0.85, 0.35)
@@ -554,6 +660,12 @@ func _get_profile_attack_key(profile: String, fallback: int) -> int:
 	return int(sm.get_keyboard_binding(profile, "attack")) if sm else fallback
 
 func _input(event: InputEvent) -> void:
+	if _star_shop and _star_shop.is_open():
+		return
+	if _playing_unlock_anim:
+		if not (event is InputEventMouseMotion):
+			get_viewport().set_input_as_handled()
+		return
 	if transition_started:
 		if not (event is InputEventMouseMotion):
 			get_viewport().set_input_as_handled()
@@ -649,7 +761,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if transition_started or _awaiting_control_bind:
+	if transition_started or _awaiting_control_bind or _playing_unlock_anim or (_star_shop and _star_shop.is_open()):
 		return
 
 	# ESC / Bound Controller Circle (B): Kembali ke Menu Utama
@@ -679,7 +791,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 func _on_back_pressed() -> void:
-	if transition_started:
+	if transition_started or _playing_unlock_anim:
 		return
 	transition_started = true
 	var am := get_node_or_null("/root/AudioManager")
@@ -692,12 +804,11 @@ func _on_back_pressed() -> void:
 	GameManager.go_to_main_menu()
 
 func _on_start_pressed() -> void:
+	if _playing_unlock_anim:
+		return
 	var data = CHARACTERS[selected_index]
-	if data.get("locked", false):
-		var am := get_node_or_null("/root/AudioManager")
-		if am:
-			am.play_sfx("error")
-		_show_warning("Karakter %s masih terkunci!" % data["name"])
+	if _is_char_locked(str(data["id"])):
+		_open_star_shop(str(data["id"]))
 		return
 
 	_confirm_and_start()
@@ -711,7 +822,7 @@ func _confirm_and_start() -> void:
 		am.play_sfx("confirm")
 
 	var data = CHARACTERS[selected_index]
-	status_hint.text = "ENTERING THE FALLEN AS %s..." % data["name"]
+	status_hint.text = "ENTERING STORY AS %s..." % data["name"]
 	status_hint.modulate = Color(0.2, 1.0, 0.4)
 
 	portrait_frame.pivot_offset = portrait_frame.size * 0.5
@@ -720,13 +831,334 @@ func _confirm_and_start() -> void:
 	tween.tween_property(portrait_frame, "scale", Vector2(1.06, 1.06), 0.18).set_trans(Tween.TRANS_BACK)
 	tween.tween_property(btn_start, "scale", Vector2(1.06, 1.06), 0.18)
 
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.25).timeout
 	if fade_overlay:
 		var fade_tw = create_tween()
-		fade_tw.tween_property(fade_overlay, "color:a", 1.0, 0.25)
+		fade_tw.tween_property(fade_overlay, "color:a", 1.0, 0.2)
 		await fade_tw.finished
 
-	GameManager.start_campaign(data["id"], current_device_type, current_device_id)
+	GameManager.campaign_player_device_type = current_device_type
+	GameManager.campaign_player_device_id = current_device_id
+	GameManager.go_to_campaign_level_select(str(data["id"]))
+
+func _is_char_locked(char_id: String) -> bool:
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm and sm.has_method("is_hero_story_unlocked"):
+		return not bool(sm.call("is_hero_story_unlocked", char_id))
+	return false
+
+func _sync_tile_lock_visual(char_idx: int, char_id: String, force_locked: bool = false) -> void:
+	if char_idx < 0 or char_idx >= button_nodes.size():
+		return
+	var btn := button_nodes[char_idx]
+	var is_locked := force_locked or _is_char_locked(char_id) or _pending_preview_locks.has(char_id)
+	var tex := btn.get_node_or_null("Texture") as CanvasItem
+	var lock_icon := btn.get_node_or_null("LockIcon") as Control
+	if lock_icon:
+		lock_icon.visible = is_locked
+		if is_locked:
+			lock_icon.scale = Vector2.ONE
+			lock_icon.modulate.a = 1.0
+	if tex:
+		tex.modulate = Color(0.38, 0.38, 0.44, 0.78) if is_locked else Color.WHITE
+	var sm := get_node_or_null("/root/SaveManager")
+	if char_idx < _tile_star_pills.size():
+		var pill := _tile_star_pills[char_idx]
+		pill.visible = is_locked
+		if is_locked:
+			pill.scale = Vector2.ONE
+			pill.modulate.a = 1.0
+			if char_idx < _tile_star_labels.size():
+				var req := int(sm.get_hero_unlock_requirement(char_id)) if sm else 0
+				_tile_star_labels[char_idx].text = "★ %d" % req
+	if char_idx < _tile_cleared_marks.size():
+		var cleared := (not is_locked) and (bool(sm.is_hero_completed(char_id)) if sm else false)
+		_tile_cleared_marks[char_idx].visible = cleared
+
+func _refresh_all_tiles() -> void:
+	for i in range(mini(button_nodes.size(), CHARACTERS.size())):
+		_sync_tile_lock_visual(i, str(CHARACTERS[i]["id"]))
+
+func _build_unlock_banner() -> void:
+	_unlock_banner = PanelContainer.new()
+	_unlock_banner.name = "UnlockCelebrationBanner"
+	_unlock_banner.anchor_left = 0.5
+	_unlock_banner.anchor_right = 0.5
+	_unlock_banner.anchor_top = 0.0
+	_unlock_banner.anchor_bottom = 0.0
+	_unlock_banner.offset_left = -280.0
+	_unlock_banner.offset_right = 280.0
+	_unlock_banner.offset_top = 18.0
+	_unlock_banner.offset_bottom = 86.0
+	_unlock_banner.z_index = 35
+	_unlock_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unlock_banner.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.075, 0.02, 0.96)
+	sb.set_border_width_all(3)
+	sb.border_color = Color(1.0, 0.85, 0.28, 1.0)
+	sb.set_corner_radius_all(10)
+	sb.shadow_color = Color(1.0, 0.78, 0.18, 0.55)
+	sb.shadow_size = 14
+	_unlock_banner.add_theme_stylebox_override("panel", sb)
+	add_child(_unlock_banner)
+
+	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", 18)
+	m.add_theme_constant_override("margin_right", 18)
+	m.add_theme_constant_override("margin_top", 6)
+	m.add_theme_constant_override("margin_bottom", 6)
+	_unlock_banner.add_child(m)
+
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	m.add_child(vb)
+
+	_unlock_banner_title = Label.new()
+	_unlock_banner_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unlock_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_unlock_banner_title.add_theme_font_override("font", METAL_FONT)
+	_unlock_banner_title.add_theme_font_size_override("font_size", 22)
+	_unlock_banner_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
+	vb.add_child(_unlock_banner_title)
+
+	_unlock_banner_sub = Label.new()
+	_unlock_banner_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unlock_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_unlock_banner_sub.add_theme_font_size_override("font_size", 14)
+	_unlock_banner_sub.add_theme_color_override("font_color", Color.WHITE)
+	vb.add_child(_unlock_banner_sub)
+
+func _find_char_index(char_id: String) -> int:
+	for i in range(CHARACTERS.size()):
+		if str(CHARACTERS[i]["id"]) == char_id:
+			return i
+	return -1
+
+func _try_play_pending_unlock_celebrations() -> void:
+	if _playing_unlock_anim:
+		return
+	var sm := get_node_or_null("/root/SaveManager")
+	if not sm or not sm.has_method("consume_pending_unlock_celebrations"):
+		return
+	var pending: Array[String] = sm.consume_pending_unlock_celebrations()
+	if pending.is_empty():
+		return
+
+	_playing_unlock_anim = true
+	# Keep tiles visually locked until each card's break-open beat
+	_pending_preview_locks = pending.duplicate()
+	_refresh_all_tiles()
+
+	var unlocked_names: Array[String] = []
+	for uid in pending:
+		unlocked_names.append(str(sm.get_hero_meta(uid).get("name", uid.to_upper())))
+
+	if _unlock_banner:
+		_unlock_banner_title.text = "★ PETARUNG BARU TERBUKA! ★" if _is_indonesian() else "★ NEW CHALLENGER UNLOCKED! ★"
+		_unlock_banner_sub.text = "  •  ".join(unlocked_names)
+		_unlock_banner.visible = true
+		_unlock_banner.modulate.a = 0.0
+		_unlock_banner.offset_top = 0.0
+		_unlock_banner.offset_bottom = 68.0
+		var btw := create_tween().set_parallel(true)
+		btw.tween_property(_unlock_banner, "modulate:a", 1.0, 0.24)
+		btw.tween_property(_unlock_banner, "offset_top", 18.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		btw.tween_property(_unlock_banner, "offset_bottom", 86.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	await get_tree().create_timer(0.22).timeout
+
+	var am := get_node_or_null("/root/AudioManager")
+	for step_i in range(pending.size()):
+		if not is_inside_tree():
+			return
+		var uid := pending[step_i]
+		var idx := _find_char_index(uid)
+		if idx < 0 or idx >= button_nodes.size():
+			_pending_preview_locks.erase(uid)
+			continue
+
+		var btn := button_nodes[idx]
+		btn.pivot_offset = btn.size * 0.5
+		_select_character(idx)
+		btn.grab_focus()
+
+		var lock_icon := btn.get_node_or_null("LockIcon") as Control
+		var pill := _tile_star_pills[idx] if idx < _tile_star_pills.size() else null
+		var burst := _tile_unlock_bursts[idx] if idx < _tile_unlock_bursts.size() else null
+
+		# Shake lock + star pill horizontally (±5px over 0.22s)
+		var lock_base_x: float = lock_icon.position.x if lock_icon else 0.0
+		var pill_base_x: float = pill.position.x if pill else 0.0
+		var shake_tw := create_tween()
+		for off in [-5.0, 5.0, -4.0, 4.0, -2.0, 0.0]:
+			if lock_icon:
+				shake_tw.tween_property(lock_icon, "position:x", lock_base_x + off, 0.036)
+			if pill:
+				shake_tw.parallel().tween_property(pill, "position:x", pill_base_x + off, 0.036)
+		await shake_tw.finished
+
+		# Scale up & fade lock + star pill out
+		var pop_tw := create_tween().set_parallel(true)
+		if lock_icon:
+			lock_icon.pivot_offset = lock_icon.size * 0.5
+			pop_tw.tween_property(lock_icon, "scale", Vector2(1.35, 1.35), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			pop_tw.tween_property(lock_icon, "modulate:a", 0.0, 0.18)
+		if pill:
+			pill.pivot_offset = pill.size * 0.5
+			pop_tw.tween_property(pill, "scale", Vector2(1.35, 1.35), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			pop_tw.tween_property(pill, "modulate:a", 0.0, 0.18)
+		await pop_tw.finished
+
+		if lock_icon:
+			lock_icon.position.x = lock_base_x
+			lock_icon.scale = Vector2.ONE
+			lock_icon.modulate.a = 1.0
+		if pill:
+			pill.position.x = pill_base_x
+			pill.scale = Vector2.ONE
+			pill.modulate.a = 1.0
+
+		# Reveal unlocked state + gold flash burst + bounce
+		_pending_preview_locks.erase(uid)
+		_sync_tile_lock_visual(idx, uid, false)
+		_select_character(idx)
+
+		if am:
+			am.play_sfx("victory" if step_i == 0 else "confirm")
+
+		if burst:
+			burst.color = Color(1.0, 0.90, 0.42, 0.85)
+			var b_tw := create_tween()
+			b_tw.tween_property(burst, "color:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+		var bounce_tw := create_tween()
+		bounce_tw.tween_property(btn, "scale", Vector2(1.18, 1.18), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		bounce_tw.tween_property(btn, "scale", Vector2(1.06, 1.06), 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+		if step_i < pending.size() - 1:
+			await get_tree().create_timer(0.35).timeout
+
+	_refresh_economy_strip()
+	_refresh_all_tiles()
+	_select_character(selected_index)
+	_playing_unlock_anim = false
+
+	# Auto-fade banner ~1.8s after last card unlocks
+	if _unlock_banner:
+		var fade_tw := create_tween()
+		fade_tw.tween_interval(1.8)
+		fade_tw.tween_property(_unlock_banner, "modulate:a", 0.0, 0.4)
+		fade_tw.tween_callback(func():
+			if _unlock_banner:
+				_unlock_banner.visible = false
+		)
+
+func _build_economy_header_strip() -> void:
+	var panel := PanelContainer.new()
+	panel.name = "EconomyStrip"
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.offset_left = -390.0
+	panel.offset_right = -24.0
+	panel.offset_top = 18.0
+	panel.offset_bottom = 68.0
+	panel.z_index = 20
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.06, 0.11, 0.92)
+	sb.set_border_width_all(2)
+	sb.border_color = Color(0.88, 0.72, 0.28, 0.88)
+	sb.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", sb)
+	add_child(panel)
+
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 12)
+	m.add_theme_constant_override("margin_right", 10)
+	m.add_theme_constant_override("margin_top", 4)
+	m.add_theme_constant_override("margin_bottom", 4)
+	panel.add_child(m)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	m.add_child(hb)
+
+	_econ_total_lbl = Label.new()
+	_econ_total_lbl.add_theme_font_override("font", METAL_FONT)
+	_econ_total_lbl.add_theme_font_size_override("font_size", 18)
+	_econ_total_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
+	hb.add_child(_econ_total_lbl)
+
+	_econ_coins_lbl = Label.new()
+	_econ_coins_lbl.add_theme_font_override("font", METAL_FONT)
+	_econ_coins_lbl.add_theme_font_size_override("font_size", 18)
+	_econ_coins_lbl.add_theme_color_override("font_color", Color(0.45, 0.92, 1.0))
+	hb.add_child(_econ_coins_lbl)
+
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(sp)
+
+	_econ_shop_btn = Button.new()
+	_econ_shop_btn.focus_mode = Control.FOCUS_NONE
+	_econ_shop_btn.custom_minimum_size = Vector2(138.0, 34.0)
+	_econ_shop_btn.add_theme_font_override("font", METAL_FONT)
+	_econ_shop_btn.add_theme_font_size_override("font_size", 15)
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.22, 0.15, 0.04, 0.96)
+	bsb.set_border_width_all(2)
+	bsb.border_color = Color(1.0, 0.82, 0.26, 0.95)
+	bsb.set_corner_radius_all(6)
+	var bhover := bsb.duplicate() as StyleBoxFlat
+	bhover.bg_color = Color(0.36, 0.24, 0.06, 1.0)
+	_econ_shop_btn.add_theme_stylebox_override("normal", bsb)
+	_econ_shop_btn.add_theme_stylebox_override("hover", bhover)
+	_econ_shop_btn.add_theme_stylebox_override("pressed", bhover)
+	_econ_shop_btn.pressed.connect(func():
+		if not _awaiting_control_bind:
+			_open_star_shop(str(CHARACTERS[selected_index]["id"]))
+	)
+	var am := get_node_or_null("/root/AudioManager")
+	if am:
+		am.wire_button_sfx(_econ_shop_btn, "", true)
+	hb.add_child(_econ_shop_btn)
+	_refresh_economy_strip()
+
+func _refresh_economy_strip() -> void:
+	var sm := get_node_or_null("/root/SaveManager")
+	if _econ_total_lbl:
+		_econ_total_lbl.text = "★ %d" % (sm.get_total_stars() if sm else 0)
+	if _econ_coins_lbl:
+		_econ_coins_lbl.text = "◈ %d" % (sm.get_soul_coins() if sm else 0)
+	if _econ_shop_btn:
+		_econ_shop_btn.text = "★ " + tr("CS_STAR_SHOP")
+
+func _open_star_shop(focus_hero_id: String = "") -> void:
+	if transition_started:
+		return
+	if not _star_shop:
+		_star_shop = StarShopOverlayScene.instantiate() as CanvasLayer
+		add_child(_star_shop)
+		_star_shop.stars_purchased.connect(func(_added: int, unlocked: Array[String]):
+			for uid in unlocked:
+				if not _pending_preview_locks.has(uid):
+					_pending_preview_locks.append(uid)
+			_refresh_economy_strip()
+			_refresh_all_tiles()
+			_select_character(selected_index)
+		)
+		_star_shop.shop_closed.connect(func():
+			var sm := get_node_or_null("/root/SaveManager")
+			var has_pending: bool = sm != null and sm.has_method("get_pending_unlock_celebrations") and not sm.get_pending_unlock_celebrations().is_empty()
+			if has_pending:
+				_try_play_pending_unlock_celebrations()
+			elif selected_index >= 0 and selected_index < button_nodes.size():
+				button_nodes[selected_index].grab_focus()
+		)
+	_star_shop.open_shop(focus_hero_id)
 
 func _show_warning(msg: String) -> void:
 	var am := get_node_or_null("/root/AudioManager")
@@ -996,6 +1428,7 @@ func _lock_campaign_control(dev_type: String, dev_id: int) -> void:
 	_select_character(selected_index)
 	if button_nodes.size() > selected_index:
 		button_nodes[selected_index].grab_focus()
+	call_deferred("_try_play_pending_unlock_celebrations")
 
 func _flash_gate_preset_reminder() -> void:
 	var am := get_node_or_null("/root/AudioManager")

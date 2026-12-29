@@ -131,6 +131,8 @@ func _update_localized_texts() -> void:
 	if restart_button:
 		if GameManager.game_mode == "training":
 			restart_button.text = tr("PAUSE_RESET_POS")
+		elif GameManager.game_mode == "campaign":
+			restart_button.text = tr("PAUSE_RESTART_ROUND")
 		elif GameManager.game_mode == "tutorial":
 			var lm := get_node_or_null("/root/LocalizationManager")
 			var is_id: bool = lm != null and lm.has_method("get_locale") and String(lm.call("get_locale")) == "id"
@@ -138,7 +140,9 @@ func _update_localized_texts() -> void:
 		else:
 			restart_button.text = tr("UI_REMATCH")
 	if char_select_button:
-		if GameManager.game_mode in ["campaign", "training"]:
+		if GameManager.game_mode == "campaign":
+			char_select_button.text = tr("PAUSE_LEVEL_SELECT")
+		elif GameManager.game_mode == "training":
 			char_select_button.text = tr("PAUSE_CHANGE_CHAR_BTN")
 		else:
 			char_select_button.text = tr("UI_CHARACTER_SELECT")
@@ -186,10 +190,8 @@ func _input(event: InputEvent) -> void:
 			elif practice:
 				resume_game("back")
 	elif event.is_action_pressed("restart") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R):
-		# Rematch / restart via key [R] is explicitly disabled in campaign mode
-		if GameManager.game_mode != "campaign":
-			get_viewport().set_input_as_handled()
-			restart_match()
+		get_viewport().set_input_as_handled()
+		restart_match()
 
 func _exit_tree() -> void:
 	var am := get_node_or_null("/root/AudioManager")
@@ -242,9 +244,11 @@ func _setup_pause_ui() -> void:
 		subtitle_label.text = tr("PAUSE_STAGE_SUBTITLE") % [cur_stage, opp]
 		subtitle_label.add_theme_color_override("font_color", Color(0.9, 0.78, 0.4))
 		
-		# Rematch button is hidden in campaign mode
-		restart_button.visible = false
-		char_select_button.text = tr("PAUSE_CHANGE_CHAR_BTN")
+		# Allow quick round restart and Level Select in campaign mode
+		restart_button.visible = true
+		restart_button.disabled = false
+		restart_button.text = tr("PAUSE_RESTART_ROUND")
+		char_select_button.text = tr("PAUSE_LEVEL_SELECT")
 		help_label.text = "Campaign: %s | Souls: %d" % [gm.campaign_difficulty.to_upper(), gm.round_stocks]
 	elif mode == "tutorial":
 		var lm := get_node_or_null("/root/LocalizationManager")
@@ -310,13 +314,13 @@ func resume_game(sfx_key: String = "confirm") -> void:
 	_unpause_and_hide()
 
 func restart_match() -> void:
-	# Disabled in campaign mode
-	if GameManager.game_mode == "campaign":
-		return
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
 		am.play_sfx("confirm")
 	_unpause_and_hide()
+	if GameManager.game_mode == "campaign":
+		GameManager.retry_campaign_stage()
+		return
 	if GameManager.game_mode == "training":
 		training_reset_positions.emit()
 		return
@@ -332,6 +336,13 @@ func _on_restart_button_pressed() -> void:
 func _on_char_select_button_pressed() -> void:
 	if GameManager.game_mode == "training":
 		_open_training_select(false)
+		return
+	if GameManager.game_mode == "campaign":
+		var am := get_node_or_null("/root/AudioManager")
+		if am:
+			am.play_sfx("confirm")
+		_unpause_and_hide()
+		GameManager.go_to_campaign_level_select(GameManager.p1_character)
 		return
 	var am := get_node_or_null("/root/AudioManager")
 	if am:

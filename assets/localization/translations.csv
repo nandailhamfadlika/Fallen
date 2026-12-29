@@ -173,6 +173,57 @@ STAGE_THRONE_ROOM_NAME,Obsidian Throne Room,Singgasana Obsidian
 STAGE_THRONE_ROOM_DESC,Dark gothic cathedral housing the spiked throne of The First Fallen.,Katedral gelap tempat bersemayamnya takhta berduri The First Fallen.
 STAGE_GRAND_VELVET_LOUNGE_NAME,Grand Velvet Lounge,Grand Velvet Lounge
 STAGE_GRAND_VELVET_LOUNGE_DESC,Five-star rooftop sky-bistro above a neon-lit rainy district.,Restoran atap bintang lima di atas distrik malam berhujan neon.
+LS_HEADER,STORY TRIALS,UJIAN CERITA
+LS_SUBTITLE,"Clear 8 rounds to claim the throne and earn Stars","Selesaikan 8 babak untuk merebut takhta dan raih Bintang"
+LS_ROUND_LABEL,"ROUND %d","BABAK %d"
+LS_FINAL_BOSS,FINAL BOSS,BOS AKHIR
+LS_LOCKED_ROUND,"Clear Round %d to unlock","Selesaikan Babak %d untuk membuka"
+LS_DIFFICULTY,DIFFICULTY,KESULITAN
+LS_HERO_STARS,"HERO STARS: %d / %d","BINTANG HERO: %d / %d"
+LS_TOTAL_STARS,"TOTAL STARS: %d","TOTAL BINTANG: %d"
+LS_SOUL_COINS,"SOUL COINS: %d","KOIN SOUL: %d"
+LS_NEXT_UNLOCK,"Next Story: %s (%d/%d ★)","Cerita Berikutnya: %s (%d/%d ★)"
+LS_ALL_UNLOCKED,All Hero Stories Unlocked!,Semua Cerita Hero Terbuka!
+LS_PLAY_ROUND,PLAY ROUND,MULAI BABAK
+LS_REPLAY_ROUND,REPLAY ROUND,ULANGI BABAK
+LS_WATCH_PROLOGUE,PROLOGUE,PROLOG
+LS_WATCH_EPILOGUE,EPILOGUE,EPILOG
+LS_BACK_HEROES,HEROES,PILIH HERO
+LS_STAR_RULE_NORMAL,"3★: ≥40s left | 2★: ≥30s left | 1★: Clear","3★: ≥40d sisa | 2★: ≥30d sisa | 1★: Menang"
+LS_STAR_RULE_BOSS,"3★: ≤120s fight | 2★: ≤170s fight | 1★: Clear","3★: ≤120d tarung | 2★: ≤170d tarung | 1★: Menang"
+LS_BEST_TIME,"Best: %s","Terbaik: %s"
+CS_STAR_SHOP,STAR SHOP,TOKO BINTANG
+CS_NEED_STARS,"Need %d ★ (%d/%d)","Butuh %d ★ (%d/%d)"
+CS_BUY_STARS_CTA,GET STARS,BELI BINTANG
+CS_COMPLETED_BADGE,CLEARED,SELESAI
+SHOP_TITLE,STAR SHOP,TOKO BINTANG
+SHOP_SUBTITLE,"Unlock more Hero Stories with Soul Coins or Star Packs","Buka Cerita Hero lain dengan Koin Soul atau Paket Bintang"
+SHOP_EXCHANGE_HEADER,SOUL COIN EXCHANGE,TUKAR KOIN SOUL
+SHOP_IAP_HEADER,"STAR PACKAGES (DEMO)","PAKET BINTANG (DEMO)"
+SHOP_BUY_COINS,"EXCHANGE %d COINS","TUKAR %d KOIN"
+SHOP_BUY_NOW,BUY NOW,BELI SEKARANG
+SHOP_INSUFFICIENT_COINS,Not enough Soul Coins!,Koin Soul tidak cukup!
+SHOP_DEMO_BADGE,SIMULATED CHECKOUT,SIMULASI PEMBAYARAN
+SHOP_CHECKOUT_TITLE,SIMULATED CHECKOUT,SIMULASI PEMBAYARAN
+SHOP_CHECKOUT_METHOD,Payment Method,Metode Pembayaran
+SHOP_CHECKOUT_DISCLAIMER,"Demo mode only — no real money will be charged.","Mode demo saja — tidak ada tagihan uang sungguhan."
+SHOP_CONFIRM_PAY,CONFIRM PAYMENT,KONFIRMASI BAYAR
+SHOP_CANCEL,CANCEL,BATAL
+SHOP_SUCCESS_TITLE,PURCHASE COMPLETE!,PEMBELIAN BERHASIL!
+SHOP_HISTORY_HEADER,PURCHASE HISTORY,RIWAYAT PEMBELIAN
+SHOP_HISTORY_EMPTY,No purchases yet.,Belum ada pembelian.
+SHOP_RESET_BTN,RESET DEMO PROGRESS,RESET PROGRES DEMO
+SHOP_RESET_CONFIRM,"Reset all Story progress, Stars, Coins, and purchase history?","Reset semua progres Cerita, Bintang, Koin, dan riwayat pembelian?"
+SHOP_CLOSE,CLOSE,TUTUP
+HUD_STAR_CLEAR,"%d★ PACE","TARGET %d★"
+RES_NEW_BEST,NEW BEST!,REKOR BARU!
+RES_NEXT_ROUND,NEXT ROUND,BABAK BERIKUTNYA
+RES_REPLAY_ROUND,REPLAY ROUND,ULANGI BABAK
+RES_LEVEL_SELECT,LEVEL SELECT,PILIH BABAK
+RES_HERO_UNLOCKED,"UNLOCKED: %s!","TERBUKA: %s!"
+RES_COINS_EARNED,"+%d SOUL COINS","+%d KOIN SOUL"
+PAUSE_LEVEL_SELECT,Level Select,Pilih Babak
+PAUSE_RESTART_ROUND,Restart Round,Ulangi Babak
 DEFEAT_RETRY_BTN,RETRY STAGE [R],ULANGI BABAK [R]
 DEFEAT_MAIN_MENU_BTN,MAIN MENU,MENU UTAMA
 DEFEAT_LOCK_WAIT,"PLEASE WAIT %ds...","TUNGGU %d DETIK..."

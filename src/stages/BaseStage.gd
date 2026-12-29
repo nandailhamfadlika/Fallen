@@ -14,6 +14,7 @@ const FighterOverheadTagScript = preload("res://src/ui/FighterOverheadTag.gd")
 const CampaignDefeatOverlayScene = preload("res://src/ui/CampaignDefeatOverlay.tscn")
 const MatchResultOverlayScene = preload("res://src/ui/MatchResultOverlay.tscn")
 const MatchResultViewScript = preload("res://src/ui/MatchResultView.gd")
+const CampaignProgressionDataScript = preload("res://src/core/CampaignProgressionData.gd")
 var _defeat_overlay: CampaignDefeatOverlay = null
 var _result_overlay: CanvasLayer = null
 
@@ -70,13 +71,15 @@ var is_sudden_death: bool = false
 var p1_won_campaign: bool = false
 var campaign_advancing: bool = false
 
-const CAMPAIGN_VICTORY_DURATION: float = 5.0
-const CAMPAIGN_SKIP_LOCK_DURATION: float = 2.0
+const CAMPAIGN_VICTORY_DURATION: float = 0.0
+const CAMPAIGN_SKIP_LOCK_DURATION: float = 1.2
 var _campaign_victory_timer: float = 0.0
 var _campaign_victory_elapsed: float = 0.0
 var _campaign_victory_title: String = ""
 var _campaign_last_banner_sec: int = -1
 var _campaign_victory_ready: bool = false
+var _campaign_active_elapsed: float = 0.0
+var _campaign_reward_recorded: bool = false
 var _last_countdown_tick_sec: int = -1
 var _boss_cutscene_paused: bool = false
 
@@ -233,19 +236,25 @@ func _ready() -> void:
 	var mode_text = ""
 	if GameManager.game_mode == "campaign":
 		var cur_stage = GameManager.campaign_stage_index
-		if cur_stage <= 5:
-			mode_text = "SOUL TRIAL - STAGE %d/6 (%s)" % [cur_stage, GameManager.p2_character.to_upper()]
+		var is_boss_round: bool = (cur_stage >= GameManager.CAMPAIGN_TOTAL_STAGES or GameManager.p2_character == "the_first_fallen")
+		if hud and hud.has_method("setup_campaign_star_hud"):
+			hud.setup_campaign_star_hud(is_boss_round)
+		if cur_stage < GameManager.CAMPAIGN_TOTAL_STAGES:
+			mode_text = "SOUL TRIAL - ROUND %d/%d (%s)" % [cur_stage, GameManager.CAMPAIGN_TOTAL_STAGES, GameManager.p2_character.to_upper()]
 		else:
 			mode_text = "FINAL TRIAL - THE FIRST FALLEN!"
-	elif GameManager.game_mode == "pvp":
-		if GameManager.is_vs_com_mode():
-			mode_text = "PLAYER VS COM (%s)" % GameManager.get_difficulty_display_name()
-		else:
-			mode_text = "%d PLAYERS BATTLE!" % fighters.size()
-	elif GameManager.game_mode == "tutorial":
-		mode_text = "Guided Tutorial"
 	else:
-		mode_text = "Training Mode"
+		if hud and hud.has_method("hide_campaign_star_hud"):
+			hud.hide_campaign_star_hud()
+		if GameManager.game_mode == "pvp":
+			if GameManager.is_vs_com_mode():
+				mode_text = "PLAYER VS COM (%s)" % GameManager.get_difficulty_display_name()
+			else:
+				mode_text = "%d PLAYERS BATTLE!" % fighters.size()
+		elif GameManager.game_mode == "tutorial":
+			mode_text = "Guided Tutorial"
+		else:
+			mode_text = "Training Mode"
 
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
@@ -345,16 +354,16 @@ func _on_match_intro_finished() -> void:
 	pass
 
 func _process(delta: float) -> void:
-	if match_over and GameManager.game_mode == "campaign" and p1_won_campaign and _campaign_victory_ready and not campaign_advancing:
-		_campaign_victory_elapsed += delta
-		_campaign_victory_timer = maxf(0.0, CAMPAIGN_VICTORY_DURATION - _campaign_victory_elapsed)
-		if _result_overlay and is_instance_valid(_result_overlay):
-			_result_overlay.update_campaign_countdown(_campaign_victory_timer)
-		if _campaign_victory_timer <= 0.0:
-			_advance_campaign_from_victory()
+	if match_over or _boss_cutscene_paused or not match_started:
 		return
 
-	if match_over or _boss_cutscene_paused or not timer_enabled or not match_started:
+	if GameManager.game_mode == "campaign":
+		_campaign_active_elapsed += delta
+		if hud and hud.has_method("update_campaign_star_timer"):
+			var is_boss_round: bool = (GameManager.campaign_stage_index >= GameManager.CAMPAIGN_TOTAL_STAGES or GameManager.p2_character == "the_first_fallen")
+			hud.update_campaign_star_timer(match_timer, _campaign_active_elapsed, is_boss_round, is_sudden_death)
+
+	if not timer_enabled:
 		return
 
 	match_timer -= delta
@@ -409,7 +418,7 @@ func _on_time_over() -> void:
 				p1_won_campaign = true
 				var cur_st = GameManager.campaign_stage_index
 				if cur_st < GameManager.CAMPAIGN_TOTAL_STAGES:
-					_end_match("[ STAGE %d CLEARED! ]" % cur_st, "TIME OVER - SOULS ADVANTAGE! ADVANCING TO TRIAL %d/6... [SPACE/ATTACK]" % (cur_st + 1), winner, "TIME_OVER")
+					_end_match("[ ROUND %d CLEARED! ]" % cur_st, "TIME OVER - SOULS ADVANTAGE! ADVANCING TO ROUND %d/%d..." % [cur_st + 1, GameManager.CAMPAIGN_TOTAL_STAGES], winner, "TIME_OVER")
 				else:
 					_end_match("THE FIRST FALLEN HAS FALLEN!", "CONGRATULATIONS! THE ANCIENT THRONE IS YOURS!", winner, "TIME_OVER")
 			else:
@@ -997,6 +1006,30 @@ func _build_match_result_context(title: String, _subtitle: String, winner: Fight
 			ctx["featured_accent"] = Color(0.86, 0.18, 0.24)
 			ctx["verdict_title"] = "TANTANGAN GAGAL!" if id_loc else "TRIAL FAILED!"
 			ctx["verdict_subtitle"] = ("SELURUH SOUL PADAM" if id_loc else "ALL SOULS EXTINGUISHED") if is_draw else (("DIKALAHKAN OLEH %s" if id_loc else "DEFEATED BY %s") % opp_name)
+
+		if not _campaign_reward_recorded:
+			_campaign_reward_recorded = true
+			var sm := get_node_or_null("/root/SaveManager")
+			var reward: Dictionary = {}
+			if p1_won_campaign:
+				var earned_stars: int = CampaignProgressionDataScript.evaluate_round_stars(cur_st, match_timer, _campaign_active_elapsed, is_sudden_death)
+				if sm and sm.has_method("record_campaign_round_result"):
+					reward = sm.record_campaign_round_result(GameManager.p1_character, cur_st, true, earned_stars, _campaign_active_elapsed)
+			else:
+				if sm and sm.has_method("record_campaign_round_result"):
+					reward = sm.record_campaign_round_result(GameManager.p1_character, cur_st, false, 0, _campaign_active_elapsed)
+			GameManager.campaign_last_match_reward = reward
+
+		var cached_reward: Dictionary = GameManager.campaign_last_match_reward
+		if p1_won_campaign:
+			ctx["campaign_stars"] = int(cached_reward.get("stars_earned", 1))
+			ctx["campaign_prev_best_stars"] = int(cached_reward.get("prev_best_stars", 0))
+			ctx["campaign_new_best"] = bool(cached_reward.get("new_best", false))
+			ctx["campaign_elapsed_sec"] = _campaign_active_elapsed
+			ctx["campaign_newly_unlocked_heroes"] = cached_reward.get("newly_unlocked_heroes", [])
+		ctx["campaign_coins_awarded"] = int(cached_reward.get("coins_awarded", 0 if p1_won_campaign else 15))
+		ctx["campaign_total_stars"] = int(cached_reward.get("total_stars", 0))
+		ctx["campaign_soul_coins"] = int(cached_reward.get("soul_coins", 0))
 		return ctx
 
 	if GameManager.is_vs_com_mode():
@@ -1075,7 +1108,17 @@ func _open_match_result_overlay() -> CanvasLayer:
 		_result_overlay.change_character_requested.connect(_on_versus_result_change_character)
 		_result_overlay.main_menu_requested.connect(_on_versus_result_main_menu)
 		_result_overlay.continue_campaign_requested.connect(_advance_campaign_from_victory)
+		if _result_overlay.has_signal("replay_campaign_requested"):
+			_result_overlay.replay_campaign_requested.connect(_on_campaign_result_replay)
+		if _result_overlay.has_signal("level_select_requested"):
+			_result_overlay.level_select_requested.connect(_on_campaign_level_select)
 	return _result_overlay
+
+func _on_campaign_result_replay() -> void:
+	GameManager.retry_campaign_stage()
+
+func _on_campaign_level_select() -> void:
+	GameManager.go_to_campaign_level_select(GameManager.p1_character)
 
 func _on_versus_result_rematch() -> void:
 	if pause_menu:
@@ -1107,6 +1150,8 @@ func _open_campaign_defeat_overlay(ctx: Dictionary = {}) -> void:
 		_defeat_overlay = CampaignDefeatOverlayScene.instantiate() as CampaignDefeatOverlay
 		add_child(_defeat_overlay)
 		_defeat_overlay.retry_requested.connect(_on_campaign_defeat_retry)
+		if _defeat_overlay.has_signal("level_select_requested"):
+			_defeat_overlay.level_select_requested.connect(_on_campaign_level_select)
 		_defeat_overlay.main_menu_confirmed.connect(_on_campaign_defeat_main_menu)
 	var stage_idx: int = GameManager.campaign_stage_index
 	var is_boss: bool = (stage_idx >= GameManager.CAMPAIGN_TOTAL_STAGES or GameManager.p2_character == "the_first_fallen")

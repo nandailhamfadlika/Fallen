@@ -9,6 +9,8 @@ signal rematch_requested
 signal change_character_requested
 signal main_menu_requested
 signal continue_campaign_requested
+signal replay_campaign_requested
+signal level_select_requested
 
 enum ResultFlowMode {
 	VERSUS,
@@ -111,14 +113,14 @@ func open_versus_result(ctx: Dictionary) -> void:
 	_update_status_hint()
 	_view.play_entrance_transition(self, action_panel)
 
-func open_campaign_victory(ctx: Dictionary, auto_duration: float = 5.0, lock_duration: float = 2.0) -> void:
+func open_campaign_victory(ctx: Dictionary, auto_duration: float = 0.0, lock_duration: float = 1.2) -> void:
 	_flow_mode = ResultFlowMode.CAMPAIGN_VICTORY
 	_theme_mode = "victory"
 	_action_emitted = false
 	_cooldown_remaining = maxf(0.0, lock_duration)
 	_campaign_auto_remaining = maxf(0.0, auto_duration)
 	var cur_stage: int = int(ctx.get("campaign_stage_index", 1))
-	var total_stages: int = int(ctx.get("campaign_total_stages", 6))
+	var total_stages: int = int(ctx.get("campaign_total_stages", 8))
 	_campaign_is_final_stage = (cur_stage >= total_stages)
 	_campaign_next_stage = cur_stage + 1
 
@@ -126,9 +128,11 @@ func open_campaign_victory(ctx: Dictionary, auto_duration: float = 5.0, lock_dur
 	_view.apply_result_context(ctx)
 
 	if secondary_button:
-		secondary_button.visible = false
+		secondary_button.visible = true
 	MatchResultViewScript.style_command_button(primary_button, "victory", true)
-	change_button.visible = false
+	change_button.visible = true
+	MatchResultViewScript.style_command_button(change_button, "victory", false)
+	MatchResultViewScript.style_command_button(secondary_button, "victory", false)
 	_wire_focus_neighbors()
 	_apply_button_texts()
 
@@ -172,7 +176,11 @@ func _apply_button_texts() -> void:
 			if _campaign_is_final_stage:
 				primary_button.text = "EPILOG KEMENANGAN" if id_loc else "VICTORY EPILOGUE"
 			else:
-				primary_button.text = "LANJUTKAN CERITA" if id_loc else "CONTINUE CAMPAIGN"
+				primary_button.text = tr("RES_NEXT_ROUND")
+		if change_button:
+			change_button.text = tr("RES_REPLAY_ROUND")
+		if secondary_button:
+			secondary_button.text = tr("RES_LEVEL_SELECT")
 	else:
 		if primary_button:
 			primary_button.text = tr("UI_REMATCH")
@@ -201,17 +209,10 @@ func _update_status_hint() -> void:
 		return
 	var id_loc := MatchResultViewScript.is_id_locale()
 	if _flow_mode == ResultFlowMode.CAMPAIGN_VICTORY:
-		var secs_auto := maxi(1, int(ceil(_campaign_auto_remaining)))
 		if _state == OverlayState.LOCKED_COOLDOWN:
-			if _campaign_is_final_stage:
-				status_label.text = ("MENUJU EPILOG DALAM %dd..." if id_loc else "ENTERING VICTORY EPILOGUE IN %ds...") % secs_auto
-			else:
-				status_label.text = ("BABAK BERIKUTNYA (%d/6) DALAM %dd..." if id_loc else "NEXT TRIAL (%d/6) IN %ds...") % [_campaign_next_stage, secs_auto]
+			status_label.text = "MENYIMPAN HADIAH & BINTANG..." if id_loc else "SAVING STARS & REWARDS..."
 		else:
-			if _campaign_is_final_stage:
-				status_label.text = ("EPILOG DALAM %dd  •  [A / ENTER] LANJUT" if id_loc else "EPILOGUE IN %ds  •  [A / ENTER] CONTINUE") % secs_auto
-			else:
-				status_label.text = ("BABAK %d/6 DALAM %dd  •  [A / ENTER] LANJUT" if id_loc else "TRIAL %d/6 IN %ds  •  [A / ENTER] CONTINUE") % [_campaign_next_stage, secs_auto]
+			status_label.text = "[A / ENTER] KONFIRMASI   •   [B / ESC] PILIH LEVEL" if id_loc else "[A / ENTER] CONFIRM   •   [B / ESC] LEVEL SELECT"
 	else:
 		if _state == OverlayState.LOCKED_COOLDOWN:
 			status_label.text = "MENYIAPKAN HASIL PERTANDINGAN..." if id_loc else "PREPARING MATCH RESULT..."
@@ -260,12 +261,12 @@ func _input(event: InputEvent) -> void:
 			return
 	elif _flow_mode == ResultFlowMode.CAMPAIGN_VICTORY:
 		if MatchResultViewScript.is_back_input(event, gm):
-			# Swallow cancel/pause on Campaign Victory so a won stage cannot be accidentally forfeited
 			get_viewport().set_input_as_handled()
+			_trigger_secondary_action("back")
 			return
 		if MatchResultViewScript.is_confirm_input(event, gm):
 			get_viewport().set_input_as_handled()
-			_on_primary_pressed()
+			_activate_focused(_commands, primary_button)
 			return
 
 func _activate_focused(candidates: Array[Button], fallback: Button) -> void:
@@ -292,22 +293,31 @@ func _on_primary_pressed() -> void:
 		rematch_requested.emit()
 
 func _on_change_character_pressed() -> void:
-	if _flow_mode != ResultFlowMode.VERSUS or _state != OverlayState.MENU_READY or _action_emitted:
+	if _state != OverlayState.MENU_READY or _action_emitted:
 		return
 	_action_emitted = true
 	AudioManager.play_sfx("confirm")
 	close_overlay()
-	change_character_requested.emit()
+	if _flow_mode == ResultFlowMode.CAMPAIGN_VICTORY:
+		replay_campaign_requested.emit()
+	else:
+		change_character_requested.emit()
 
 func _on_secondary_pressed() -> void:
-	_trigger_main_menu("confirm")
+	_trigger_secondary_action("confirm")
 
-func _trigger_main_menu(sfx_key: String) -> void:
-	if _state != OverlayState.MENU_READY or _action_emitted or _flow_mode != ResultFlowMode.VERSUS:
+func _trigger_secondary_action(sfx_key: String) -> void:
+	if _state != OverlayState.MENU_READY or _action_emitted:
 		return
 	_action_emitted = true
 	var am := get_node_or_null("/root/AudioManager")
 	if am and not sfx_key.is_empty():
 		am.play_sfx(sfx_key)
 	close_overlay()
-	main_menu_requested.emit()
+	if _flow_mode == ResultFlowMode.CAMPAIGN_VICTORY:
+		level_select_requested.emit()
+	else:
+		main_menu_requested.emit()
+
+func _trigger_main_menu(sfx_key: String) -> void:
+	_trigger_secondary_action(sfx_key)

@@ -27,6 +27,7 @@ func _ready() -> void:
 	vn_player.auto_start = false
 
 	var am := get_node_or_null("/root/AudioManager")
+	var sm: Node = get_node_or_null("/root/SaveManager")
 	match story_mode:
 		"facing_the_fallen":
 			if am:
@@ -41,13 +42,25 @@ func _ready() -> void:
 				_on_epilogue_done()
 			)
 		_: # "prologue"
-			if am:
-				am.play_bgm("story_prologue", 0.8)
-			vn_player.play_universal_prologue(func():
-				_on_universal_prologue_done()
-			)
+			var seen_universal: bool = sm != null and sm.has_method("is_cutscene_seen") and bool(sm.call("is_cutscene_seen", current_character, "universal_prologue"))
+			if seen_universal:
+				if am:
+					am.stop_bgm(0.5)
+				vn_player.play_character_prologue(current_character, func():
+					_on_all_prologues_completed()
+				)
+			else:
+				if am:
+					am.play_bgm("story_prologue", 0.8)
+				vn_player.play_universal_prologue(func():
+					_on_universal_prologue_done()
+				)
 
 func _on_universal_prologue_done() -> void:
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if sm and sm.has_method("mark_cutscene_seen"):
+		sm.call("mark_cutscene_seen", current_character, "universal_prologue")
+
 	# Stop universal prologue BGM before character-specific prologue begins
 	var am := get_node_or_null("/root/AudioManager")
 	if am:
@@ -59,25 +72,43 @@ func _on_universal_prologue_done() -> void:
 	)
 
 func _on_all_prologues_completed() -> void:
-	# Proceeds to Stage 1 of the Campaign Mode
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if sm and sm.has_method("mark_cutscene_seen"):
+		sm.call("mark_cutscene_seen", current_character, "prologue")
+
 	var gm = get_node_or_null("/root/GameManager")
 	if gm:
-		if gm.has_method("start_campaign_stage_1"):
-			gm.start_campaign_stage_1()
+		if "campaign_cutscene_replay_only" in gm and bool(gm.campaign_cutscene_replay_only):
+			gm.campaign_cutscene_replay_only = false
+			gm.go_to_campaign_level_select(current_character)
+		elif gm.has_method("launch_campaign_round_battle"):
+			gm.launch_campaign_round_battle(current_character, 1)
 		else:
 			gm.launch_match()
 
 func _on_facing_the_fallen_done() -> void:
-	# Proceeds to Final Boss Stage 6
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if sm and sm.has_method("mark_cutscene_seen"):
+		sm.call("mark_cutscene_seen", current_character, "preboss")
+
 	var gm = get_node_or_null("/root/GameManager")
 	if gm:
-		gm.start_campaign_stage(6)
+		if "campaign_cutscene_replay_only" in gm and bool(gm.campaign_cutscene_replay_only):
+			gm.campaign_cutscene_replay_only = false
+			gm.go_to_campaign_level_select(current_character)
+		elif gm.has_method("launch_campaign_round_battle"):
+			gm.launch_campaign_round_battle(current_character, 8)
+		else:
+			gm.start_campaign_stage(8)
 
 func _on_epilogue_done() -> void:
 	# Safeguard completion tracking (idempotent) then show Ending Credits -> Congrats Panel
 	var sm: Node = get_node_or_null("/root/SaveManager")
-	if sm and sm.has_method("mark_hero_completed"):
-		sm.call("mark_hero_completed", current_character)
+	if sm:
+		if sm.has_method("mark_cutscene_seen"):
+			sm.call("mark_cutscene_seen", current_character, "epilogue")
+		if sm.has_method("mark_hero_completed"):
+			sm.call("mark_hero_completed", current_character)
 
 	if vn_player:
 		vn_player.visible = false
@@ -100,6 +131,9 @@ func _on_epilogue_done() -> void:
 func _return_to_main_menu() -> void:
 	var gm: Node = get_node_or_null("/root/GameManager")
 	if gm:
-		gm.game_mode = "pvp"
+		gm.campaign_cutscene_replay_only = false
 		gm.campaign_story_mode = "prologue"
-		gm.go_to_main_menu()
+		if gm.has_method("go_to_campaign_level_select"):
+			gm.go_to_campaign_level_select(current_character)
+		else:
+			gm.go_to_main_menu()
